@@ -4,7 +4,7 @@
 
 **Patchy** is a JUCE 8 VST3 / AU / Standalone node-graph audio/MIDI plugin with a React/ReactFlow UI served via `WebBrowserComponent`. It lets you build and connect audio and MIDI processing chains visually — in real time, inside your DAW or as a standalone application — and extend it with custom node types compiled as dynamic libraries (`.dylib` / `.so` / `.dll`) without recompiling the host.
 
-> Version 0.0.997
+> Version 0.0.998
 
 [![Build](https://github.com/eLeMenCy/Patchy/actions/workflows/build.yml/badge.svg?branch=dev)](https://github.com/eLeMenCy/Patchy/actions/workflows/build.yml)
 
@@ -302,7 +302,7 @@ Patchy/
 | 19 | ArtNet Console | ArtDMX Out | 512-channel vertical fader bank; universe selector (0–32767); blackout; configurable visible count; output-only |
 | 20 | OSC Monitor | OSC In + OSC Out | Scrolling log of complete OSC messages (address + every typed arg); pass-through; address substring filter; pause/clear |
 | 21 | UDP Monitor | UDP In + UDP Out | Scrolling log of raw UDP packets (sender IP:port, byte count, hex/ASCII toggle); pass-through; pause/clear |
-| 22 | MQTT Subscribe | MQTT Out | Connects to a broker and subscribes to a topic (`libmosquitto`); host/port/topic/QoS/username/password; payloads: numbers, and ON / true = 1, OFF / false = 0 (v0.0.996); source node, output only |
+| 22 | MQTT Subscribe | MQTT Out | Connects to a broker and subscribes to a topic (`libmosquitto`); host/port/topic/QoS/username/password; payloads: numbers, and ON / true = 1, OFF / false = 0 (v0.0.996); a JSON payload is split into one value per field, tagged `topic#field` (nested `a.b`, arrays `a.0`; numbers, true / false, ON / OFF — other text skipped; v0.0.998) for MQTT to Value's JSON key; source node, output only |
 | 23 | MQTT Publish | MQTT In | Publishes to a broker topic (`libmosquitto`); topic overridable per-message from incoming value; payload as plain decimal text ("23.5"), a whole number or ON / OFF when Value to MQTT asks for it (v0.0.996); retain flag; sink node, input only |
 | 24 | MQTT Monitor | MQTT In + MQTT Out | Pass-through display of MQTT topic+payload traffic; TIME/TOPIC/PAYLOAD scrolling log |
 | 25 | MQTT Console | MQTT Out | Manual topic+payload composer; topic history dropdown, explicit Send; source node, output only, no broker connection of its own |
@@ -400,7 +400,7 @@ Pax are shared libraries implementing the `PAX_Descriptor` C API in `Pax/PaxAPI.
 | Envelope | AV Hybrid | 1m+1a in / 1m+1a out | Mode, CC, Attack, Release, Band filters |
 | Splitter | Audio | 1in/2out | — (L→out1, R→out2) |
 | Spectrumyser | Audio | 1in/1-5out | Band count (1-5), per-band frequency range |
-| MQTT to Value | Converter | 1 MQTT in / 1 Value out | (v0.0.996, the Value hub's MQTT side) Topic filter (text: empty = all, MQTT wildcards `+` one level, `#` everything below), Input range → Output range (two heads each, linear, not clamped — defaults pass the number through) + INV, Last (read-only). Payloads: numbers; ON / true = 1, OFF / false = 0 |
+| MQTT to Value | Converter | 1 MQTT in / 1 Value out | (v0.0.996, the Value hub's MQTT side) Topic filter (text: empty = all, MQTT wildcards `+` one level, `#` everything below), Input range → Output range (two heads each, linear, not clamped — defaults pass the number through) + INV, Last (read-only). Payloads: numbers; ON / true = 1, OFF / false = 0. **JSON key** (text, v0.0.998): one field of a JSON payload — e.g. `temperature`, `sensor.temp` (Zigbee2MQTT, Tasmota, Shelly…); empty = plain payloads only |
 | Value to MQTT | Converter | 1 Value in / 1 MQTT out | (v0.0.996) Topic (text: empty = the MQTT Publish node's), FLOAT / INT / ON/OFF in the header (ON/OFF: input mapped to 0–1 against Threshold — Home Assistant style switches), Input range → Output range + INV, On change only, Max rate, Last sent (read-only). QoS / retain stay on the Publish node |
 | OSC to Value | Converter | 1 OSC in / 1 Value out | (v0.0.995, the Value hub's OSC side) Address filter (text: empty = all, `*` / `?` wildcards, e.g. `/fader*`), Input range → Output range (two heads each, linear, not clamped — the defaults pass the number through unchanged) + INV, Last (read-only) |
 | Value to OSC | Converter | 1 Value in / 1 OSC out | (v0.0.995) Address (text: empty = the OSC Out Device's), FLOAT / INT in the header (int = rounded, type tag `i` — for receivers that expect one, e.g. X32 / M32 switches), Input range → Output range (two heads each) + INV, On change only, Max rate, Last sent (read-only) |
@@ -948,4 +948,4 @@ Pax developers are free to license their Pax under any terms — proprietary, MI
 
 ---
 
-*Patchy v0.0.997 — JUCE 8 · React 19 · ReactFlow · Vite · TypeScript · Lucide*
+*Patchy v0.0.998 — JUCE 8 · React 19 · ReactFlow · Vite · TypeScript · Lucide*

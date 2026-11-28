@@ -299,13 +299,16 @@ export const HUB_SPECS: Record<string, HubSpec> = {
   },
   'MQTT to Value': {
     title: 'MQTT to Value', accent: 'var(--mqtt)', msgIdx: -1,
-    msgNames: ['MQTT'], msgHints: ['The payload as a number (ON / true = 1, OFF / false = 0)'],
+    msgNames: ['MQTT'], msgHints: ['The payload as a number (ON / true = 1, OFF / false = 0), or one field of a JSON payload (JSON key)'],
     texts: [{ idx: 0, label: 'Topic', placeholder: 'empty = every topic', def: '',
-              hint: 'Only messages on this topic pass. Empty: all of them. + = one level (home/+/temp), # = everything below, last (home/#). Sent on Enter or when leaving the field.' }],
+              hint: 'Only messages on this topic pass. Empty: all of them. + = one level (home/+/temp), # = everything below, last (home/#). Sent on Enter or when leaving the field.' },
+            // v0.0.998 — JSON payloads (Zigbee2MQTT, Tasmota, Shelly…)
+            { idx: 1, label: 'JSON key', placeholder: 'empty = plain payloads', def: '',
+              hint: 'For JSON payloads, e.g. {"temperature": 21.5, "humidity": 48}: the field to take — temperature, or sensor.temp for a nested one. Empty: plain payloads only (a number, ON / OFF). The MQTT Monitor shows every field as topic#field. Topic + field must fit in about 55 characters.' }],
     params: [],
     defaults: [0, 0, 1, 0, 1, 0], roIdx: 0, roLabel: 'Last',
     ranges: [{ lo: 1, hi: 2, inv: 5, label: 'Input' }, { lo: 3, hi: 4, label: 'Output' }],
-    summary: (v, t) => `${t[0] ? t[0] : 'every topic'} ${num (v[1])}…${num (v[2])} → ${num (v[3])}…${num (v[4])}`,
+    summary: (v, t) => `${t[0] ? t[0] : 'every topic'}${t[1] ? ` · ${t[1]}` : ''} ${num (v[1])}…${num (v[2])} → ${num (v[3])}…${num (v[4])}`,
     roFmt: v => num (v),
   },
   'OSC to Value': {
@@ -436,16 +439,16 @@ export default function ValueHubNode ({ id, data, selected }: NodeProps) {
             textStyle={{ fontSize: '11px', fontWeight: 700, color: accent, letterSpacing: '0.1em', fontFamily: "'Syne', sans-serif",
                          whiteSpace: 'nowrap', textTransform: 'uppercase', userSelect: 'none' }} />
         </div>
-        {/* message selector — click: next, ⇧-click: previous */}
-        <div className="nodrag" onDoubleClick={e => e.stopPropagation ()}
-          onClick={e => { e.stopPropagation (); if (spec.msgIdx >= 0) setParam (spec.msgIdx, (msg + (e.shiftKey ? n - 1 : 1)) % n, true); }}
-          onMouseEnter={() => setHint ({ title: `${spec.msgIdx >= 0 ? 'Message' : 'Input'}: ${spec.msgNames[msg]}`,
-                                         body: spec.msgIdx >= 0 ? `${spec.msgHints[msg]}. Click: next type, ⇧-click: previous (${spec.msgNames.join (' · ')}).` : `${spec.msgHints[msg]}.` })}
+        {/* message selector — click: next, ⇧-click: previous. None for a fixed input (OSC / MQTT to Value): the title says it (user, v0.0.998) */}
+        {spec.msgIdx >= 0 && <div className="nodrag" onDoubleClick={e => e.stopPropagation ()}
+          onClick={e => { e.stopPropagation (); setParam (spec.msgIdx, (msg + (e.shiftKey ? n - 1 : 1)) % n, true); }}
+          onMouseEnter={() => setHint ({ title: `Message: ${spec.msgNames[msg]}`,
+                                         body: `${spec.msgHints[msg]}. Click: next type, ⇧-click: previous (${spec.msgNames.join (' · ')}).` })}
           onMouseLeave={() => setHint (null)}
           style={{ fontSize: 9, fontWeight: 700, padding: '1px 6px', borderRadius: 3, minWidth: 30, textAlign: 'center',
-                   background: accent, color: '#000', userSelect: 'none', cursor: spec.msgIdx >= 0 ? 'pointer' : 'default' }}>
+                   userSelect: 'none', cursor: 'pointer', background: accent, color: '#000' }}>
           {spec.msgNames[msg]}
-        </div>
+        </div>}
         <div onDoubleClick={e => e.stopPropagation ()}>
           <NodeHeaderButton onClick={toggleDisabled} active={! disabled} activeAccent={accent}
             onHint={{ onMouseEnter: () => setHint ({ title: 'Disable / Enable Node', body: 'A disabled converter sends nothing.' }), onMouseLeave: () => setHint (null) }}>

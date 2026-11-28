@@ -57,6 +57,7 @@ private:
 // the number without trailing zeros ("23.5", was "23.500000").
 inline juce::String mqttPayloadText (const PAX_Value& v)
 {
+    if (std::isnan (v.value))        return "(text)";   // v0.0.998 — a JSON text field (MQTT Subscribe)
     if (v.dataType == PAX_DATA_BOOL) return v.value >= 0.5f ? "ON" : "OFF";
     if (v.dataType == PAX_DATA_INT)  return juce::String ((juce::int64) std::llround (v.value));
     auto t = juce::String (v.value, 6);
@@ -337,6 +338,65 @@ private:
             {
                 juce::String payloadStr = juce::String::fromUTF8 (
                     static_cast<const char*> (msg->payload), msg->payloadlen);
+
+                // v0.0.998 — JSON payloads (Zigbee2MQTT, Tasmota, Shelly…, user):
+                // one entry per field, its topic tagged "topic#field" ('#' can't
+                // appear in a published topic, so it's a safe separator; nested
+                // fields as "a.b", array items as "a.0"). MQTT to Value picks one
+                // with its JSON key. Numbers, true / false and the usual words
+                // (ON / OFF, numeric strings) become values; other text is skipped.
+                const auto trimmed = payloadStr.trimStart();
+                if (trimmed.startsWithChar ('{') || trimmed.startsWithChar ('['))
+                {
+                    const auto json = juce::JSON::parse (payloadStr);
+                    if (json.isObject() || json.isArray())
+                    {
+                        int fields = 0;
+                        std::function<void (const juce::var&, const juce::String&)> walk =
+                            [&] (const juce::var& v, const juce::String& path)
+                        {
+                            if (fields >= 64) return;
+                            if (auto* o = v.getDynamicObject())
+                            {
+                                for (auto& prop : o->getProperties())
+                                    walk (prop.value, path.isEmpty() ? prop.name.toString() : path + "." + prop.name.toString());
+                                return;
+                            }
+                            if (auto* a = v.getArray())
+                            {
+                                for (int i = 0; i < a->size(); ++i)
+                                    walk ((*a)[i], path.isEmpty() ? juce::String (i) : path + "." + juce::String (i));
+                                return;
+                            }
+                            RawMqttMsg f;
+                            f.topic = m.topic + "#" + path;
+                            if (v.isBool())                       { f.payloadFloat = (bool) v ? 1.0f : 0.0f; f.payloadIsNumeric = true; }
+                            else if (v.isInt() || v.isInt64() || v.isDouble()) { f.payloadFloat = (float) (double) v; f.payloadIsNumeric = true; }
+                            else if (v.isString())
+                            {
+                                const auto t = v.toString().trim(), w = t.toLowerCase();
+                                if (w == "on" || w == "true")        { f.payloadFloat = 1.0f; f.payloadIsNumeric = true; }
+                                else if (w == "off" || w == "false") { f.payloadFloat = 0.0f; f.payloadIsNumeric = true; }
+                                else if (t.isNotEmpty() && t.containsOnly ("0123456789.-+eE")) { f.payloadFloat = t.getFloatValue(); f.payloadIsNumeric = true; }
+                            }
+                            if (! f.payloadIsNumeric)
+                            {
+                                // v0.0.998 — text (e.g. "color_mode": "xy"): passed on so the
+                                // MQTT Monitor lists the field, as "(text)" — the text itself
+                                // doesn't fit next to the label (a future MQTT to Text node
+                                // will carry it). NaN = "not a number": MQTT to Value skips it.
+                                if (! v.isString()) return;   // null: nothing to say
+                                f.payloadFloat = std::numeric_limits<float>::quiet_NaN();
+                                f.payloadIsNumeric = true;
+                            }
+                            fifo.push (f);
+                            ++fields;
+                        };
+                        walk (json, {});
+                        return;   // the fields were the message
+                    }
+                }
+
                 m.payloadFloat  = payloadStr.getFloatValue();
                 m.payloadIsNumeric = payloadStr.trim().containsOnly ("0123456789.-+eE")
                                      && payloadStr.trim().isNotEmpty();
@@ -385,7 +445,7 @@ private:
         }
 
         // ── Routing FIFO — libmosquitto thread (push) / process() (pop) ──
-        static constexpr int kFifoSize = 128;
+        static constexpr int kFifoSize = 512;   // v0.0.998 — was 128: a JSON message now gives one entry per field
         struct MessageFifo
         {
             void push (const RawMqttMsg& m)
@@ -682,6 +742,7 @@ private:
                 juce::String pubTopic = topic;
                 if (v.dataSize > 0 && v.data[0] != 0 && v.dataType != PAX_DATA_BLOB)
                     pubTopic = juce::String (juce::CharPointer_UTF8 ((const char*) v.data));
+                if (pubTopic.containsChar ('#')) continue;   // v0.0.998 — a JSON field ("topic#field") or a wildcard: not publishable
 
                 if (pubTopic.isEmpty()) continue;
 

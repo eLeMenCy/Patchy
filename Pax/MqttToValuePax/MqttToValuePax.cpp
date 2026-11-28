@@ -18,17 +18,26 @@
  *   through unchanged, so a graph made before v0.0.996 behaves the same.
  *
  * Payloads: numbers, and since v0.0.996 the words ON / OFF, true / false
- * (MQTT Subscribe turns them into 1 / 0). JSON payloads: the next round.
+ * (MQTT Subscribe turns them into 1 / 0).
+ *
+ * JSON (v0.0.998 — Zigbee2MQTT, Tasmota, Shelly…, user): MQTT Subscribe
+ * splits a JSON payload into one value per field, tagged "topic#field"
+ * (nested: "a.b", arrays: "a.0"). JSON key (text parameter 1) picks one:
+ * e.g. `temperature`, `sensor.temp`. Empty = plain payloads only (no JSON
+ * fields). The topic filter applies to the topic part. Topic + "#" + field
+ * travel in the value's 56-byte label: longer ones get cut and won't match.
  */
 
 #include "../PaxAPI.h"
 #include <algorithm>
+#include <cmath>
 #include <cstring>
 
 struct MqttToValuePax
 {
     float last = 0.f, inMin = 0.f, inMax = 1.f, outMin = 0.f, outMax = 1.f, invert = 0.f;
     char  pattern[128] = { 0 };
+    char  key[64]      = { 0 };   // v0.0.998 — JSON key
 };
 
 // MQTT topic filter: levels split on '/'; '+' matches exactly one level,
@@ -60,7 +69,7 @@ extern "C" {
 
 const PAX_Descriptor* PAX_getDescriptor()
 {
-    static PAX_Descriptor d { "MQTT to Value", "Patchy Examples", "1.1.0", 4, PAX_API_VERSION };
+    static PAX_Descriptor d { "MQTT to Value", "Patchy Examples", "1.2.0", 4, PAX_API_VERSION };
     return &d;
 }
 
@@ -78,11 +87,15 @@ void PAX_process (PAX_Instance* i, const PAX_ProcessContext* ctx)
         for (int k = 0; k < ctx->valueInCount && written < ctx->valueMaxCount; ++k)
         {
             const PAX_Value& in = ctx->valuesIn[k];
-            if (a->pattern[0] != 0)
+            if (std::isnan (in.value)) continue;   // v0.0.998 — a JSON text field (shown by the MQTT Monitor only)
             {
                 char topic[57] = { 0 };
                 std::memcpy (topic, in.data, std::min<size_t> (in.dataSize, sizeof (in.data)));
-                if (! mqttMatch (a->pattern, topic)) continue;
+                char* field = std::strchr (topic, '#');        // v0.0.998 — "topic#field"
+                if (field != nullptr) *field++ = 0;
+                // no JSON key: plain payloads only; a JSON key: that field only
+                if (a->key[0] == 0 ? field != nullptr : (field == nullptr || std::strcmp (field, a->key) != 0)) continue;
+                if (a->pattern[0] != 0 && ! mqttMatch (a->pattern, topic)) continue;
             }
             const float range = a->inMax - a->inMin;
             float n = range != 0.f ? (in.value - a->inMin) / range : 0.f;
@@ -139,18 +152,21 @@ void PAX_setParameter (PAX_Instance* i, int index, float v)
 
 int PAX_isParameterReadOnly (PAX_Instance*, int index) { return index == 0 ? 1 : 0; }
 
-// ── text parameter (v0.0.996): the topic filter ────────────────────────────
-int  PAX_getTextParameterCount (PAX_Instance*) { return 1; }
+// ── text parameters: 0 the topic filter (v0.0.996), 1 the JSON key (v0.0.998)
+int  PAX_getTextParameterCount (PAX_Instance*) { return 2; }
 void PAX_getTextParameterInfo (PAX_Instance*, int index, PAX_TextParameterInfo* info)
 {
-    if (index == 0) { info->name = "Topic"; info->defaultValue = ""; info->maxLength = 127; }
+    if (index == 0) { info->name = "Topic";    info->defaultValue = ""; info->maxLength = 127; }
+    if (index == 1) { info->name = "JSON key"; info->defaultValue = ""; info->maxLength = 63; }
 }
 void PAX_setTextParameter (PAX_Instance* i, int index, const char* utf8)
 {
     auto* a = static_cast<MqttToValuePax*> (i);
-    if (index != 0) return;
-    std::strncpy (a->pattern, utf8 ? utf8 : "", sizeof (a->pattern) - 1);
-    a->pattern[sizeof (a->pattern) - 1] = 0;
+    char*  dst = index == 0 ? a->pattern : index == 1 ? a->key : nullptr;
+    size_t cap = index == 0 ? sizeof (a->pattern) : sizeof (a->key);
+    if (dst == nullptr) return;
+    std::strncpy (dst, utf8 ? utf8 : "", cap - 1);
+    dst[cap - 1] = 0;
 }
 
 int PAX_getValueInputCount()  { return 1; }

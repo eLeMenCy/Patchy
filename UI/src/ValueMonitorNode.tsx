@@ -65,9 +65,19 @@ export default function ValueMonitorNode ({ id, data, selected }: NodeProps) {
     ro.observe (c);
     return () => { ro.disconnect (); cancelAnimationFrame (queued.current); queued.current = 0; };
   }, [collapsed, accent]);   // eslint-disable-line react-hooks/exhaustive-deps
+  // v0.0.998 — with Reduce visual effects on (Preferences → Display), the
+  // graph and readouts refresh at most 15×/s (user: Garuda, old hardware)
+  const lastPaint = useRef (0);
+  const lite = () => document.documentElement.classList.contains ('patchy-lite');
   const drawSoon = () => {
     if (queued.current) return;
-    queued.current = requestAnimationFrame (() => { queued.current = 0; draw (); });
+    queued.current = requestAnimationFrame (now => {
+      queued.current = 0;
+      if (lite () && now - lastPaint.current < 66) return;   // the next push draws it
+      lastPaint.current = now;
+      draw ();
+      paint ();
+    });
   };
 
   const draw = () => {
@@ -102,7 +112,7 @@ export default function ValueMonitorNode ({ id, data, selected }: NodeProps) {
     const get = (i: number) => e.paxReadOnly.find ((r: any) => r.index === i)?.value ?? 0;
     const next = { last: get (0), mn: get (1), mx: get (2), count: get (3) };
     const p = ro.current;
-    if (p.last !== next.last || p.count !== next.count || p.mn !== next.mn || p.mx !== next.mx) { ro.current = next; paint (); }
+    if (p.last !== next.last || p.count !== next.count || p.mn !== next.mn || p.mx !== next.mx) { ro.current = next; if (! lite ()) paint (); }
     if (next.count > 0) {
       hist.current.push (next.last);
       if (hist.current.length > HISTORY) hist.current.shift ();

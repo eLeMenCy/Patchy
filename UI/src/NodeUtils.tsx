@@ -126,29 +126,57 @@ const COLOURCAT_KEY: Record<number, string> = {
  * refactored into this shape while fixing the sidebar's section grouping
  * to match a node's actual detected category instead of its raw
  * (pre-detection) paxType. */
+// v0.0.999 — a Pax is coloured and listed by its SOURCE protocol (user,
+// 2026-11-28), replacing the single-type / orange "hybrid" / fuchsia
+// "converter" detection: one protocol → that one (MIDI to Value and Value to
+// MIDI are MIDI, Level is Audio); several → the main input, Audio first, then
+// MIDI, then the others (Envelope → Audio, MIDI to DMX → MIDI, Audio Peak to
+// OSC → Audio); only generic Values → 'generic'. The Pax's own colour
+// category (PAX_getColourCategory) still wins when it declares one. Used for
+// the node's colour on the canvas AND its sidebar area, so both always match.
+const SOURCE_ORDER = ['audio', 'midi', 'osc', 'mqtt', 'udp', 'dmx', 'artnet'];
 export function detectPaxCategoryKey (
+  ports: { type: string; label: string; direction: string }[],
+  colourCategory: number | undefined
+): string {
+  if (colourCategory !== undefined && colourCategory >= 0 && COLOURCAT_KEY[colourCategory])
+    return COLOURCAT_KEY[colourCategory];
+  const protocols = new Set (ports.map (portGroupKey).filter (k => k !== 'value'));
+  if (protocols.size === 0) return 'generic';
+  if (protocols.size === 1) return [...protocols][0];
+  const inputs = new Set (ports.filter (p => p.direction === 'input').map (portGroupKey));
+  return SOURCE_ORDER.find (k => inputs.has (k)) ?? SOURCE_ORDER.find (k => protocols.has (k)) ?? 'generic';
+}
+
+// v0.0.999 — the classic scheme (before 999), kept for Preferences → Display →
+// Pax colours → "By kind": a single type → its colour; mixed types in and
+// out alike → orange "hybrid"; different types in and out → fuchsia
+// "converter". The sidebar always sorts and colours by source.
+function detectPaxKindKey (
   ports: { type: string; label: string; direction: string }[],
   colourCategory: number | undefined
 ): string {
   const inputKeys  = new Set (ports.filter (p => p.direction === 'input').map (portGroupKey));
   const outputKeys = new Set (ports.filter (p => p.direction === 'output').map (portGroupKey));
   const allKeys     = new Set ([...inputKeys, ...outputKeys]);
-  const isPureSourceOrSink = inputKeys.size === 0 || outputKeys.size === 0;
-
   const asCategoryKey = (k: string) => (k === 'value' ? 'generic' : k);
-
-  if (isPureSourceOrSink) {
+  if (inputKeys.size === 0 || outputKeys.size === 0) {
     if (colourCategory !== undefined && colourCategory >= 0 && COLOURCAT_KEY[colourCategory])
       return COLOURCAT_KEY[colourCategory];
     if (allKeys.size === 1) return asCategoryKey ([...allKeys][0]);
     return 'hybrid';
   }
-
   const allMirror = [...allKeys].every (k => inputKeys.has (k) && outputKeys.has (k));
   if (! allMirror) return 'converter';
   if (allKeys.size === 1) return asCategoryKey ([...allKeys][0]);
   return 'hybrid';
 }
+
+// 'source' (default) or 'kind' — set by App from Preferences
+let paxColourMode: 'source' | 'kind' = 'source';
+export function setPaxColourMode (m: 'source' | 'kind') { paxColourMode = m; }
+const canvasKey = (ports: { type: string; label: string; direction: string }[], cc: number | undefined, bySource = false) =>
+  ! bySource && paxColourMode === 'kind' ? detectPaxKindKey (ports, cc) : detectPaxCategoryKey (ports, cc);
 
 const THEME_BY_CATEGORY_KEY: Record<string, { accent: string; dim: string; glow: string }> = {
   midi: NATIVE_THEME_BY_KEY.midi, audio: NATIVE_THEME_BY_KEY.audio,
@@ -160,9 +188,10 @@ const THEME_BY_CATEGORY_KEY: Record<string, { accent: string; dim: string; glow:
 
 export function detectPaxTheme (
   ports: { type: string; label: string; direction: string }[],
-  colourCategory: number | undefined
+  colourCategory: number | undefined,
+  bySource = false   // the sidebar: always by source, whatever the preference
 ): { accent: string; dim: string; glow: string } {
-  return THEME_BY_CATEGORY_KEY[detectPaxCategoryKey (ports, colourCategory)] ?? HYBRID_THEME;
+  return THEME_BY_CATEGORY_KEY[canvasKey (ports, colourCategory, bySource)] ?? HYBRID_THEME;
 }
 
 // Converter has no prefix — the fuchsia colour already conveys "this
@@ -178,7 +207,7 @@ export function detectPaxTagPrefix (
   ports: { type: string; label: string; direction: string }[],
   colourCategory: number | undefined
 ): string {
-  const key = detectPaxCategoryKey (ports, colourCategory);
+  const key = canvasKey (ports, colourCategory);
   return TAG_PREFIX_BY_CATEGORY_KEY[key] ?? 'PLUGIN';
 }
 

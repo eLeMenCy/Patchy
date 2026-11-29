@@ -30,6 +30,7 @@ export interface GraphPreferences {
   reduceEffects: boolean;     // v0.0.982 — no shadows / glows / blur / transitions / animations (old GPUs, Linux)
   portMenu: boolean;          // v0.0.989 — right-click a port: its wires, each with a ✕
   perfOverlay?: boolean;      // v0.0.994 — frame-time overlay (⇧⌘P / Ctrl+Shift+P)
+  paxColoursByKind?: boolean; // v0.0.999 — canvas Pax colours: classic (by kind) instead of by source
 }
 
 export const GRID_SIZES = [6, 12, 24, 48];   // the canvas dots are 24 apart: every size lines up with them
@@ -390,6 +391,13 @@ function GraphTab ({ prefs, onChange }: {
         desc="No shadows, glows, blur, transitions or glowing wires — a lighter UI on older machines (Linux especially). Wires still flash, meters still move."
         value={prefs.reduceEffects ?? false}
         onChange={v => patch({ reduceEffects: v })}
+      />
+      {/* v0.0.999 — user: keep the earlier canvas colours as an option */}
+      <ToggleRow
+        label="Classic Pax colours"
+        desc="On the canvas, colour Pax nodes by kind, as before 0.0.999: orange for those mixing types (e.g. Envelope), fuchsia for converters. Off: by source protocol, the same colour as in the sidebar (which always sorts and colours by source)."
+        value={prefs.paxColoursByKind ?? false}
+        onChange={v => patch({ paxColoursByKind: v })}
       />
       {/* v0.0.994 — user: measure the UI's load on macOS and Garuda alike */}
       <ToggleRow

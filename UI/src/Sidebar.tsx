@@ -91,6 +91,15 @@ const VALUE_TAG_TO_PORT: Record<string, { type: string; label: string }> = {
   midi:    { type: 'midi', label: 'MIDI' },
 };
 
+// v0.0.999 — one area per protocol (user, 2026-11-28): every Pax is listed
+// ONCE, in the area of its source protocol (detectPaxCategoryKey — the same
+// key that colours it on the canvas): MIDI to Value / Value to MIDI under
+// MIDI, Envelope under Audio, MIDI to DMX under MIDI — after the built-in
+// nodes, sorted by name. Pax with only generic Values (Value Console, Value
+// Monitor…) are in "Generic".
+const PROTOCOL_OF_GROUP: Record<string, string> = { 'MIDI': 'midi', 'Audio': 'audio', 'UDP': 'udp', 'Art-Net': 'artnet', 'DMX': 'dmx', 'OSC': 'osc', 'MQTT': 'mqtt' };
+const paxSource = (p: PaxInfo) => detectPaxCategoryKey (paxInfoToPorts (p), p.colourCategory);
+
 function paxInfoToPorts (p: PaxInfo): { type: string; label: string; direction: string }[] {
   const ports: { type: string; label: string; direction: string }[] = [];
   if (p.audioInputs  > 0) ports.push({ type: 'audio', label: 'Audio', direction: 'input' });
@@ -107,27 +116,6 @@ function paxInfoToPorts (p: PaxInfo): { type: string; label: string; direction: 
   });
   return ports;
 }
-
-// Grouped by detected category (via detectPaxCategoryKey), not raw
-// paxType — a Pax's declared descriptor nodeType (1-4) is just a rough
-// starting point for its default port layout, not what it actually does;
-// grouping by that instead of the real auto-detected category put e.g. a
-// pure-sink Pax with mixed input types (falling back to Hybrid/orange)
-// in the same section as genuine Converters, purely because both happen
-// to have nodeType=4. category key must match detectPaxCategoryKey's
-// return values exactly.
-const PLUGIN_GROUPS = [
-  { label: 'MIDI',      category: 'midi',      accent: 'var(--midi)',    dim: 'var(--midi-dim)'    },
-  { label: 'Audio',     category: 'audio',     accent: 'var(--audio)',   dim: 'var(--audio-dim)'   },
-  { label: 'Hybrid',    category: 'hybrid',    accent: 'var(--av)',      dim: 'var(--av-dim)'      },
-  { label: 'Converter', category: 'converter', accent: 'var(--value)',  dim: 'var(--value-dim)'  },
-  { label: 'OSC',       category: 'osc',       accent: 'var(--osc)',     dim: 'var(--osc-dim)'     },
-  { label: 'DMX',       category: 'dmx',       accent: 'var(--dmx)',     dim: 'var(--dmx-dim)'     },
-  { label: 'ArtNet',    category: 'artnet',    accent: 'var(--artnet)',  dim: 'var(--artnet-dim)'  },
-  { label: 'MQTT',      category: 'mqtt',      accent: 'var(--mqtt)',    dim: 'var(--mqtt-dim)'    },
-  { label: 'UDP',       category: 'udp',       accent: 'var(--udp)',     dim: 'var(--udp-dim)'     },
-  { label: 'Generic',   category: 'generic',   accent: 'var(--generic)', dim: 'var(--generic-dim)' },
-];
 
 // v0.0.938 — a saved wrap: drag it onto the canvas (lands folded there)
 // v0.0.939 — hover: ✎ rename (inline, Enter keeps, Esc cancels), 🗑 delete
@@ -459,49 +447,46 @@ export default function Sidebar() {
       {/* Scrollable node list — the only part that scrolls (v0.0.921) */}
       <div style={{ flex: 1, minHeight: 0, overflowY: 'auto', overflowX: 'hidden', display: 'flex', flexDirection: 'column' }}>
 
-      {/* Built-in label */}
-      <div style={{ padding: '8px 12px 0' }}>
-        <div style={{ fontSize: 9, color: 'var(--text-muted)', letterSpacing: '0.1em', textTransform: 'uppercase' }}>
-          Built-in
-        </div>
-      </div>
+      {/* v0.0.999 — one area per protocol: built-in nodes, then the Pax that
+          speak that protocol (converters in both of theirs), by name */}
+      {BUILTIN_GROUPS.map(group => {
+        const proto = PROTOCOL_OF_GROUP[group.label];
+        const pax = paxItems.filter(p => paxSource(p) === proto).sort((a, b) => a.name.localeCompare(b.name));
+        return (
+          <Section key={group.label} label={group.label} accent={group.accent}>
+            {group.nodes.map(n => (
+              <DragItem key={n.type} nodeType={n.type} label={n.label} desc={n.desc}
+                accent={group.accent} dim={group.dim} icon={n.icon} />
+            ))}
+            {pax.map(p => {
+              const itemTheme = detectPaxTheme(paxInfoToPorts(p), p.colourCategory, true);   // by source, always
+              return (
+                <DragItem key={`pax:${p.name}`} nodeType={p.nodeType} label={p.name}
+                  desc={p.vendor || 'Pax'} accent={itemTheme.accent} dim={itemTheme.dim}
+                  icon="⬡" paxName={p.name} paxInfo={p} />
+              );
+            })}
+          </Section>
+        );
+      })}
 
-      {/* Built-in groups */}
-      {BUILTIN_GROUPS.map(group => (
-        <Section key={group.label} label={group.label} accent={group.accent}>
-          {group.nodes.map(n => (
-            <DragItem key={n.type} nodeType={n.type} label={n.label} desc={n.desc}
-              accent={group.accent} dim={group.dim} icon={n.icon} />
-          ))}
-        </Section>
-      ))}
-
-      {/* Pax */}
-      {hasPax && (
-        <>
-          <div style={{ padding: '10px 12px 0', borderTop: '1px solid var(--border)', marginTop: 4 }}>
-            <div style={{ fontSize: 9, color: 'var(--text-muted)', letterSpacing: '0.1em', textTransform: 'uppercase' }}>
-              Pax
-            </div>
-          </div>
-          {PLUGIN_GROUPS.map(group => {
-            const items = paxItems.filter(p => detectPaxCategoryKey(paxInfoToPorts(p), p.colourCategory) === group.category);
-            if (items.length === 0) return null;
-            return (
-              <Section key={group.label} label={group.label} accent={group.accent}>
-                {items.map(p => {
-                  const itemTheme = detectPaxTheme(paxInfoToPorts(p), p.colourCategory);
-                  return (
-                    <DragItem key={p.name} nodeType={p.nodeType} label={p.name}
-                      desc={p.vendor || 'Pax'} accent={itemTheme.accent} dim={itemTheme.dim}
-                      icon="⬡" paxName={p.name} paxInfo={p} />
-                  );
-                })}
-              </Section>
-            );
-          })}
-        </>
-      )}
+      {/* Pax with no protocol of their own (generic Value only) */}
+      {(() => {
+        const generic = paxItems.filter(p => ! Object.values(PROTOCOL_OF_GROUP).includes(paxSource(p))).sort((a, b) => a.name.localeCompare(b.name));
+        if (generic.length === 0) return null;
+        return (
+          <Section label="Generic" accent="var(--generic)">
+            {generic.map(p => {
+              const itemTheme = detectPaxTheme(paxInfoToPorts(p), p.colourCategory, true);   // by source, always
+              return (
+                <DragItem key={`pax:${p.name}`} nodeType={p.nodeType} label={p.name}
+                  desc={p.vendor || 'Pax'} accent={itemTheme.accent} dim={itemTheme.dim}
+                  icon="⬡" paxName={p.name} paxInfo={p} />
+              );
+            })}
+          </Section>
+        );
+      })()}
 
       {/* No Pax hint */}
       {!hasPax && (

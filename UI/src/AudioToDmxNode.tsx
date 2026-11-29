@@ -234,7 +234,7 @@ export default function AudioToDmxNode({ id, data, selected }: NodeProps) {
   const nodeData = data as any;
   const paxColourCategory = nodeData.paxName ? _paxInfoMap.get(nodeData.paxName)?.colourCategory : undefined;
   const theme  = detectPaxTheme(nodeData.ports ?? [], paxColourCategory);
-  const ACCENT = theme.accent; // Converter -> fuchsia, auto-detected same as every other Pax
+  const ACCENT = theme.accent; // its source's colour (Audio, v0.0.999), auto-detected same as every other Pax
   // Same fix as BandDisplay's hexColor — ACCENT is "var(--value)", and
   // concatenating alpha onto a var() reference (`${ACCENT}18` etc. below)
   // is invalid CSS that fails silently, not just a canvas-only problem.

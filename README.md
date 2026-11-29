@@ -4,7 +4,7 @@
 
 **Patchy** is a JUCE 8 VST3 / AU / Standalone node-graph audio/MIDI plugin with a React/ReactFlow UI served via `WebBrowserComponent`. It lets you build and connect audio and MIDI processing chains visually — in real time, inside your DAW or as a standalone application — and extend it with custom node types compiled as dynamic libraries (`.dylib` / `.so` / `.dll`) without recompiling the host.
 
-> Version 0.0.998
+> Version 0.0.999
 
 [![Build](https://github.com/eLeMenCy/Patchy/actions/workflows/build.yml/badge.svg?branch=dev)](https://github.com/eLeMenCy/Patchy/actions/workflows/build.yml)
 
@@ -75,7 +75,8 @@
 - **Standalone mode** — full standalone app with its own audio device selection, window bounds persistence and last-folder memory; Open Recent and optional reopen-last-project at launch
 - **Audio devices that behave** — hardware Audio In/Out devices follow the host's sample rate and buffer size; the Standalone restores your buffer size if the system changes it behind its back; optional startup fade per Audio In device and an automatic short fade after a device dropout (no click when an interface restarts its stream); the Mac won't idle-sleep while an audio device is open
 - **Port-in-use and device status** — UDP / OSC / Art-Net In nodes show when their port is taken by another app (red summary + cog dot, retried automatically); DMX In/Out show "in use", "can't open", "disconnected" (an interface unplugged while in use — it reconnects by itself when plugged back in) and half-duplex conflicts; DMX / Art-Net Monitors show NO SIGNAL when input stops; several Art-Net In nodes share one socket on port 6454
-- **Sidebar** — pinned, or auto-hide (slides out at the left edge, away again 3 s after the cursor leaves, at once on a click in the graph; stays while a hint is showing)
+- **Sidebar** — pinned, or auto-hide (slides out at the left edge, away again 3 s after the cursor leaves, at once on a click in the graph; stays while a hint is showing). One area per protocol (v0.0.999): the built-in nodes, then the Pax whose **source** is that protocol, by name — each Pax listed once (MIDI to Value / Value to MIDI under MIDI, Envelope under Audio, MIDI to DMX under MIDI); Pax with only generic Values (Value Console, Value Monitor…) are in **Generic**
+- **Pax colours** (v0.0.999) — every Pax takes its source protocol's colour, on the canvas and in the sidebar alike: one protocol → that one; several → the main input (Audio first, then MIDI, then the others); only generic Values → the generic colour. A Pax can still set its own with `PAX_getColourCategory`. **Preferences → Display → Classic Pax colours** brings back the earlier canvas scheme (orange for Pax mixing types such as Envelope, fuchsia for converters); the sidebar always sorts and colours by source
 - **Log file** — `~/Library/Logs/Patchy/Patchy.log` (lifecycle, devices, diagnostics)
 - **DAW device protection** — DAW loopback and DAW host devices locked by default; unlockable via Preferences
 - **Patch files** — save/load/new graph state as human-readable `.patchy` JSON files
@@ -948,4 +949,4 @@ Pax developers are free to license their Pax under any terms — proprietary, MI
 
 ---
 
-*Patchy v0.0.998 — JUCE 8 · React 19 · ReactFlow · Vite · TypeScript · Lucide*
+*Patchy v0.0.999 — JUCE 8 · React 19 · ReactFlow · Vite · TypeScript · Lucide*

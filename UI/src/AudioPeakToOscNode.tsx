@@ -120,7 +120,7 @@ export default function AudioPeakToOscNode({ id, data, selected }: NodeProps) {
   const nodeData = data as any;
   const paxColourCategory = nodeData.paxName ? _paxInfoMap.get(nodeData.paxName)?.colourCategory : undefined;
   const theme  = detectPaxTheme(nodeData.ports ?? [], paxColourCategory);
-  const ACCENT = theme.accent; // Converter -> fuchsia, auto-detected same as every other Pax
+  const ACCENT = theme.accent; // its source's colour (Audio, v0.0.999), auto-detected same as every other Pax
   const accentHex = resolveCssColor(ACCENT, '#e879f9');
 
   // Parameters 0-7 are all real backend params (see IDX_* above); zoomMin/

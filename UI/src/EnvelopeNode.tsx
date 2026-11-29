@@ -3,15 +3,15 @@
 import { useEffect, useRef, useState, useCallback, useContext } from 'react';
 import { NodeProps } from '@xyflow/react';
 import { Bridge } from './Bridge';
-import { SliderRow, Stepper, FreqBandDual, NodeHandle, useNodeCollapsed, useNodeDisabled, NodeHeaderButton, NodeCollapseArrow, nodeContainerStyle, settingsPanelStyle, sectionDividerStyle, resolveCssColor, EditableTitle, commitModelName , SettingsPanelHeader } from './NodeUtils';
+import { SliderRow, Stepper, FreqBandDual, NodeHandle, useNodeCollapsed, useNodeDisabled, NodeHeaderButton, NodeCollapseArrow, nodeContainerStyle, settingsPanelStyle, sectionDividerStyle, resolveCssColor, detectPaxTheme, EditableTitle, commitModelName , SettingsPanelHeader } from './NodeUtils';
 import { HintContext } from './HintPanel';
 import { Settings, X, Power } from 'lucide-react';
 
 // Persist settings panel open state across graph updates (survives undo/redo)
 const _settingsOpen = new Map<string, boolean>();
 
-// Envelope is an AV node — use the AV colour
-const ACCENT   = 'var(--av)';
+// v0.0.999 — colour from detectPaxTheme like every Pax (Preferences → Display →
+// Pax colours: by source = Audio green, classic = the orange AV / hybrid one)
 const CANVAS_W = 250;
 const CANVAS_H = 48;
 
@@ -21,7 +21,7 @@ const freqLabel  = (hz: number) =>
   hz >= 1000 ? `${(hz / 1000).toFixed(1)}k` : `${Math.round(hz)}`;
 
 // ── Envelope display canvas ───────────────────────────────────────────────────
-function EnvelopeDisplay({ ccValue, attack, release }: { ccValue: number; attack: number; release: number }) {
+function EnvelopeDisplay({ ccValue, attack, release, colour }: { ccValue: number; attack: number; release: number; colour: string }) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const history   = useRef<number[]>(new Array(CANVAS_W).fill(0));
 
@@ -43,8 +43,8 @@ function EnvelopeDisplay({ ccValue, attack, release }: { ccValue: number; attack
     const totalMs  = attack + 200 + release; // attack + sustain plateau + release
     const atkX     = (attack / totalMs) * CANVAS_W;
     const relX     = CANVAS_W - (release / totalMs) * CANVAS_W;
-    ctx.strokeStyle = '#fb923c33';
-    ctx.fillStyle   = '#fb923c0a';
+    ctx.strokeStyle = `${colour}33`;
+    ctx.fillStyle   = `${colour}0a`;
     ctx.lineWidth   = 1.5;
     ctx.beginPath();
     ctx.moveTo(0,    CANVAS_H);          // start bottom-left
@@ -57,10 +57,10 @@ function EnvelopeDisplay({ ccValue, attack, release }: { ccValue: number; attack
 
     // Envelope curve
     const grad = ctx.createLinearGradient(0, 0, 0, CANVAS_H);
-    grad.addColorStop(0, '#fb923c');
-    grad.addColorStop(1, '#fb923c22');
+    grad.addColorStop(0, colour);
+    grad.addColorStop(1, `${colour}22`);
     ctx.fillStyle   = grad;
-    ctx.strokeStyle = '#fb923c';
+    ctx.strokeStyle = colour;
     ctx.lineWidth   = 1.5;
     ctx.beginPath();
     history.current.forEach((v, i) => {
@@ -104,6 +104,7 @@ export default function EnvelopeNode({ id, data, selected }: NodeProps) {
   // border below) — same bug class as NodeSelect.tsx, and specifically
   // the header-tint bug an old note already suspected this file had but
   // never confirmed.
+  const ACCENT    = detectPaxTheme((data as any).ports ?? [], undefined).accent;
   const accentHex = resolveCssColor(ACCENT);
 
   // Parameters
@@ -305,7 +306,7 @@ export default function EnvelopeNode({ id, data, selected }: NodeProps) {
       {/* Body */}
       {!collapsed && (
         <div ref={portBodyRef} data-port-anchor-first="display" style={{ padding:'6px 8px 4px' }}>
-          <EnvelopeDisplay ccValue={ccValue} attack={attack} release={release} />
+          <EnvelopeDisplay ccValue={ccValue} attack={attack} release={release} colour={accentHex} />
         </div>
       )}
 

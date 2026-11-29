@@ -61,7 +61,7 @@ import PortMenu, { PortMenuState } from './PortMenu';   // v0.0.989
 import PerfOverlay from './PerfOverlay';   // v0.0.994
 import { paxTexts, textsIn, withTexts } from './PaxSettings';   // v0.0.995
 import { perfStart, perfEnd, perfCount } from './Perf';   // v0.0.994
-import { _paxInfoMap, detectPaxTheme } from './NodeUtils';
+import { _paxInfoMap, detectPaxTheme, setPaxColourMode } from './NodeUtils';
 
 // ── Node type registry ────────────────────────────────────────────────────────
 const edgeTypes = { wrapRoute: WrapRouteEdge };   // v0.0.934 — a wire drawn through open-wrap frame ports
@@ -1192,6 +1192,7 @@ function FlowCanvas() {
   setMaxWrapFaders(prefs.maxWrapFaders ?? 4);   // v0.0.952 — read by the wrap's ⚙ panel
   setKbdFaderPrefs(prefs.maxKbdFaders ?? 4);   // v0.0.956 — read by the MIDI Keyboard
   setValueFaderPrefs(prefs.maxValueFaders ?? 4);   // v0.0.992 — read by the Value Console
+  setPaxColourMode(prefs.paxColoursByKind ? 'kind' : 'source');   // v0.0.999 — read by detectPaxTheme
   const [showPrefs, setShowPrefs] = useState(false);
   const [allCollapsed, setAllCollapsed] = useState(false);
   // v0.0.948 — Panic state (latched + Preferences options), pushed by the engine
@@ -2638,6 +2639,13 @@ function FlowCanvas() {
     e.stopPropagation();
     dropPayload(e.dataTransfer.getData('text/plain'), e.clientX, e.clientY);
   }, [dropPayload]);
+
+  // v0.0.999 — classic / by-source Pax colours: redraw every node on a change
+  const firstColourMode = useRef(true);
+  useEffect(() => {
+    if (firstColourMode.current) { firstColourMode.current = false; return; }
+    setNodes(ns => ns.map(n => ({ ...n, data: { ...n.data } })));
+  }, [prefs.paxColoursByKind]);   // eslint-disable-line react-hooks/exhaustive-deps
 
   // v0.0.994 — performance overlay: Preferences → Display, or ⇧⌘P / Ctrl+Shift+P
   useEffect(() => {

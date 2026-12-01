@@ -749,6 +749,14 @@ void PatchyProcessor::rebuildProcessingGraph()
     audioDeviceManager.applyDeviceSelections (*newGraph);
     audioDeviceManager.pruneDeletedNodeManagers  (*newGraph, pendingGraph ? pendingGraph.get() : &processingGraph);
     audioDeviceManager.applyAllChannelSelections (*newGraph);
+    // v0.1.0 — Audio Out's DC block (speaker safety; on unless switched off)
+    for (const auto& n : graphModel.getNodes())
+        if (n.nodeType == 4)
+            if (auto* out = newGraph->findAudioOutNode (n.id))
+            {
+                auto parsed = juce::JSON::parse (n.settingsJson);
+                out->setDcBlock (! (parsed.isObject() && parsed.getDynamicObject()->hasProperty ("dcBlock")) || (bool) parsed["dcBlock"]);
+            }
     udpDeviceManager.applyAllSettings            (*newGraph);
     oscDeviceManager.applyAllSettings            (*newGraph);
     mqttDeviceManager.applyAllSettings           (*newGraph, pendingGraph ? pendingGraph.get() : &processingGraph);   // v0.0.919 — connection handover

@@ -37,6 +37,7 @@ PatchyEditor::PatchyEditor (PatchyProcessor& p)
     bridge.onPrunePaxEdges         = [&p](const juce::String& nid) { p.pruneProcessingGraphEdges (nid); };
     bridge.onSetAudioDeviceChannels  = [&p](const juce::String& nid, const std::vector<int>& ch)
                                        { p.setAudioDeviceChannels (nid, ch); };
+    bridge.onSetAudioOutDcBlock      = [&p](const juce::String& nid, bool on) { p.setAudioOutDcBlock (nid, on); };   // v0.1.0
     // v0.0.963 — channel ownership
     bridge.onAssignAudioChannels = [&p](const juce::String& nid) { return p.assignAudioChannels (nid); };
     bridge.onFilterAudioChannels = [&p](const juce::String& nid, std::vector<int> ch) { return p.filterAudioChannels (nid, std::move (ch)); };

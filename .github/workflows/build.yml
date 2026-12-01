@@ -58,10 +58,17 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           VERSION=$(sed -n 's/^project(Patchy VERSION \([0-9.]*\)).*/\1/p' CMakeLists.txt | head -1)
-          TAG="private-v${VERSION}-run${GITHUB_RUN_NUMBER}"
-          gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --draft --target "$GITHUB_SHA" \
-            --title "Patchy v${VERSION} — private build #${GITHUB_RUN_NUMBER} (${GITHUB_SHA::7})" \
-            --notes "Private test build of ${GITHUB_REF_NAME} @ ${GITHUB_SHA::7}. Draft: visible to the repo owner only — do not publish. Delete it once tested."
+          # v0.1.0 — the attempt number too: "Re-run" keeps the run number, and
+          # the first attempt's draft made the re-run fail ("already exists");
+          # an existing draft with this tag is reused rather than an error
+          TAG="private-v${VERSION}-run${GITHUB_RUN_NUMBER}.${GITHUB_RUN_ATTEMPT}"
+          if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo "Draft $TAG already exists — reusing it"
+          else
+            gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --draft --target "$GITHUB_SHA" \
+              --title "Patchy v${VERSION} — private build #${GITHUB_RUN_NUMBER}.${GITHUB_RUN_ATTEMPT} (${GITHUB_SHA::7})" \
+              --notes "Private test build of ${GITHUB_REF_NAME} @ ${GITHUB_SHA::7}. Draft: visible to the repo owner only — do not publish. Delete it once tested."
+          fi
           echo "tag=$TAG" >> "$GITHUB_OUTPUT"
 
   # ── macOS (universal arm64 + x86_64, as on the user's Mac) ────────────────

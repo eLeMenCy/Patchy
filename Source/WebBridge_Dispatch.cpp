@@ -620,6 +620,21 @@ void WebBridge::handleSetNodeParam (const juce::DynamicObject* obj)
         handleSetNodeParam_AudioDeviceId (nodeId, value);
     else if (key == "audioDeviceChannels" && onSetAudioDeviceChannels)
         handleSetNodeParam_AudioDeviceChannels (nodeId, value);
+    else if (key == "audioOutDcBlock" && onSetAudioOutDcBlock)   // v0.1.0 — speaker safety
+    {
+        const bool on = value.getIntValue() != 0 || value == "true";
+        onSetAudioOutDcBlock (nodeId, on);
+        if (auto* nd = graph.findNode (nodeId))
+        {
+            juce::var existing;
+            try { existing = juce::JSON::parse (nd->settingsJson); } catch (...) {}
+            if (existing.getDynamicObject() == nullptr) existing = new juce::DynamicObject();
+            existing.getDynamicObject()->setProperty ("dcBlock", on);
+            const auto newJson = juce::JSON::toString (existing, true);
+            graph.setNodeSettings (nodeId, newJson);
+            pushSettingsToUI (nodeId, newJson);
+        }
+    }
     else if (key == "udpSettings" && onSetUdpSettings)
         handleSetNodeParam_UdpSettings (nodeId, value);
     else if (key == "oscSettings" && onSetOscSettings)

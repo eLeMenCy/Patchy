@@ -179,7 +179,7 @@ const pairLabel = (p: PaxParamInfo) => {   // v0.0.992 — "Band Low" → band, 
   const rest = p.name.replace (/\s*\b(Low|Min)\b\s*/i, ' ').trim ();
   return /^\d*$/.test (rest) ? `range${rest ? ' ' + rest : ''}` : rest;
 };
-const isHz      = (p: PaxParamInfo) => /hz/i.test (p.name);
+const isHz      = (p: PaxParamInfo) => /hz|band (low|high)/i.test (p.name);   // v0.1.0 — Audio to Value's Band Low / High
 const fmtPairEnd = (p: PaxParamInfo, v: number) => isHz (p) ? freqLabel (v) : fmtValue (p, v);
 const fmtChoice  = (x: WrapPax, i: number, p: PaxParamInfo, v: number) =>
   x.channels?.[i] !== undefined ? channelText (channelMaskOf (x.values, i, x.channels[i]))
@@ -265,7 +265,7 @@ function WrapParamControl ({ x, p, i, live, actions, labelNode, big = false }: {
     // v0.0.992 — Value hub: the ±1000 limits put both heads mid-rail (user);
     // same rail as the node's RangeDual: 0–1, widened to whole numbers around the values
     // (frozen during a drag: shrinking under the pointer made a head jump — user: 5 → 0 gave 1.0)
-    const [zMin, zMax] = x.zoom ?? (x.fit ? (railHeld.current ?? [Math.max (p.min, Math.floor (Math.min (0, lo, hi))), Math.min (hp.max, Math.ceil (Math.max (1, lo, hi)))])
+    const [zMin, zMax] = x.zoom ?? (x.fit && ! isHz (p) ? (railHeld.current ?? [Math.max (p.min, Math.floor (Math.min (0, lo, hi))), Math.min (hp.max, Math.ceil (Math.max (1, lo, hi)))])
                                           : [p.min, hp.max]);
     const holdRail = () => {
       if (! x.fit || x.zoom) return;
@@ -273,8 +273,13 @@ function WrapParamControl ({ x, p, i, live, actions, labelNode, big = false }: {
       const up = () => { railHeld.current = null; window.removeEventListener ('pointerup', up); };
       window.addEventListener ('pointerup', up);
     };
-    const [lMin, lMax] = x.fit && !x.zoom ? [p.min, hp.max] : [zMin, zMax];   // a typed value can go past the fitted rail (it widens)
+    const [lMin, lMax] = x.fit && !x.zoom ? [p.min, hp.max] : [zMin, zMax];
+    // v0.1.0 — Hz rails are logarithmic (as the nodes' FreqBandDual): the slider runs 0–1000
+    const logRail = isHz (p) && zMin > 0 && zMax > zMin;
+    const toPos   = (v: number) => logRail ? 1000 * Math.log (Math.max (zMin, Math.min (zMax, v)) / zMin) / Math.log (zMax / zMin) : Math.min (zMax, Math.max (zMin, v));
+    const fromPos = (q: number) => logRail ? Math.round (zMin * Math.pow (zMax / zMin, q / 1000)) : q;   // a typed value can go past the fitted rail (it widens)
     const step = Math.max (p.step, 0) || (zMax - zMin) / 1000;
+    const railMin = logRail ? 0 : zMin, railMax = logRail ? 1000 : zMax, railStep = logRail ? 1 : step;
     // dragging stays on the rail (a pushed head widening the fitted rail ran
     // away to ±1000 — user); a typed value may go past it (lMin / lMax)
     const setLo = (v: number, a = zMin, b = zMax) => {
@@ -319,14 +324,14 @@ function WrapParamControl ({ x, p, i, live, actions, labelNode, big = false }: {
           onMouseEnter={() => setHint ({ title: `${pairLabel (p)} — ${x.name}`, body: `Two heads: Low and High (they push each other); ⌘ + drag a head or a value moves both together. Range shown: the node's own zoom (${fmtPairEnd (p, zMin)}–${fmtPairEnd (hp, zMax)}), changed on the node. Double-click a head to reset it.` })}
           onMouseLeave={() => setHint (null)}
           style={{ position: 'relative', height: 16, marginTop: 2 }}>
-          <input type="range" min={zMin} max={zMax} step={step} value={Math.min (zMax, Math.max (zMin, lo))}
+          <input type="range" min={railMin} max={railMax} step={railStep} value={toPos (lo)}
             onMouseDown={e => { cmd.current = e.metaKey || e.ctrlKey; holdRail(); }}
-            onChange={e => { const q = Number (e.target.value); if (cmd.current) movePair (q - lo, q / lo); else setLo (q); }} onMouseUp={commit} onKeyUp={commit}
+            onChange={e => { const q = fromPos (Number (e.target.value)); if (cmd.current) movePair (q - lo, q / lo); else setLo (q); }} onMouseUp={commit} onKeyUp={commit}
             onDoubleClick={() => { setLo (p.defaultValue); commit(); }}
             style={{ width: '100%', top: 5, left: 0, ['--thumb-color' as any]: x.accent }} />
-          <input type="range" min={zMin} max={zMax} step={step} value={Math.min (zMax, Math.max (zMin, hi))}
+          <input type="range" min={railMin} max={railMax} step={railStep} value={toPos (hi)}
             onMouseDown={e => { cmd.current = e.metaKey || e.ctrlKey; holdRail(); }}
-            onChange={e => { const q = Number (e.target.value); if (cmd.current) movePair (q - hi, q / hi); else setHi (q); }} onMouseUp={commit} onKeyUp={commit}
+            onChange={e => { const q = fromPos (Number (e.target.value)); if (cmd.current) movePair (q - hi, q / hi); else setHi (q); }} onMouseUp={commit} onKeyUp={commit}
             onDoubleClick={() => { setHi (hp.defaultValue); commit(); }}
             style={{ width: '100%', top: 5, left: 0, ['--thumb-color' as any]: x.accent }} />
         </div>
@@ -410,7 +415,7 @@ function WrapParamControl ({ x, p, i, live, actions, labelNode, big = false }: {
         onDoubleClick={() => { actions.setParam (x.nodeId, i, p.defaultValue); actions.commitParam (x.nodeId); }}
         onMouseEnter={() => setHint ({ title: `${p.name} — ${x.name}`, body: `Range: ${p.min} to ${p.max}${p.step >= 1 ? ' (integer)' : ''}.\nDouble-click to reset to default (${p.defaultValue}). Same control as on the node inside the wrap.` })}
         onMouseLeave={() => setHint (null)}
-        style={{ width: '100%', display: 'block', height: 18, margin: 0, ['--thumb-color' as any]: WRAP_ACCENT }} />
+        style={{ width: '100%', display: 'block', height: 18, margin: 0, ['--thumb-color' as any]: x.accent }} />   {/* v0.1.0 — its node's colour, as on the node (user) */}
     </div>
   );
 }

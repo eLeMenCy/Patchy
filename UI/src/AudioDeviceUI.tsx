@@ -98,13 +98,14 @@ export function DeviceSelector ({ nodeId, nodeType, selectedDeviceId }: {
 }
 
 // ── Audio device channel settings panel ───────────────────────────────────────
-export function AudioDeviceSettingsPanel ({ nodeId, nodeType, selectedChannels, deviceChannelCount, selectedDeviceId, warning, onClose }: {
+export function AudioDeviceSettingsPanel ({ nodeId, nodeType, selectedChannels, deviceChannelCount, selectedDeviceId, warning, dcBlock = true, onClose }: {
   nodeId:             string;
   nodeType:           3 | 4;
   selectedChannels:   number[];
   deviceChannelCount: number;
   selectedDeviceId:   string | undefined;
   warning:            boolean;
+  dcBlock?:           boolean;   // v0.1.0 — Audio Out only (speaker safety)
   onClose:            () => void;
 }) {
   const accent = 'var(--audio)';
@@ -247,6 +248,25 @@ export function AudioDeviceSettingsPanel ({ nodeId, nodeType, selectedChannels, 
           {selectedChannels.length === 0 && (
             <div style={{ fontSize: 9, color: '#ef5350', marginTop: 6 }}>
               At least one channel required
+            </div>
+          )}
+
+          {/* v0.1.0 — speaker safety (user): a steady level (Value to Audio's CV)
+              never reaches the speakers unless switched off here, for CV into
+              a DC-coupled interface. On by default. */}
+          {isOut && selectedDeviceId !== 'DAW' && (
+            <div style={{ marginTop: 10, paddingTop: 8, borderTop: '1px solid var(--border)' }}
+              onMouseEnter={() => setHint({ title: 'DC block — speaker safety', body: 'On: a steady level (e.g. Value to Audio in CV mode) is filtered out (5 Hz high-pass), so it can never push your speakers or headphones. Switch off only for CV into a DC-coupled interface (modular gear). Changes fade over 300 ms.' })}
+              onMouseLeave={() => setHint(null)}>
+              <label style={{ display: 'flex', alignItems: 'center', gap: 5, fontSize: 10, color: 'var(--text-dim)', cursor: 'pointer' }}>
+                <Checkbox checked={dcBlock} onChange={() => Bridge.setNodeParam(nodeId, 'audioOutDcBlock', dcBlock ? '0' : '1', nodeType)} accent={accent} />
+                DC block
+              </label>
+              {!dcBlock && (
+                <div style={{ fontSize: 9, color: '#ef5350', marginTop: 6, lineHeight: 1.4 }}>
+                  Off: steady levels reach this output — only for DC-coupled CV.
+                </div>
+              )}
             </div>
           )}
 

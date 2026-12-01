@@ -6,6 +6,8 @@
 #include "SleepGuard.h"
 #include "DiagLog.h"   // v0.0.962 — counters kept (cheap), no longer logged; were the 2026-09-25 click diagnostic
 #include <atomic>
+#include <array>
+#include <cmath>
 #include <vector>
 #include <mutex>
 #include <unordered_map>
@@ -187,12 +189,31 @@ private:
 
         // Write graph channels 0,1,2… into contiguous FIFO slots.
         // selected[slot] = physical output channel — used by read() for routing.
+        //
+        // v0.1.0 — speaker safety (user, 2026-11-30: a DC level from Value to
+        // Audio's CV mode "plonked" on New). Both stages live here, in the
+        // fifo, because the fifo is what survives a graph rebuild:
+        //  · glide — `fresh` = the first write of a new node instance (every
+        //    rebuild): whatever this output was playing glides (100 ms) to
+        //    the new graph's signal instead of jumping (a deleted source, a
+        //    pulled cable, a cut song).
+        //  · DC block (`blockDc`, on by default per Audio Out): a 5 Hz
+        //    high-pass, so a steady level never reaches the speakers. Turned
+        //    on / off with a 300 ms crossfade (no step either way). Off = for
+        //    CV into a DC-coupled interface.
         void write (const juce::AudioBuffer<float>& src,
                     int numFrames,
-                    const std::vector<int>& selected)
+                    const std::vector<int>& selected,
+                    bool fresh = false, bool blockDc = false, double sampleRate = 48000.0)
         {
             const int slots = juce::jlimit (1, kMaxFifoChans, (int) selected.size());
             numChannels = slots;
+
+            const float sr      = (float) juce::jmax (8000.0, sampleRate);
+            const float glideK  = std::exp (-1.0f / (0.100f * sr));
+            const float hpR     = 1.0f - juce::MathConstants<float>::twoPi * 5.0f / sr;
+            const float mixStep = 1.0f / (0.300f * sr);
+            const float mixTgt  = blockDc ? 0.0f : 1.0f;
 
             int s1, n1, s2, n2;
             fifo.prepareToWrite (numFrames, s1, n1, s2, n2);
@@ -200,17 +221,23 @@ private:
             {
                 float* wr = data[static_cast<size_t>(slot)].data();
                 // Always read from contiguous graph channel 'slot', not from physical index
-                if (slot < src.getNumChannels())
+                const float* rd = slot < src.getNumChannels() ? src.getReadPointer (slot) : nullptr;
+                const auto k = static_cast<size_t>(slot);
+                float g = glide[k], x1 = hpX1[k], y1 = hpY1[k], m = dcMix[k], last = lastRaw[k];
+                if (fresh) g = last - (rd != nullptr && n1 + n2 > 0 ? rd[0] : 0.0f);
+                for (int i = 0; i < n1 + n2; ++i)
                 {
-                    const float* rd = src.getReadPointer (slot);
-                    if (n1 > 0) std::memcpy (wr + s1, rd,      static_cast<size_t>(n1) * sizeof(float));
-                    if (n2 > 0) std::memcpy (wr + s2, rd + n1, static_cast<size_t>(n2) * sizeof(float));
+                    const float x  = (rd != nullptr ? rd[i] : 0.0f) + g;
+                    g *= glideK;
+                    const float hp = x - x1 + hpR * y1;
+                    x1 = x; y1 = hp;
+                    m  = m < mixTgt ? juce::jmin (mixTgt, m + mixStep) : juce::jmax (mixTgt, m - mixStep);
+                    wr[i < n1 ? s1 + i : s2 + (i - n1)] = hp + m * (x - hp);
+                    last = x;
                 }
-                else
-                {
-                    if (n1 > 0) std::memset (wr + s1, 0, static_cast<size_t>(n1) * sizeof(float));
-                    if (n2 > 0) std::memset (wr + s2, 0, static_cast<size_t>(n2) * sizeof(float));
-                }
+                if (std::abs (g)  < 1.0e-9f) g  = 0.0f;   // no denormals
+                if (std::abs (y1) < 1.0e-9f) y1 = 0.0f;
+                glide[k] = g; hpX1[k] = x1; hpY1[k] = y1; dcMix[k] = m; lastRaw[k] = last;
             }
             fifo.finishedWrite (n1 + n2);
             lastWriteFrames.store (numFrames, std::memory_order_relaxed);
@@ -227,15 +254,15 @@ private:
             for (int ch = 0; ch < numOutputChannels; ++ch)
                 if (dst[ch]) std::memset (dst[ch], 0, static_cast<size_t>(numFrames) * sizeof(float));
 
-            if (! primed) return;
-
-            if (fifo.getNumReady() < numFrames)
+            bool have = primed;
+            if (have && fifo.getNumReady() < numFrames)
             {
                 starvedCount.fetch_add (1, std::memory_order_relaxed);   // v0.0.962 — counters kept (cheap), no longer logged; were the 2026-09-25 click diagnostic
                 fifo.reset();
                 primed = false;
-                return;
+                have = false;
             }
+            if (! have) { readTail (dst, numOutputChannels, numFrames, selected); return; }
 
             // Real fix, 2026-09-23 — buffer-size/sample-rate lag. read()
             // only ever consumes exactly numFrames, so any surplus that
@@ -267,17 +294,60 @@ private:
             int s1, n1, s2, n2;
             fifo.prepareToRead (numFrames, s1, n1, s2, n2);
             const int slots = juce::jlimit (0, numChannels, (int) selected.size());
+            const float k = tailK();
             for (int slot = 0; slot < slots; ++slot)
             {
-                int phys = selected[static_cast<size_t>(slot)];
-                if (phys < 0 || phys >= numOutputChannels) continue;
-                if (dst[phys] == nullptr) continue;
-                const float* rd = data[static_cast<size_t>(slot)].data();
-                if (n1 > 0) std::memcpy (dst[phys],      rd + s1, static_cast<size_t>(n1) * sizeof(float));
-                if (n2 > 0) std::memcpy (dst[phys] + n1, rd + s2, static_cast<size_t>(n2) * sizeof(float));
+                const auto  q  = static_cast<size_t>(slot);
+                const float* rd = data[q].data();
+                // v0.1.0 — back from silence / a tail: glide from where the output was
+                if (! readHad) readOff[q] = lastOut[q] - (n1 + n2 > 0 ? rd[s1] : 0.0f);
+                int phys = selected[q];
+                float* out = (phys >= 0 && phys < numOutputChannels) ? dst[phys] : nullptr;
+                float off = readOff[q], v = lastOut[q];
+                for (int i = 0; i < n1 + n2; ++i)
+                {
+                    v = rd[i < n1 ? s1 + i : s2 + (i - n1)] + off;
+                    off *= k;
+                    if (out != nullptr) out[i] = v;
+                }
+                readOff[q] = std::abs (off) < 1.0e-9f ? 0.0f : off;
+                lastOut[q] = v;
             }
             fifo.finishedRead (n1 + n2);
+            readHad = true;
+            quiet.store (false, std::memory_order_relaxed);
         }
+
+        // v0.1.0 — nothing to play (starved, not primed yet, the writer gone:
+        // a deleted Audio Out, New): the output decays from where it was
+        // (40 ms) instead of dropping to 0 in one sample.
+        void readTail (float* const* dst, int numOutputChannels, int numFrames, const std::vector<int>& selected)
+        {
+            const int slots = juce::jlimit (0, kMaxFifoChans, (int) selected.size());
+            const float k = tailK();
+            bool still = false;
+            for (int slot = 0; slot < slots; ++slot)
+            {
+                const auto q = static_cast<size_t>(slot);
+                if (readHad) readOff[q] = lastOut[q];
+                int phys = selected[q];
+                float* out = (phys >= 0 && phys < numOutputChannels) ? dst[phys] : nullptr;
+                float v = readOff[q];
+                for (int i = 0; i < numFrames; ++i) { if (out != nullptr) out[i] = v; v *= k; }
+                if (std::abs (v) < 1.0e-9f) v = 0.0f;
+                readOff[q] = v; lastOut[q] = v;
+                still = still || std::abs (v) > 1.0e-3f;
+            }
+            readHad = false;
+            quiet.store (! still, std::memory_order_relaxed);
+        }
+        float tailK() const { return std::exp (-1.0f / (0.040f * (float) juce::jmax (8000, configuredRate))); }
+
+        // v0.1.0 — speaker-safety state, per slot (see write() / readTail())
+        std::array<float, kMaxFifoChans> lastRaw {}, glide {}, hpX1 {}, hpY1 {}, dcMix {};   // writer
+        std::array<float, kMaxFifoChans> lastOut {}, readOff {};                              // reader
+        bool readHad = false;
+        std::atomic<bool> quiet { true };   // reader: nothing left to fade out
 
         juce::AbstractFifo                          fifo { kFifoFrames };
         std::vector<std::vector<float>>             data;   // kMaxFifoChans × kFifoFrames, fixed after ctor
@@ -324,8 +394,12 @@ private:
     std::vector<int>    selectedChannels { 0, 1 };
     juce::SpinLock      channelLock;
     int                 deviceChannelCount = 2;
+    // v0.1.0 — speaker safety (see AudioFifo::write)
+    std::atomic<bool>   dcBlock { true };
+    bool                freshInstance = true;   // graph thread: the first process() of this instance
 
 public:
+    void setDcBlock (bool on) { dcBlock.store (on, std::memory_order_relaxed); }
     void setSelectedChannels (std::vector<int> chans)
     {
         juce::SpinLock::ScopedLockType sl (channelLock);

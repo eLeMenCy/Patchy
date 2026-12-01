@@ -316,6 +316,15 @@ public:
             audioDeviceManager.applyChannelsToGraph (nodeId, channels, *pendingGraph);
     }
 
+    /** v0.1.0 — Audio Out's DC block, live (the running and the pending graph). */
+    void setAudioOutDcBlock (const juce::String& nodeId, bool on)
+    {
+        for (auto* g : { &processingGraph, pendingGraph.get() })
+            if (g != nullptr)
+                if (auto* out = g->findAudioOutNode (nodeId))
+                    out->setDcBlock (on);
+    }
+
     AudioDeviceManager& getAudioDeviceManager() { return audioDeviceManager; }
 
     /** Apply UDP settings (port, mode, target/multicast) to a live node and persist them. */

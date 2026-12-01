@@ -863,6 +863,7 @@ function GenericNode({ id, data, selected }: NodeProps) {
               deviceChannelCount={deviceChannelCount}
               selectedDeviceId={nodeData.selectedDeviceId}
               warning={channelWarning}
+              dcBlock={(() => { try { const s = nodeData.settingsJson ? JSON.parse(nodeData.settingsJson as string) : null; return s?.dcBlock !== false; } catch { return true; } })()}
               onClose={closeSettings}
             />
           )}

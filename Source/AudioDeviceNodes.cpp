@@ -321,6 +321,12 @@ void AudioOutDeviceNode::closeDevice()
 {
     if (devManager != nullptr)
     {
+        // v0.1.0 — speaker safety: let the output's fade-out (AudioFifo::
+        // readTail, 40 ms) finish before this callback goes — only when it
+        // was still sounding, at most 400 ms (message thread).
+        if (! callbackHandedOver.load (std::memory_order_acquire))
+            for (int waited = 0; waited < 400 && ! audioFifo->quiet.load (std::memory_order_relaxed); waited += 5)
+                juce::Thread::sleep (5);
         devManager->removeAudioCallback (this);
         devManager = nullptr;
     }
@@ -362,7 +368,8 @@ void AudioOutDeviceNode::process (int numSamples)
 
     std::vector<int> chans;
     { juce::SpinLock::ScopedLockType sl (channelLock); chans = selectedChannels; }
-    audioFifo->write (inputAudio, numSamples, chans);
+    audioFifo->write (inputAudio, numSamples, chans, freshInstance, dcBlock.load (std::memory_order_relaxed), currentSampleRate);
+    freshInstance = false;
 }
 
 void AudioOutDeviceNode::audioDeviceIOCallbackWithContext (

@@ -356,6 +356,10 @@ const PAX_LAYOUTS: Record<string, PaxLayout> = {
   // v0.0.995 — the OSC side (text parameters: the Address row, PaxSettings.ts)
   'Value to OSC':      { slot: i => i, fit: true, choices: { 0: ['Float', 'Int'], 5: ['Off', 'On'], 6: ['Off', 'On'] }, pairs: () => [[1, 2], [3, 4]] },
   'OSC to Value':      { slot: i => i, fit: true, choices: { 5: ['Off', 'On'] }, pairs: () => [[1, 2], [3, 4]] },
+  // v0.1.0 — the Audio side
+  'Audio to Value':    { slot: i => i, fit: true, choices: { 0: ['Level', 'Gate'], 1: ['RMS', 'Peak'], 3: ['Whole', 'Band'], 11: ['Off', 'On'] }, pairs: () => [[4, 5], [9, 10]],
+                         shown: (i, v) => ((i !== 4 && i !== 5) || (v[3] ?? 0) >= 0.5) && ((i !== 7 && i !== 8) || Math.round(v[0]) === 1) },
+  'Value to Audio':    { slot: i => i, fit: true, choices: { 2: ['Off', 'On'] }, pairs: () => [[0, 1], [3, 4]] },   // v0.1.0 — VCA only
   // v0.0.996 — the MQTT side (Topic text rows)
   'Value to MQTT':     { slot: i => i, fit: true, choices: { 0: ['Float', 'Int', 'ON/OFF'], 5: ['Off', 'On'], 6: ['Off', 'On'] }, pairs: () => [[1, 2], [3, 4]],
                          shown: (i, v) => i !== 9 || Math.round(v[0]) === 2 },
@@ -602,12 +606,20 @@ function usePortActivityStyles (edges: any[], nodes: any[]) {
           }
         }
         const rms  = Math.min(Math.max(entry.l, entry.r) / 1000 * 4, 1.0);
+        // v0.1.0 fix (user: the hub's audio ports faded ~2× faster than
+        // Amp's once the sound stopped) — a node with a read-only param (the
+        // hub's Level / Gain) keeps being pushed while silent, so its level
+        // took the push decay (× 0.88) on top of the per-frame one; nodes
+        // without one stop being pushed and only fade per frame. A silent
+        // entry no longer decays the level: every node fades the same way.
         const prev = audioLevels.current.get(entry.id) ?? 0;
-        audioLevels.current.set(entry.id, Math.max(rms, prev * 0.88));
+        audioLevels.current.set(entry.id, rms > 0 ? Math.max(rms, prev * 0.88) : prev);
         if (entry.portRms && entry.portRms.length > 1) {
           const prevPorts = portRmsLevels.current.get(entry.id) ?? [];
-          portRmsLevels.current.set(entry.id, entry.portRms.map((v, i) =>
-            Math.max(Math.min((v / 1000) * 4, 1.0), (prevPorts[i] ?? 0) * 0.88)));
+          portRmsLevels.current.set(entry.id, entry.portRms.map((v, i) => {
+            const pr = prevPorts[i] ?? 0;
+            return v > 0 ? Math.max(Math.min((v / 1000) * 4, 1.0), pr * 0.88) : pr;
+          }));
         } else {
           portRmsLevels.current.delete(entry.id);
         }
@@ -645,7 +657,10 @@ function usePortActivityStyles (edges: any[], nodes: any[]) {
         return h.includes('dmx') && !h.includes('artdmx');
       });
       const audioSources = new Set<string>(audioEdges.map(e => e.source));
-      audioLevels.current.forEach((rms, id) => { if (rms > 0.01) audioSources.add(id); });
+      // v0.1.0 — down to −60 dB (the colour scale's floor), like the wires: was −40 dB, so an
+      // out port snapped back while its wire was still fading (user)
+      audioLevels.current.forEach((rms, id) => { if (rms > 0.001) audioSources.add(id); });
+      portRmsLevels.current.forEach((ports, id) => { if (ports.some(v => v > 0.001)) audioSources.add(id); });
       const midiSources  = new Set<string>(midiEdges.map(e => e.source));
       midiTimers.current.forEach((expiry, id) => { if (expiry > now) midiSources.add(id); });
       const udpSources   = new Set<string>(udpEdges.map(e => e.source));
@@ -686,7 +701,7 @@ function usePortActivityStyles (edges: any[], nodes: any[]) {
         const portRmsList = portRmsLevels.current.get(id);
         (audioPorts.length ? audioPorts : ['Audio Out']).forEach((label, i) => {
           const pRms  = portRmsList ? (portRmsList[i] ?? 0) : audioRms;
-          if (pRms < 0.01) return;
+          if (pRms < 0.001) return;   // v0.1.0 — −60 dB, see audioSources
           const pCol  = rmsToColour(pRms);
           const pGlow = rmsToGlow(pRms, pCol);
           css += `[data-handleid="${id}_${label}_out"]{background:${pCol}!important;box-shadow:${pGlow}!important}`;

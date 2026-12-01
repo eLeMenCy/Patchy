@@ -4,7 +4,7 @@
 
 **Patchy** is a JUCE 8 VST3 / AU / Standalone node-graph audio/MIDI plugin with a React/ReactFlow UI served via `WebBrowserComponent`. It lets you build and connect audio and MIDI processing chains visually — in real time, inside your DAW or as a standalone application — and extend it with custom node types compiled as dynamic libraries (`.dylib` / `.so` / `.dll`) without recompiling the host.
 
-> Version 0.0.999
+> Version 0.1.0
 
 [![Build](https://github.com/eLeMenCy/Patchy/actions/workflows/build.yml/badge.svg?branch=dev)](https://github.com/eLeMenCy/Patchy/actions/workflows/build.yml)
 
@@ -191,6 +191,8 @@ Patchy/
 │   ├── StereoSplitterPax/         Stereo → Left + Right split (1 in / 2 out)
 │   ├── MqttToValuePax/            MQTT → Value (the Value hub's MQTT way in, topic filter)
 │   ├── ValueToMqttPax/            Value → MQTT (topic, float / int / ON-OFF)
+│   ├── AudioToValuePax/           Audio → Value (level / gate, RMS / peak, band)
+│   ├── ValueToAudioPax/           Value → Audio (CV / VCA)
 │   ├── OscToValuePax/             OSC → Value (the Value hub's OSC way in, address filter)
 │   ├── ValueToOscPax/             Value → OSC (address, float / int)
 │   ├── ValueToDMXPax/             Generic Value → DMX channel adapter
@@ -285,7 +287,7 @@ Patchy/
 | 1 | MIDI In Device | MIDI Out | Receives from a physical or virtual MIDI input, or from the DAW track ("DAW", plugin builds); a device that comes back under a new id (re-plugged on macOS, another machine) is found again by its name |
 | 2 | MIDI Out Device | MIDI In | Sends to a physical or virtual MIDI output, or to the DAW ("DAW", plugin builds); optional channel filter; found again by name like MIDI In |
 | 3 | Audio In Device | Audio Out | Captures from physical device or DAW track; channel-selectable |
-| 4 | Audio Out Device | Audio In | Sends to physical device or DAW track; channel-selectable |
+| 4 | Audio Out Device | Audio In | Sends to physical device or DAW track; channel-selectable; speaker safety (v0.1.0): glides on graph changes, fades out when nothing plays, DC block (on by default — off only for CV into a DC-coupled interface) |
 | 5 | MIDI Monitor | MIDI In + Out | Inspects MIDI events; pass-through; event table with filters; note names Yamaha (C3) / Roland (C4) |
 | 6 | Audio Monitor | Audio In | Stereo oscilloscope; trigger modes; VU zoom |
 | 7 | MIDI Keyboard | MIDI In + Out | Virtual keyboard; pitch/mod wheels; glide (drag across the keys); aftertouch, channel or poly (drag down on a held key, or Force Touch / pen pressure); faders (CC, program, 14-bit CC, NRPN) with Learn, pinnable in a wrap; upstream note display; note names Yamaha (C3) / Roland (C4) |
@@ -402,6 +404,8 @@ Pax are shared libraries implementing the `PAX_Descriptor` C API in `Pax/PaxAPI.
 | Splitter | Audio | 1in/2out | — (L→out1, R→out2) |
 | Spectrumyser | Audio | 1in/1-5out | Band count (1-5), per-band frequency range |
 | MQTT to Value | Converter | 1 MQTT in / 1 Value out | (v0.0.996, the Value hub's MQTT side) Topic filter (text: empty = all, MQTT wildcards `+` one level, `#` everything below), Input range → Output range (two heads each, linear, not clamped — defaults pass the number through) + INV, Last (read-only). Payloads: numbers; ON / true = 1, OFF / false = 0. **JSON key** (text, v0.0.998): one field of a JSON payload — e.g. `temperature`, `sensor.temp` (Zigbee2MQTT, Tasmota, Shelly…); empty = plain payloads only |
+| Audio to Value | Converter | 1 audio in (passed through) / 1 Value out | (v0.1.0, the Value hub's Audio side) LEVEL / GATE in the header; Measure RMS / PEAK; Sensitivity (dB); WHOLE signal or a BAND (low–high Hz, log rail); Damping (ms, one knob as Audio to DMX); GATE: Threshold + Hold; Output range (two heads) + INV; Level (read-only). Sends on change only |
+| Value to Audio | Converter | 1 Value in + 1 audio in / 1 audio out | (v0.1.0) A VCA: the audio in, its gain set by the value (0 silent, 1 unchanged, 2 = +6 dB); Input range + INV, Gain range, Slew (ms), Gain (read-only). Starts closed |
 | Value to MQTT | Converter | 1 Value in / 1 MQTT out | (v0.0.996) Topic (text: empty = the MQTT Publish node's), FLOAT / INT / ON/OFF in the header (ON/OFF: input mapped to 0–1 against Threshold — Home Assistant style switches), Input range → Output range + INV, On change only, Max rate, Last sent (read-only). QoS / retain stay on the Publish node |
 | OSC to Value | Converter | 1 OSC in / 1 Value out | (v0.0.995, the Value hub's OSC side) Address filter (text: empty = all, `*` / `?` wildcards, e.g. `/fader*`), Input range → Output range (two heads each, linear, not clamped — the defaults pass the number through unchanged) + INV, Last (read-only) |
 | Value to OSC | Converter | 1 Value in / 1 OSC out | (v0.0.995) Address (text: empty = the OSC Out Device's), FLOAT / INT in the header (int = rounded, type tag `i` — for receivers that expect one, e.g. X32 / M32 switches), Input range → Output range (two heads each) + INV, On change only, Max rate, Last sent (read-only) |
@@ -949,4 +953,4 @@ Pax developers are free to license their Pax under any terms — proprietary, MI
 
 ---
 
-*Patchy v0.0.999 — JUCE 8 · React 19 · ReactFlow · Vite · TypeScript · Lucide*
+*Patchy v0.1.0 — JUCE 8 · React 19 · ReactFlow · Vite · TypeScript · Lucide*

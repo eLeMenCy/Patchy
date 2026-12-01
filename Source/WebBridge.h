@@ -246,6 +246,7 @@ public:
     std::function<void(double, int, bool)> onSetAudioEngineSettings;
     std::function<void()>                  onUIReady;
     std::function<void(const juce::String&, const std::vector<int>&)> onSetAudioDeviceChannels;
+    std::function<void(const juce::String&, bool)> onSetAudioOutDcBlock;   // v0.1.0
     // v0.0.963 — channel ownership (several Audio In / Out nodes per device)
     std::function<std::optional<std::vector<int>>(const juce::String&)>       onAssignAudioChannels;   // after a device choice
     std::function<std::vector<int>(const juce::String&, std::vector<int>)>    onFilterAudioChannels;   // others' channels out

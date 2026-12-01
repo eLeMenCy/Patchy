@@ -13,8 +13,8 @@ import { useState, useEffect, useCallback, useContext, useRef } from 'react';
 import ValueBox from './ValueBox';
 import { NodeProps } from '@xyflow/react';
 import { Bridge } from './Bridge';
-import { NodeHandle, useNodeCollapsed, useNodeDisabled, NodeHeaderButton, NodeCollapseArrow, settingsPanelStyle,
-         EditableTitle, commitModelName, SettingsPanelHeader, SliderRow, _paxInfoMap, detectPaxTheme, readoutBoxStyle } from './NodeUtils';
+import { FreqBandDual, NodeHandle, useNodeCollapsed, useNodeDisabled, NodeHeaderButton, NodeCollapseArrow, settingsPanelStyle,
+         EditableTitle, commitModelName, SettingsPanelHeader, SliderRow, _paxInfoMap, detectPaxTheme, readoutBoxStyle, portColour } from './NodeUtils';
 import { HintContext } from './HintPanel';
 import { LearnButton } from './LearnButton';
 import { useMidiLearn, LearnedEvent } from './Learn';
@@ -34,7 +34,9 @@ export interface HubParam {
   channels?: number;            // v0.0.993 — a channel mask: 16 buttons + "Any"; the value = the older single-channel parameter's index
   numbox?: boolean;             // drawn as a number box (+ Learn when the spec has one)
   fmt?:   (v: number) => string;
-  shown?: (msg: number) => boolean;
+  shown?: (msg: number, v: number[]) => boolean;   // v: the values (v0.1.0)
+  labels?: [string, string];    // v0.1.0 — a toggle's off / on words (default OFF / ON)
+  band?:  number;               // v0.1.0 — a frequency band: this is its low (Hz), `band` its high; log rail
 }
 
 export interface HubSpec {
@@ -311,6 +313,39 @@ export const HUB_SPECS: Record<string, HubSpec> = {
     summary: (v, t) => `${t[0] ? t[0] : 'every topic'}${t[1] ? ` · ${t[1]}` : ''} ${num (v[1])}…${num (v[2])} → ${num (v[3])}…${num (v[4])}`,
     roFmt: v => num (v),
   },
+  // v0.1.0 — the Audio side (user: Level / Gate / Band like Audio to DMX; a VCA)
+  'Audio to Value': {
+    title: 'Audio to Value', accent: 'var(--audio)', msgIdx: 0,
+    msgNames: ['LEVEL', 'GATE'],
+    msgHints: ['The measured level, 0–1 (after Sensitivity and Damping)',
+               '1 while the level is at or above Threshold, back to 0 once it has stayed below it for Hold'],
+    params: [
+      { idx: 1, label: 'Measure', min: 0, max: 1, step: 1, toggle: true, labels: ['RMS', 'PEAK'] },
+      { idx: 2, label: 'Sensitivity', min: -20, max: 60, step: 0, fmt: v => `${v >= 0 ? '+' : ''}${v.toFixed (1)} dB` },
+      { idx: 3, label: 'Band', min: 0, max: 1, step: 1, toggle: true, labels: ['WHOLE', 'BAND'] },
+      { idx: 4, label: 'Band', min: 20, max: 20000, step: 1, band: 5, shown: (_m, v) => (v[3] ?? 0) >= 0.5 },
+      { idx: 6, label: 'Damping', min: 0, max: 500, step: 0, fmt: v => v < 0.5 ? 'none' : `${Math.round (v)} ms` },
+      { idx: 7, label: 'Threshold', min: 0, max: 1, step: 0, fmt: v => v.toFixed (2), shown: m => m === 1 },
+      { idx: 8, label: 'Hold', min: 0, max: 2000, step: 0, fmt: v => `${Math.round (v)} ms`, shown: m => m === 1 },
+    ],
+    defaults: [0, 0, 0, 0, 40, 150, 30, 0.3, 50, 0, 1, 0, 0], roIdx: 12, roLabel: 'Level',
+    ranges: [{ lo: 9, hi: 10, inv: 11, label: 'Output' }],
+    summary: v => `${Math.round (v[1]) === 1 ? 'peak' : 'rms'}${(v[3] ?? 0) >= 0.5 ? ` ${Math.round (v[4])}–${Math.round (v[5])} Hz` : ''}${Math.round (v[0]) === 1 ? ` ≥ ${(v[7] ?? 0.3).toFixed (2)}` : ''} → ${num (v[9])}…${num (v[10])}`,
+    roFmt: v => v.toFixed (2),
+  },
+  'Value to Audio': {
+    // v0.1.0 — a VCA only (CV removed, user 2026-12-01: not audio; a Value to CV Pax may come later)
+    title: 'Value to Audio', accent: 'var(--audio)', msgIdx: -1,
+    msgNames: ['VCA'],
+    msgHints: ['The audio input, its volume set by the value (Gain: 0 silent, 1 unchanged, 2 = +6 dB)'],
+    params: [
+      { idx: 5, label: 'Slew', min: 0, max: 1000, step: 0, fmt: v => v < 0.5 ? 'none' : `${Math.round (v)} ms` },
+    ],
+    defaults: [0, 1, 0, 0, 1, 10, 0], roIdx: 6, roLabel: 'Gain',
+    ranges: [{ lo: 0, hi: 1, inv: 2, label: 'Input' }, { lo: 3, hi: 4, label: 'Gain' }],
+    summary: v => `${num (v[0])}…${num (v[1])} → gain ${num (v[3])}…${num (v[4])}`,
+    roFmt: v => v.toFixed (2),
+  },
   'OSC to Value': {
     title: 'OSC to Value', accent: 'var(--osc)', msgIdx: -1,
     msgNames: ['OSC'], msgHints: ['The first number of each message (int or float)'],
@@ -405,7 +440,8 @@ export default function ValueHubNode ({ id, data, selected }: NodeProps) {
   const customName: string = d.customName ?? '';
   const ports  = (d.ports ?? []) as { id: string; label: string; direction?: string }[];
   const isIn   = (p: { id: string }) => p.id.endsWith ('_in');
-  const colourOf = (p: { label: string }) => /midi/i.test (p.label) ? 'var(--midi)' : /osc/i.test (p.label) ? 'var(--osc)'
+  const colourOf = (p: { id: string; label: string }) => /audio/i.test (p.id + p.label) ? portColour ('audio') :   // v0.1.0 — dim like Splitter / Level / Amp; lit by the audio RMS (user)
+                 /midi/i.test (p.label) ? 'var(--midi)' : /osc/i.test (p.label) ? 'var(--osc)'
                  : /mqtt/i.test (p.label) ? 'var(--mqtt)' : /udp/i.test (p.label) ? 'var(--udp)' : /dmx/i.test (p.label) ? 'var(--dmx)' : 'var(--value)';
   const ins = ports.filter (isIn), outs = ports.filter (p => ! isIn (p));
 
@@ -490,7 +526,21 @@ export default function ValueHubNode ({ id, data, selected }: NodeProps) {
                 onCommit={v => setText (t.idx, v)}
                 onHint={{ onMouseEnter: () => setHint ({ title: t.label, body: t.hint }), onMouseLeave: () => setHint (null) }} />
             )),
-            ...spec.params.filter (p => ! p.shown || p.shown (msg)).map (p => p.channels !== undefined ? (
+            ...spec.params.filter (p => ! p.shown || p.shown (msg, vals)).map (p => p.band !== undefined ? (
+              <div key={p.idx} className="nodrag" onMouseDown={e => e.stopPropagation ()}>
+                <div style={{ color: 'var(--text-muted)', fontSize: 8, marginBottom: 2 }}>
+                  {p.label} <span style={{ color: accent }}>{Math.round (vals[p.idx] ?? spec.defaults[p.idx])}–{Math.round (vals[p.band] ?? spec.defaults[p.band])} Hz</span>
+                </div>
+                <FreqBandDual bandLow={vals[p.idx] ?? spec.defaults[p.idx]} bandHigh={vals[p.band] ?? spec.defaults[p.band]} zoomMin={20} zoomMax={20000} log color={accent}
+                  onBandChange={(which, v) => {   // one edge pushes the other (≥ 1 Hz apart)
+                    const lo0 = vals[p.idx] ?? spec.defaults[p.idx], hi0 = vals[p.band as number] ?? spec.defaults[p.band as number];
+                    if (which === 'low') { const lo = Math.max (20, Math.min (v, 19999)); setParam (p.idx, lo, false); if (hi0 < lo + 1) setParam (p.band as number, lo + 1, false); }
+                    else                 { const hi = Math.min (20000, Math.max (v, 21));  setParam (p.band as number, hi, false); if (lo0 > hi - 1) setParam (p.idx, hi - 1, false); }
+                  }}
+                  onBandSet={(lo, hi) => { setParam (p.idx, lo, false); setParam (p.band as number, hi, false); }}
+                  onCommit={() => Bridge.commitNodeSettings (id)} />
+              </div>
+            ) : p.channels !== undefined ? (
               <ChannelButtons key={p.idx} mask={channelMaskOf (vals, p.idx, p.channels)} accent={accent}
                 onPick={m => setParam (p.idx, m, true)} />
             ) : p.numbox ? (
@@ -510,7 +560,7 @@ export default function ValueHubNode ({ id, data, selected }: NodeProps) {
                   style={{ fontSize: 9, padding: '1px 8px', borderRadius: 3, cursor: 'pointer',
                            background: (vals[p.idx] ?? 0) >= 0.5 ? accent : 'var(--surface)',
                            color: (vals[p.idx] ?? 0) >= 0.5 ? '#000' : 'var(--text-muted)', border: `1px solid ${accent}` }}>
-                  {(vals[p.idx] ?? 0) >= 0.5 ? 'ON' : 'OFF'}
+                  {(vals[p.idx] ?? 0) >= 0.5 ? (p.labels?.[1] ?? 'ON') : (p.labels?.[0] ?? 'OFF')}
                 </div>
               </div>
             ) : (

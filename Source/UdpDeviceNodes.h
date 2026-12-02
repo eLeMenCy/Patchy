@@ -174,6 +174,9 @@ public:
             {
                 v.dataType = PAX_DATA_FLOAT;
                 v.value = udpBigEndianFloatFromBytes (pkt.data.data());
+                // v0.1.1 — the bytes too: UDP to Value reads them as text / int / LE float
+                v.dataSize = 4;
+                std::memcpy (v.data, pkt.data.data(), 4);
             }
             else
             {

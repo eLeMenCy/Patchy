@@ -37,6 +37,7 @@ export interface HubParam {
   shown?: (msg: number, v: number[]) => boolean;   // v: the values (v0.1.0)
   labels?: [string, string];    // v0.1.0 — a toggle's off / on words (default OFF / ON)
   band?:  number;               // v0.1.0 — a frequency band: this is its low (Hz), `band` its high; log rail
+  choices?: string[];           // v0.1.1 — a row of buttons, value = the index (byte order, int size, terminator)
 }
 
 export interface HubSpec {
@@ -299,6 +300,57 @@ export const HUB_SPECS: Record<string, HubSpec> = {
     },
     roFmt: (v, m) => m === 2 ? (v >= 0.5 ? 'ON' : 'OFF') : m === 1 ? String (Math.round (v)) : num (v),
   },
+  // v0.1.1 — the UDP side (user: Text / Float / Int, Field or Byte offset, a Prefix filter)
+  'UDP to Value': {
+    title: 'UDP to Value', accent: 'var(--udp)', msgIdx: 1,
+    msgNames: ['TEXT', 'FLOAT', 'INT'],
+    msgHints: ['ASCII numbers, e.g. 0.5 · knob1 0.5; · x=0.3 y=0.4 (Max / Pd netsend, Arduino, Python…). Field picks the nth number',
+               'A 32-bit float, from Byte offset — big endian (network order) or little endian',
+               'An 8 / 16 / 32-bit integer, signed or not, from Byte offset — big or little endian'],
+    texts: [{ idx: 0, label: 'Prefix', placeholder: 'empty = every packet', def: '',
+              hint: 'Text only: only packets starting with this word pass, e.g. cc7 takes "cc7 0.5" but not "cc70 0.5". One UDP to Value per prefix lets several values share one port. Sent on Enter or when leaving the field.' }],
+    params: [
+      { idx: 2, label: 'Field', min: 1, max: 16, step: 1, numbox: true, fmt: v => String (Math.round (v)), shown: m => m === 0 },
+      { idx: 3, label: 'Byte offset', min: 0, max: 52, step: 1, numbox: true, fmt: v => String (Math.round (v)), shown: m => m !== 0 },
+      { idx: 5, label: 'Int size', min: 0, max: 2, step: 1, choices: ['8', '16', '32'], shown: m => m === 2 },
+      { idx: 6, label: 'Signed', min: 0, max: 1, step: 1, toggle: true, labels: ['NO', 'YES'], shown: m => m === 2 },
+      { idx: 4, label: 'Byte order', min: 0, max: 1, step: 1, choices: ['BIG', 'LITTLE'], shown: (m, v) => m === 1 || (m === 2 && Math.round (v[5] ?? 0) > 0) },
+    ],
+    defaults: [0, 0, 1, 0, 0, 0, 0, 0, 1, 0, 1, 0], roIdx: 0, roLabel: 'Last',
+    ranges: [{ lo: 7, hi: 8, inv: 11, label: 'Input' }, { lo: 9, hi: 10, label: 'Output' }],
+    summary: (v, t) => {
+      const m = Math.round (v[1]);
+      const what = m === 0 ? `${t[0] ? t[0] + ' ' : ''}field ${Math.round (v[2])}`
+                 : `${m === 1 ? 'float' : `${['', 'u'][Math.round (v[6]) ? 0 : 1]}int${[8, 16, 32][Math.round (v[5])]}`} @${Math.round (v[3])}`;
+      return `${what} ${num (v[7])}…${num (v[8])} → ${num (v[9])}…${num (v[10])}`;
+    },
+    roFmt: v => num (v),
+  },
+  'Value to UDP': {
+    title: 'Value to UDP', accent: 'var(--udp)', msgIdx: 0,
+    msgNames: ['TEXT', 'FLOAT', 'INT'],
+    msgHints: ['ASCII: prefix + number + terminator, e.g. cc7 0.250; (; + line end = Pd / Max FUDI)',
+               'A 32-bit float — big endian (network order) or little endian',
+               'The mapped value rounded, as an 8 / 16 / 32-bit integer (negative: two\'s complement) — big or little endian'],
+    texts: [{ idx: 0, label: 'Prefix', placeholder: 'empty = the number alone', def: '',
+              hint: 'Text only: a word sent before the number, e.g. cc7 → "cc7 0.500". Sent on Enter or when leaving the field.' }],
+    params: [
+      { idx: 9, label: 'Decimals', min: 0, max: 6, step: 1, fmt: v => String (Math.round (v)), shown: m => m === 0 },
+      { idx: 10, label: 'Terminator', min: 0, max: 3, step: 1, choices: ['NONE', '\\n', ';', ';\\n'], shown: m => m === 0 },
+      { idx: 12, label: 'Int size', min: 0, max: 2, step: 1, choices: ['8', '16', '32'], shown: m => m === 2 },
+      { idx: 11, label: 'Byte order', min: 0, max: 1, step: 1, choices: ['BIG', 'LITTLE'], shown: (m, v) => m === 1 || (m === 2 && Math.round (v[12] ?? 0) > 0) },
+      { idx: 6, label: 'On change only', min: 0, max: 1, step: 1, toggle: true },
+      { idx: 7, label: 'Max rate /s', min: 0, max: 100, step: 1, fmt: v => v < 1 ? 'no limit' : String (Math.round (v)) },
+    ],
+    defaults: [0, 0, 1, 0, 1, 0, 1, 50, 0, 3, 0, 0, 0], roIdx: 8, roLabel: 'Last sent',
+    ranges: [{ lo: 1, hi: 2, inv: 5, label: 'Input' }, { lo: 3, hi: 4, label: 'Output' }],
+    summary: (v, t) => {
+      const m = Math.round (v[0]);
+      const what = m === 0 ? `text${t[0] ? ` "${t[0]}"` : ''}` : m === 1 ? 'float' : `int${[8, 16, 32][Math.round (v[12])]}`;
+      return `${num (v[1])}…${num (v[2])} → ${num (v[3])}…${num (v[4])} ${what}`;
+    },
+    roFmt: (v, m) => m === 2 ? String (Math.round (v)) : num (v),
+  },
   'MQTT to Value': {
     title: 'MQTT to Value', accent: 'var(--mqtt)', msgIdx: -1,
     msgNames: ['MQTT'], msgHints: ['The payload as a number (ON / true = 1, OFF / false = 0), or one field of a JSON payload (JSON key)'],
@@ -552,6 +604,22 @@ export default function ValueHubNode ({ id, data, selected }: NodeProps) {
                   width={40} style={{ ...readoutBoxStyle (accent), textAlign: 'center' }} />
                 {spec.learn && <LearnButton armed={learn.target === 'num'} onClick={() => learn.start ('num')} accent={accent}
                                             what="the message type, number and channel" />}
+              </div>
+            ) : p.choices ? (
+              <div key={p.idx} className="nodrag" style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                <span style={{ color: 'var(--text-muted)', minWidth: 60, fontSize: 8 }}>{p.label}</span>
+                <div style={{ display: 'flex', gap: 3 }}>
+                  {p.choices.map ((c, ci) => {
+                    const on = Math.round (vals[p.idx] ?? spec.defaults[p.idx]) === ci;
+                    return (
+                      <div key={ci} onClick={() => setParam (p.idx, ci, true)}
+                        style={{ fontSize: 9, padding: '1px 6px', borderRadius: 3, cursor: 'pointer',
+                                 background: on ? accent : 'var(--surface)', color: on ? '#000' : 'var(--text-muted)', border: `1px solid ${accent}` }}>
+                        {c}
+                      </div>
+                    );
+                  })}
+                </div>
               </div>
             ) : p.toggle ? (
               <div key={p.idx} className="nodrag" style={{ display: 'flex', alignItems: 'center', gap: 6 }}>

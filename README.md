@@ -4,7 +4,7 @@
 
 **Patchy** is a JUCE 8 VST3 / AU / Standalone node-graph audio/MIDI plugin with a React/ReactFlow UI served via `WebBrowserComponent`. It lets you build and connect audio and MIDI processing chains visually — in real time, inside your DAW or as a standalone application — and extend it with custom node types compiled as dynamic libraries (`.dylib` / `.so` / `.dll`) without recompiling the host.
 
-> Version 0.1.0
+> Version 0.1.1
 
 [![Build](https://github.com/eLeMenCy/Patchy/actions/workflows/build.yml/badge.svg?branch=dev)](https://github.com/eLeMenCy/Patchy/actions/workflows/build.yml)
 
@@ -191,6 +191,8 @@ Patchy/
 │   ├── StereoSplitterPax/         Stereo → Left + Right split (1 in / 2 out)
 │   ├── MqttToValuePax/            MQTT → Value (the Value hub's MQTT way in, topic filter)
 │   ├── ValueToMqttPax/            Value → MQTT (topic, float / int / ON-OFF)
+│   ├── UdpToValuePax/             UDP → Value (text / float / int, prefix filter)
+│   ├── ValueToUdpPax/             Value → UDP (text / float / int)
 │   ├── AudioToValuePax/           Audio → Value (level / gate, RMS / peak, band)
 │   ├── ValueToAudioPax/           Value → Audio (CV / VCA)
 │   ├── OscToValuePax/             OSC → Value (the Value hub's OSC way in, address filter)
@@ -199,7 +201,6 @@ Patchy/
 │   ├── SpectrumyserPax/           FFT spectrum analyser with band outputs
 │   ├── AudioToDmxPax/             Audio (RMS or isolated frequency band) → DMX channel, first Pax hosted inside a DAW
 │   ├── MidiToDmxPax/              MIDI CC → DMX channel adapter
-│   ├── UdpValueToMidiCCPax/       Generic Value → MIDI CC adapter
 │   ├── MidiToValuePax/            MIDI → Value (the Value hub's MIDI way in)
 │   ├── ValueToMidiPax/            Value → MIDI (CC, note gate / pitch, bend, program; rate-limited)
 │   ├── ValueConsolePax/           Faders that send Values (Step, Ramp) — testing the Value hub
@@ -407,12 +408,13 @@ Pax are shared libraries implementing the `PAX_Descriptor` C API in `Pax/PaxAPI.
 | Audio to Value | Converter | 1 audio in (passed through) / 1 Value out | (v0.1.0, the Value hub's Audio side) LEVEL / GATE in the header; Measure RMS / PEAK; Sensitivity (dB); WHOLE signal or a BAND (low–high Hz, log rail); Damping (ms, one knob as Audio to DMX); GATE: Threshold + Hold; Output range (two heads) + INV; Level (read-only). Sends on change only |
 | Value to Audio | Converter | 1 Value in + 1 audio in / 1 audio out | (v0.1.0) A VCA: the audio in, its gain set by the value (0 silent, 1 unchanged, 2 = +6 dB); Input range + INV, Gain range, Slew (ms), Gain (read-only). Starts closed |
 | Value to MQTT | Converter | 1 Value in / 1 MQTT out | (v0.0.996) Topic (text: empty = the MQTT Publish node's), FLOAT / INT / ON/OFF in the header (ON/OFF: input mapped to 0–1 against Threshold — Home Assistant style switches), Input range → Output range + INV, On change only, Max rate, Last sent (read-only). QoS / retain stay on the Publish node |
+| UDP to Value | Converter | 1 UDP in / 1 Value out | (v0.1.1, the Value hub's UDP side) TEXT / FLOAT / INT in the header. TEXT: ASCII numbers (`0.5`, `knob1 0.5;`, `x=0.3 y=0.4` — Max / Pd netsend, Arduino, Python), Field = the nth number, **Prefix** filter (text: `cc7` takes `cc7 0.5`, not `cc70 …`). FLOAT: 32-bit, big / little endian. INT: 8 / 16 / 32-bit, signed or not, big / little endian. Byte offset for both. Input range → Output range + INV, Last (read-only). Replaces UDP Value to MIDI CC (with Value to MIDI) |
+| Value to UDP | Converter | 1 Value in / 1 UDP out | (v0.1.1) TEXT / FLOAT / INT in the header. TEXT: Prefix + number (Decimals) + Terminator (none, `\n`, `;`, `;\n` = Pd / Max FUDI). FLOAT: 32-bit, big / little endian. INT: rounded, 8 / 16 / 32-bit, big / little endian. Input range → Output range + INV, On change only, Max rate, Last sent (read-only) |
 | OSC to Value | Converter | 1 OSC in / 1 Value out | (v0.0.995, the Value hub's OSC side) Address filter (text: empty = all, `*` / `?` wildcards, e.g. `/fader*`), Input range → Output range (two heads each, linear, not clamped — the defaults pass the number through unchanged) + INV, Last (read-only) |
 | Value to OSC | Converter | 1 Value in / 1 OSC out | (v0.0.995) Address (text: empty = the OSC Out Device's), FLOAT / INT in the header (int = rounded, type tag `i` — for receivers that expect one, e.g. X32 / M32 switches), Input range → Output range (two heads each) + INV, On change only, Max rate, Last sent (read-only) |
 | Value to DMX | Converter | 1 Value in / 1 DMX out | DMX Channel (1-512), Input Min/Max (default 0.0/1.0), Current Value (read-only live display) |
 | Audio to DMX | Converter | 1 Audio in / 1 DMX out | Mode (RMS/Freq Range), Sensitivity (dB), Damping (0-500ms), DMX Channel (1-512); first Pax hosted inside a DAW, not just standalone |
 | MIDI to DMX | Converter | 1 MIDI in / 1 DMX out | MIDI CC (0-127), DMX Channel (1-512), Current Value (read-only live display) |
-| UDP Value to MIDI CC | Converter | 1 Value in / 1 MIDI out | MIDI CC (0-127), MIDI Channel (1-16), Input Min/Max (default 0.0/1.0), MIDI CC Value (read-only live display) |
 | Value Console | Value | 16 Value outs (one per fader shown) | 1 fader to start, + / − fader (up to Preferences → Value Console, default 4); per fader: value, Low / High range (⚙), STEP (jumps Low ↔ High), RAMP (sweeps Low → High → Low on its own; period in ⚙); sends on change, once on load, continuously while ramping; **Ramps on open** (⚙, default Off: a file or session opens with every ramp stopped — v0.0.996) |
 | Value Monitor | Value | 1 Value in | Current value (large), min / max / count (⟲ clears), scrolling graph of the last ~6 s, ⏸ |
 | MIDI to Value | Converter | 1 MIDI in (passed through) / 1 Value out | Message in the header (click to step, ⇧-click back): CC · Vel (note velocity, note off = 0) · Note (number) · Bend · AT (channel aftertouch) · Prog; Number (box, Any or a CC / note) + **Learn** (the next event sets message, number, channel), Channel (16 buttons + Any, several at once — click toggles, Any clears the rest), Output range (two heads that don't cross, ⌘ drags both) + INV, Last (read-only) |
@@ -953,4 +955,4 @@ Pax developers are free to license their Pax under any terms — proprietary, MI
 
 ---
 
-*Patchy v0.1.0 — JUCE 8 · React 19 · ReactFlow · Vite · TypeScript · Lucide*
+*Patchy v0.1.1 — JUCE 8 · React 19 · ReactFlow · Vite · TypeScript · Lucide*

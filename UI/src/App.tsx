@@ -364,6 +364,11 @@ const PAX_LAYOUTS: Record<string, PaxLayout> = {
   'Value to MQTT':     { slot: i => i, fit: true, choices: { 0: ['Float', 'Int', 'ON/OFF'], 5: ['Off', 'On'], 6: ['Off', 'On'] }, pairs: () => [[1, 2], [3, 4]],
                          shown: (i, v) => i !== 9 || Math.round(v[0]) === 2 },
   'MQTT to Value':     { slot: i => i, fit: true, choices: { 5: ['Off', 'On'] }, pairs: () => [[1, 2], [3, 4]] },
+  // v0.1.1 — the UDP side (Prefix text rows)
+  'UDP to Value':      { slot: i => i, fit: true, choices: { 1: ['Text', 'Float', 'Int'], 4: ['Big', 'Little'], 5: ['8', '16', '32'], 6: ['No', 'Yes'], 11: ['Off', 'On'] }, pairs: () => [[7, 8], [9, 10]],
+                         shown: (i, v) => { const m = Math.round(v[1]); return (i !== 2 || m === 0) && (i !== 3 || m !== 0) && ((i !== 5 && i !== 6) || m === 2) && (i !== 4 || m === 1 || (m === 2 && Math.round(v[5]) > 0)); } },
+  'Value to UDP':      { slot: i => i, fit: true, choices: { 0: ['Text', 'Float', 'Int'], 5: ['Off', 'On'], 6: ['Off', 'On'], 10: ['None', '\\n', ';', ';\\n'], 11: ['Big', 'Little'], 12: ['8', '16', '32'] }, pairs: () => [[1, 2], [3, 4]],
+                         shown: (i, v) => { const m = Math.round(v[0]); return ((i !== 9 && i !== 10) || m === 0) && (i !== 12 || m === 2) && (i !== 11 || m === 1 || (m === 2 && Math.round(v[12]) > 0)); } },
   'Value to MIDI':     { slot: i => i, fit: true, choices: { 0: ['CC', 'Gate', 'Note', 'Bend', 'Prog'], 7: ['Off', 'On'], 10: ['Off', 'On'] }, pairs: () => [[3, 4]],
                          channels: { 11: 2 }, shown: (i, v) => { const m = Math.round(v[0]); return i !== 2 && (i !== 1 || m <= 1) && (i !== 5 || m === 1) && (i !== 6 || m === 1 || m === 2) && (i !== 7 || m !== 1); } },
 };

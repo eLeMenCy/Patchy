@@ -58,6 +58,7 @@ add_pax(AudioToValuePax  AudioToValuePax/AudioToValuePax.cpp)   # v0.1.0 — the
 add_pax(ValueToAudioPax  ValueToAudioPax/ValueToAudioPax.cpp)
 add_pax(UdpToValuePax UdpToValuePax/UdpToValuePax.cpp)       # v0.1.1 — the Value hub's UDP side
 add_pax(ValueToUdpPax ValueToUdpPax/ValueToUdpPax.cpp)
+add_pax(DmxToValuePax DmxToValuePax/DmxToValuePax.cpp)       # v0.1.2 — the Value hub's DMX side
 
 # ── Install target (optional) ─────────────────────────────────────────────────
 # cmake --install build --prefix ~ will copy Pax to the right folder.
@@ -69,7 +70,7 @@ else()
     set(PAX_INSTALL_DIR "$ENV{HOME}/.patchy/pax")
 endif()
 
-set(PAX_TARGETS LevelPax TransposePax ChannelFilterPax AmpPax EnvelopePax StereoSplitterPax SpectrumyserPax MqttToValuePax OscToValuePax ValueToDMXPax AudioToDmxPax MidiToDmxPax AudioPeakToOscPax MidiToValuePax ValueToMidiPax ValueConsolePax ValueMonitorPax ValueToOscPax ValueToMqttPax AudioToValuePax ValueToAudioPax UdpToValuePax ValueToUdpPax)
+set(PAX_TARGETS LevelPax TransposePax ChannelFilterPax AmpPax EnvelopePax StereoSplitterPax SpectrumyserPax MqttToValuePax OscToValuePax ValueToDMXPax AudioToDmxPax MidiToDmxPax AudioPeakToOscPax MidiToValuePax ValueToMidiPax ValueConsolePax ValueMonitorPax ValueToOscPax ValueToMqttPax AudioToValuePax ValueToAudioPax UdpToValuePax ValueToUdpPax DmxToValuePax)
 
 install(TARGETS ${PAX_TARGETS}
         LIBRARY DESTINATION "${PAX_INSTALL_DIR}"

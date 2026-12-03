@@ -71,6 +71,15 @@
  * Converter/fuchsia with no colourCategory override needed — same as
  * every other Phase 4 adapter so far.
  *
+ * v0.1.2 — into the Value hub, the mirror of DMX to Value (user, 2026-12-03).
+ * The four original parameters keep their numbers (projects still load);
+ * appended: 4 Resolution (header: 0 8-bit · 1 16-bit — coarse = DMX
+ * Channel, fine = Channel + 1, so up to 511), 5 / 6 Output Min / Max (raw
+ * steps; defaults 0–255 = the old behaviour; the hub rescales them × / ÷
+ * 257 when the resolution changes), 7 Invert. Current Value (3) is in raw
+ * steps (up to 65535 in 16-bit). The input still clamps to 0–1 after
+ * normalising — a DMX channel can't go past its ends.
+ *
  * Build:
  *   macOS:  clang++ -std=c++20 -shared -fPIC ValueToDMXPax.cpp -o ValueToDMXPax.dylib
  *   Linux:  g++     -std=c++20 -shared -fPIC ValueToDMXPax.cpp -o ValueToDMXPax.so
@@ -106,6 +115,14 @@ struct ValueToDMXPax
     // user-initiated edits) — this Pax's own real value being present
     // across a rebuild in the first place is the whole point of the fix.
     float currentValue = 0.f;
+
+    // v0.1.2 — the Value hub
+    float resolution = 0.f, outMin = 0.f, outMax = 255.f, invert = 0.f;
+    // v0.1.2 — a real value arrived since this instance started: a mapping
+    // change (INV, ranges, resolution) then re-sends it at once (user: INV
+    // didn't update the DMX Monitor). Not before — a rebuild restores
+    // Current Value first, and recomputing from lastValue (0) would undo it.
+    bool  haveValue = false, remap = false;
 };
 
 // ── Pax exports ───────────────────────────────────────────────────────────────
@@ -113,7 +130,7 @@ extern "C" {
 
 const PAX_Descriptor* PAX_getDescriptor()
 {
-    static PAX_Descriptor d { "Value to DMX", "Patchy Examples", "1.0.0", 4, PAX_API_VERSION };
+    static PAX_Descriptor d { "Value to DMX", "Patchy Examples", "1.1.0", 4, PAX_API_VERSION };
     return &d;
 }
 
@@ -146,9 +163,10 @@ void PAX_process (PAX_Instance* i, const PAX_ProcessContext* ctx)
     // value until the next real event — a minor UX difference from the
     // simpler always-recompute version, accepted deliberately since
     // surviving a rebuild is what was actually asked for here.
-    if (ctx->valuesIn && ctx->valueInCount > 0)
+    if ((ctx->valuesIn && ctx->valueInCount > 0) || (a->remap && a->haveValue))
     {
-        a->lastValue = ctx->valuesIn[ctx->valueInCount - 1].value;
+        if (ctx->valuesIn && ctx->valueInCount > 0) { a->lastValue = ctx->valuesIn[ctx->valueInCount - 1].value; a->haveValue = true; }
+        a->remap = false;
 
         // Map [inputMin, inputMax] to the project's own established
         // internal 0.0-1.0 convention (see file header), then scale to
@@ -156,21 +174,25 @@ void PAX_process (PAX_Instance* i, const PAX_ProcessContext* ctx)
         // byte value directly, not the intermediate normalized fraction,
         // since a decimal has no real meaning in a DMX context.
         const float range = a->inputMax - a->inputMin;
-        const float normalized = (range != 0.f)
+        float normalized = (range != 0.f)
             ? std::clamp ((a->lastValue - a->inputMin) / range, 0.f, 1.f)
             : 0.f;
-        a->currentValue = std::clamp (std::lround (normalized * 255.f), 0L, 255L);
+        if (a->invert >= 0.5f) normalized = 1.f - normalized;   // v0.1.2 — Output range + INV, 16-bit
+        const long top = a->resolution >= 0.5f ? 65535L : 255L;
+        a->currentValue = (float) std::clamp (std::lround (a->outMin + normalized * (a->outMax - a->outMin)), 0L, top);
     }
 
-    const uint8_t dmxByte = (uint8_t) std::clamp ((int) a->currentValue, 0, 255);
+    const bool wide = a->resolution >= 0.5f;
+    const int  step = std::clamp ((int) a->currentValue, 0, wide ? 65535 : 255);
 
     // Real payload: the dedicated DMX frame path (API v4). Host already
     // zeroed ctx->dmxFrameOut and cleared *ctx->dmxFrameOutValid before
     // this call, so only this one channel needs touching, not all 512.
     if (ctx->dmxFrameOut && ctx->dmxFrameOutValid)
     {
-        const int chIndex = std::clamp ((int) a->dmxChannel - 1, 0, 511);
-        ctx->dmxFrameOut[chIndex] = dmxByte;
+        const int chIndex = std::clamp ((int) a->dmxChannel - 1, 0, wide ? 510 : 511);
+        if (wide) { ctx->dmxFrameOut[chIndex] = (uint8_t) (step >> 8); ctx->dmxFrameOut[chIndex + 1] = (uint8_t) (step & 0xff); }
+        else        ctx->dmxFrameOut[chIndex] = (uint8_t) step;
         *ctx->dmxFrameOutValid = true;
     }
 
@@ -183,7 +205,7 @@ void PAX_process (PAX_Instance* i, const PAX_ProcessContext* ctx)
         out.type      = PAX_TYPE_DMX;
         out.dataType  = PAX_DATA_FLOAT;
         out.key       = 0;
-        out.value     = a->currentValue;
+        out.value     = (float) step / (wide ? 65535.f : 255.f);   // v0.1.2 — 0–1: the port / wire glow fades with it (was the 0–255 byte: any value > 0 lit it fully)
         out.portIndex = 0;
         ctx->valuesOut[0] = out;
         if (ctx->valueOutCount) *ctx->valueOutCount = 1;
@@ -194,7 +216,7 @@ void PAX_process (PAX_Instance* i, const PAX_ProcessContext* ctx)
     }
 }
 
-int PAX_getParameterCount (PAX_Instance*) { return 4; }
+int PAX_getParameterCount (PAX_Instance*) { return 8; }
 
 void PAX_getParameterInfo (PAX_Instance*, int index, PAX_ParameterInfo* info)
 {
@@ -203,7 +225,11 @@ void PAX_getParameterInfo (PAX_Instance*, int index, PAX_ParameterInfo* info)
         case 0: info->name="DMX Channel";   info->minValue=1.f;     info->maxValue=512.f;  info->defaultValue=1.f; info->step=1.f; break;
         case 1: info->name="Input Min";     info->minValue=-1000.f; info->maxValue=1000.f; info->defaultValue=0.f; info->step=0.f; break;
         case 2: info->name="Input Max";     info->minValue=-1000.f; info->maxValue=1000.f; info->defaultValue=1.f; info->step=0.f; break;
-        case 3: info->name="Current Value"; info->minValue=0.f;     info->maxValue=255.f;  info->defaultValue=0.f; info->step=1.f; break;
+        case 3: info->name="Current Value"; info->minValue=0.f;     info->maxValue=65535.f; info->defaultValue=0.f; info->step=1.f; break;
+        case 4: info->name="Resolution";    info->minValue=0.f;     info->maxValue=1.f;     info->defaultValue=0.f; info->step=1.f; break;
+        case 5: info->name="Output Min";    info->minValue=0.f;     info->maxValue=65535.f; info->defaultValue=0.f; info->step=0.f; break;
+        case 6: info->name="Output Max";    info->minValue=0.f;     info->maxValue=65535.f; info->defaultValue=255.f; info->step=0.f; break;
+        case 7: info->name="Invert";        info->minValue=0.f;     info->maxValue=1.f;     info->defaultValue=0.f; info->step=1.f; break;
         default: break;
     }
 }
@@ -217,6 +243,10 @@ float PAX_getParameter (PAX_Instance* i, int index)
         case 1: return a->inputMin;
         case 2: return a->inputMax;
         case 3: return a->currentValue;
+        case 4: return a->resolution;
+        case 5: return a->outMin;
+        case 6: return a->outMax;
+        case 7: return a->invert;
         default: return 0.f;
     }
 }
@@ -231,9 +261,14 @@ void PAX_setParameter (PAX_Instance* i, int index, float value)
         case 2: a->inputMax     = std::clamp (value, -1000.f, 1000.f); break;
         // Genuinely settable, not ignored — see the currentValue member's
         // own comment for why (rebuild-restoration relies on this).
-        case 3: a->currentValue = std::clamp (value, 0.f, 255.f);      break;
+        case 3: a->currentValue = std::clamp (value, 0.f, 65535.f);    break;
+        case 4: a->resolution   = value >= 0.5f ? 1.f : 0.f;           break;
+        case 5: a->outMin       = std::clamp (value, 0.f, 65535.f);    break;
+        case 6: a->outMax       = std::clamp (value, 0.f, 65535.f);    break;
+        case 7: a->invert       = value >= 0.5f ? 1.f : 0.f;           break;
         default: break;
     }
+    if (index != 0 && index != 3) a->remap = true;   // v0.1.2 — see haveValue
 }
 
 // See PaxAPI.h's PAX_isParameterReadOnly doc — only "Current Value" (index

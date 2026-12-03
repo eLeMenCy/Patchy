@@ -57,7 +57,17 @@ export interface HubSpec {
   texts?:    { idx: number; label: string; placeholder: string; hint: string; def: string }[];   // def: the Pax's default
   // MIDI learn (like Channel Filter): the next event at the MIDI input sets these parameters
   learn?:    (ev: LearnedEvent, v: number[]) => [number, number][];
+  // v0.1.2 — DMX: Learn arms this Pax parameter (the Pax picks the channel that
+  // moves; Channel is live-synced back). `transient`: never sent on restore /
+  // reset. `onMsg`: extra changes when the header changes (8 ↔ 16-bit ranges).
+  dmxLearn?:  { arm: number; channel: number };
+  transient?: number[];
+  onMsg?:     (from: number, to: number, v: number[]) => [number, number][];
 }
+
+// v0.1.2 — raw DMX ranges follow the resolution: × 257 to 16-bit, ÷ 257 back
+const dmxRescale = (idx: number[]) => (from: number, to: number, v: number[]): [number, number][] =>
+  from === to ? [] : idx.map (i => [i, Math.round (to === 1 ? v[i] * 257 : v[i] / 257)] as [number, number]);
 
 // v0.0.992 — a min / max pair as one rail with two heads, linear, behaving
 // like Audio to DMX's band (user): the heads can't cross (inverting is the
@@ -398,6 +408,37 @@ export const HUB_SPECS: Record<string, HubSpec> = {
     summary: v => `${num (v[0])}…${num (v[1])} → gain ${num (v[3])}…${num (v[4])}`,
     roFmt: v => v.toFixed (2),
   },
+  // v0.1.2 — the DMX side (user: one channel per node, 8 / 16-bit, 0–255 → 0–1, on change only, Learn)
+  'DMX to Value': {
+    title: 'DMX to Value', accent: 'var(--dmx)', msgIdx: 1,
+    msgNames: ['8-BIT', '16-BIT'],
+    msgHints: ['One DMX channel: 0–255',
+               'A coarse / fine pair — Channel and Channel + 1: 0–65535 (moving heads\' pan / tilt)'],
+    params: [
+      { idx: 2, label: 'Channel', min: 1, max: 512, step: 1, numbox: true, fmt: v => String (Math.round (v)) },
+    ],
+    defaults: [0, 0, 1, 0, 255, 0, 1, 0, 0], roIdx: 0, roLabel: 'Last',
+    ranges: [{ lo: 3, hi: 4, inv: 7, label: 'Input' }, { lo: 5, hi: 6, label: 'Output' }],
+    summary: v => `ch ${Math.round (v[2])}${Math.round (v[1]) === 1 ? `+${Math.round (v[2]) + 1}` : ''} ${num (v[3])}…${num (v[4])} → ${num (v[5])}…${num (v[6])}`,
+    roFmt: v => String (Math.round (v)),
+    dmxLearn: { arm: 8, channel: 2 }, transient: [8],
+    onMsg: dmxRescale ([3, 4]),
+  },
+  // v0.1.2 — into the hub, the mirror of DMX to Value (its 4 original parameters kept)
+  'Value to DMX': {
+    title: 'Value to DMX', accent: 'var(--dmx)', msgIdx: 4,
+    msgNames: ['8-BIT', '16-BIT'],
+    msgHints: ['One DMX channel: 0–255',
+               'A coarse / fine pair — Channel and Channel + 1: 0–65535 (moving heads\' pan / tilt)'],
+    params: [
+      { idx: 0, label: 'Channel', min: 1, max: 512, step: 1, numbox: true, fmt: v => String (Math.round (v)) },
+    ],
+    defaults: [1, 0, 1, 0, 0, 0, 255, 0], roIdx: 3, roLabel: 'DMX',
+    ranges: [{ lo: 1, hi: 2, inv: 7, label: 'Input' }, { lo: 5, hi: 6, label: 'Output' }],
+    summary: v => `${num (v[1])}…${num (v[2])} → ch ${Math.round (v[0])}${Math.round (v[4]) === 1 ? `+${Math.round (v[0]) + 1}` : ''} ${num (v[5])}…${num (v[6])}`,
+    roFmt: v => String (Math.round (v)),
+    onMsg: dmxRescale ([5, 6]),
+  },
   'OSC to Value': {
     title: 'OSC to Value', accent: 'var(--osc)', msgIdx: -1,
     msgNames: ['OSC'], msgHints: ['The first number of each message (int or float)'],
@@ -444,6 +485,26 @@ export default function ValueHubNode ({ id, data, selected }: NodeProps) {
     Bridge.commitNodeSettings (id);
   });
 
+  // v0.1.2 — DMX Learn (see HubSpec.dmxLearn): armed = the channel at arm time
+  const dmxArmed = useRef<number | null> (null);
+  const dmxTimer = useRef<ReturnType<typeof setTimeout> | null> (null);
+  const [dmxLearning, setDmxLearning] = useState (false);
+  const stopDmxLearn = (cancel: boolean) => {
+    if (dmxTimer.current) { clearTimeout (dmxTimer.current); dmxTimer.current = null; }
+    if (cancel && spec?.dmxLearn) Bridge.setPaxParameter (id, spec.dmxLearn.arm, 0);
+    dmxArmed.current = null;
+    setDmxLearning (false);
+  };
+  const toggleDmxLearn = () => {
+    if (! spec?.dmxLearn) return;
+    if (dmxArmed.current !== null) { stopDmxLearn (true); return; }
+    dmxArmed.current = valsRef.current[spec.dmxLearn.channel] ?? 1;
+    Bridge.setPaxParameter (id, spec.dmxLearn.arm, 1);
+    setDmxLearning (true);
+    dmxTimer.current = setTimeout (() => stopDmxLearn (true), 10000);   // gives up after 10 s, as MIDI Learn
+  };
+  useEffect (() => () => { if (dmxTimer.current) clearTimeout (dmxTimer.current); }, []);
+
   // restore (mount, undo / redo): pad missing entries with their default
   useEffect (() => {
     if (! spec) return;
@@ -451,7 +512,9 @@ export default function ValueHubNode ({ id, data, selected }: NodeProps) {
     try { raw = d.settingsJson ? JSON.parse (d.settingsJson) as number[] : null; } catch { raw = null; }
     const v = spec.defaults.map ((def, i) => (raw && typeof raw[i] === 'number') ? raw[i] : def);
     setVals (v);
-    v.forEach ((x, i) => { if (i !== spec.roIdx) Bridge.setPaxParameter (id, i, x); });
+    v.forEach ((x, i) => { if (i !== spec.roIdx && ! spec.transient?.includes (i)) Bridge.setPaxParameter (id, i, x); });
+    // v0.1.2 — DMX Learn: the Pax live-syncs the channel it learned → disarm
+    if (spec.dmxLearn && dmxArmed.current !== null && v[spec.dmxLearn.channel] !== dmxArmed.current) stopDmxLearn (false);
     const t = paxTexts (d.paxName, d.settingsJson);
     setTexts (t);
     t.forEach ((x, k) => Bridge.setPaxText (id, k, x));
@@ -503,7 +566,7 @@ export default function ValueHubNode ({ id, data, selected }: NodeProps) {
     setTexts (t0);
     t0.forEach ((x, k) => Bridge.setPaxText (id, k, x));
     save (spec.defaults, t0);
-    spec.defaults.forEach ((x, i) => { if (i !== spec.roIdx) Bridge.setPaxParameter (id, i, x); });
+    spec.defaults.forEach ((x, i) => { if (i !== spec.roIdx && ! spec.transient?.includes (i)) Bridge.setPaxParameter (id, i, x); });
     Bridge.commitNodeSettings (id);
   };
 
@@ -529,7 +592,9 @@ export default function ValueHubNode ({ id, data, selected }: NodeProps) {
         </div>
         {/* message selector — click: next, ⇧-click: previous. None for a fixed input (OSC / MQTT to Value): the title says it (user, v0.0.998) */}
         {spec.msgIdx >= 0 && <div className="nodrag" onDoubleClick={e => e.stopPropagation ()}
-          onClick={e => { e.stopPropagation (); setParam (spec.msgIdx, (msg + (e.shiftKey ? n - 1 : 1)) % n, true); }}
+          onClick={e => { e.stopPropagation (); const to = (msg + (e.shiftKey ? n - 1 : 1)) % n;
+                          for (const [i, x] of spec.onMsg?.(msg, to, valsRef.current) ?? []) setParam (i, x, false);   // v0.1.2
+                          setParam (spec.msgIdx, to, true); }}
           onMouseEnter={() => setHint ({ title: `Message: ${spec.msgNames[msg]}`,
                                          body: `${spec.msgHints[msg]}. Click: next type, ⇧-click: previous (${spec.msgNames.join (' · ')}).` })}
           onMouseLeave={() => setHint (null)}
@@ -604,6 +669,8 @@ export default function ValueHubNode ({ id, data, selected }: NodeProps) {
                   width={40} style={{ ...readoutBoxStyle (accent), textAlign: 'center' }} />
                 {spec.learn && <LearnButton armed={learn.target === 'num'} onClick={() => learn.start ('num')} accent={accent}
                                             what="the message type, number and channel" />}
+                {spec.dmxLearn && <LearnButton armed={dmxLearning} onClick={toggleDmxLearn} accent={accent}
+                                               what="the channel — move a fader on your DMX console" />}
               </div>
             ) : p.choices ? (
               <div key={p.idx} className="nodrag" style={{ display: 'flex', alignItems: 'center', gap: 6 }}>

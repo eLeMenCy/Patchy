@@ -171,7 +171,7 @@ void PAX_process (PAX_Instance* i, const PAX_ProcessContext* ctx)
         out.type      = PAX_TYPE_DMX;
         out.dataType  = PAX_DATA_FLOAT;
         out.key       = 0;
-        out.value     = a->currentValue;
+        out.value     = a->currentValue / 255.f;   // v0.1.2 — 0–1: the port / wire glow fades with it (the 0–255 byte lit it fully, as Value to DMX)
         out.portIndex = 0;
         ctx->valuesOut[0] = out;
         if (ctx->valueOutCount) *ctx->valueOutCount = 1;

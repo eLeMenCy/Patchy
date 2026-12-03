@@ -364,6 +364,9 @@ const PAX_LAYOUTS: Record<string, PaxLayout> = {
   'Value to MQTT':     { slot: i => i, fit: true, choices: { 0: ['Float', 'Int', 'ON/OFF'], 5: ['Off', 'On'], 6: ['Off', 'On'] }, pairs: () => [[1, 2], [3, 4]],
                          shown: (i, v) => i !== 9 || Math.round(v[0]) === 2 },
   'MQTT to Value':     { slot: i => i, fit: true, choices: { 5: ['Off', 'On'] }, pairs: () => [[1, 2], [3, 4]] },
+  // v0.1.2 — the DMX side (DMX to Value's 8 = Learn, not a setting)
+  'DMX to Value':      { slot: i => i, fit: true, choices: { 1: ['8-bit', '16-bit'], 7: ['Off', 'On'] }, pairs: () => [[3, 4], [5, 6]], shown: i => i !== 8 },
+  'Value to DMX':      { slot: i => i, fit: true, choices: { 4: ['8-bit', '16-bit'], 7: ['Off', 'On'] }, pairs: () => [[1, 2], [5, 6]] },
   // v0.1.1 — the UDP side (Prefix text rows)
   'UDP to Value':      { slot: i => i, fit: true, choices: { 1: ['Text', 'Float', 'Int'], 4: ['Big', 'Little'], 5: ['8', '16', '32'], 6: ['No', 'Yes'], 11: ['Off', 'On'] }, pairs: () => [[7, 8], [9, 10]],
                          shown: (i, v) => { const m = Math.round(v[1]); return (i !== 2 || m === 0) && (i !== 3 || m !== 0) && ((i !== 5 && i !== 6) || m === 2) && (i !== 4 || m === 1 || (m === 2 && Math.round(v[5]) > 0)); } },

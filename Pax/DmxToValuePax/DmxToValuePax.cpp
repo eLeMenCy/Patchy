@@ -35,6 +35,15 @@
 #include <cmath>
 #include <cstdlib>
 
+// v0.1.3 — also built as Art-Net to Value (ArtNetToValuePax.cpp defines
+// PAX_ARTNET and includes this file — user: one source, a fix fixes both).
+// The Art-Net build declares an Art-Net input; the host hands it the
+// Art-Net frame through ctx->dmxFrameIn. No universe filter here: the
+// Art-Net In node already filters (user).
+#ifndef PAX_ARTNET
+ #define PAX_ARTNET 0
+#endif
+
 struct DmxToValuePax
 {
     float last = 0.f, resolution = 0.f, channel = 1.f, inMin = 0.f, inMax = 255.f,
@@ -51,7 +60,7 @@ extern "C" {
 
 const PAX_Descriptor* PAX_getDescriptor()
 {
-    static PAX_Descriptor d { "DMX to Value", "Patchy Examples", "1.0.0", 4, PAX_API_VERSION, 0, 0, 0, 0 };
+    static PAX_Descriptor d { PAX_ARTNET ? "Art-Net to Value" : "DMX to Value", "Patchy Examples", "1.0.0", 4, PAX_API_VERSION, 0, 0, 0, 0 };
     return &d;
 }
 
@@ -160,6 +169,6 @@ int PAX_isParameterLiveSynced (PAX_Instance*, int index) { return index == 2 ? 1
 
 int PAX_getValueInputCount()  { return 1; }
 int PAX_getValueOutputCount() { return 1; }
-int PAX_getValueInputType (int portIndex) { return portIndex == 0 ? PAX_VALUETYPE_DMX : PAX_VALUETYPE_GENERIC; }
+int PAX_getValueInputType (int portIndex) { return portIndex == 0 ? (PAX_ARTNET ? PAX_VALUETYPE_ARTNET : PAX_VALUETYPE_DMX) : PAX_VALUETYPE_GENERIC; }
 
 } // extern "C"

@@ -439,6 +439,37 @@ export const HUB_SPECS: Record<string, HubSpec> = {
     roFmt: v => String (Math.round (v)),
     onMsg: dmxRescale ([5, 6]),
   },
+  // v0.1.3 — the Art-Net side: the DMX pair's Pax built for Art-Net (same parameters; Value to Art-Net adds 8 Universe)
+  'Art-Net to Value': {
+    title: 'Art-Net to Value', accent: 'var(--artnet)', msgIdx: 1,
+    msgNames: ['8-BIT', '16-BIT'],
+    msgHints: ['One channel of the universe its Art-Net In passes: 0–255',
+               'A coarse / fine pair — Channel and Channel + 1: 0–65535 (moving heads\' pan / tilt)'],
+    params: [
+      { idx: 2, label: 'Channel', min: 1, max: 512, step: 1, numbox: true, fmt: v => String (Math.round (v)) },
+    ],
+    defaults: [0, 0, 1, 0, 255, 0, 1, 0, 0], roIdx: 0, roLabel: 'Last',
+    ranges: [{ lo: 3, hi: 4, inv: 7, label: 'Input' }, { lo: 5, hi: 6, label: 'Output' }],
+    summary: v => `ch ${Math.round (v[2])}${Math.round (v[1]) === 1 ? `+${Math.round (v[2]) + 1}` : ''} ${num (v[3])}…${num (v[4])} → ${num (v[5])}…${num (v[6])}`,
+    roFmt: v => String (Math.round (v)),
+    dmxLearn: { arm: 8, channel: 2 }, transient: [8],
+    onMsg: dmxRescale ([3, 4]),
+  },
+  'Value to Art-Net': {
+    title: 'Value to Art-Net', accent: 'var(--artnet)', msgIdx: 4,
+    msgNames: ['8-BIT', '16-BIT'],
+    msgHints: ['One channel: 0–255',
+               'A coarse / fine pair — Channel and Channel + 1: 0–65535 (moving heads\' pan / tilt)'],
+    params: [
+      { idx: 0, label: 'Channel', min: 1, max: 512, step: 1, numbox: true, fmt: v => String (Math.round (v)) },
+      { idx: 8, label: 'Universe', min: 0, max: 32767, step: 1, numbox: true, fmt: v => String (Math.round (v)) },
+    ],
+    defaults: [1, 0, 1, 0, 0, 0, 255, 0, 0], roIdx: 3, roLabel: 'DMX',
+    ranges: [{ lo: 1, hi: 2, inv: 7, label: 'Input' }, { lo: 5, hi: 6, label: 'Output' }],
+    summary: v => `${num (v[1])}…${num (v[2])} → u${Math.round (v[8])} ch ${Math.round (v[0])}${Math.round (v[4]) === 1 ? `+${Math.round (v[0]) + 1}` : ''} ${num (v[5])}…${num (v[6])}`,
+    roFmt: v => String (Math.round (v)),
+    onMsg: dmxRescale ([5, 6]),
+  },
   'OSC to Value': {
     title: 'OSC to Value', accent: 'var(--osc)', msgIdx: -1,
     msgNames: ['OSC'], msgHints: ['The first number of each message (int or float)'],
@@ -557,7 +588,7 @@ export default function ValueHubNode ({ id, data, selected }: NodeProps) {
   const isIn   = (p: { id: string }) => p.id.endsWith ('_in');
   const colourOf = (p: { id: string; label: string }) => /audio/i.test (p.id + p.label) ? portColour ('audio') :   // v0.1.0 — dim like Splitter / Level / Amp; lit by the audio RMS (user)
                  /midi/i.test (p.label) ? 'var(--midi)' : /osc/i.test (p.label) ? 'var(--osc)'
-                 : /mqtt/i.test (p.label) ? 'var(--mqtt)' : /udp/i.test (p.label) ? 'var(--udp)' : /dmx/i.test (p.label) ? 'var(--dmx)' : 'var(--value)';
+                 : /mqtt/i.test (p.label) ? 'var(--mqtt)' : /udp/i.test (p.label) ? 'var(--udp)' : /artdmx/i.test (p.label) ? 'var(--artnet)' : /dmx/i.test (p.label) ? 'var(--dmx)' : 'var(--value)';
   const ins = ports.filter (isIn), outs = ports.filter (p => ! isIn (p));
 
   const resetAll = () => {

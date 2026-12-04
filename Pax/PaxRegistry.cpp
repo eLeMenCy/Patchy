@@ -254,6 +254,8 @@ DynamicPaxProcessor::DynamicPaxProcessor (const juce::String&             nodeId
       fnGetTextCount (e.getTextCount), fnGetTextInfo (e.getTextInfo), fnSetText (e.setText),
       paxName       (e.name),
       valueOutputTypes (e.valueOutputTypes),
+      artNetIn  (! e.valueInputTypes.empty()  && e.valueInputTypes[0]  == PAX_VALUETYPE_ARTNET),
+      artNetOut (! e.valueOutputTypes.empty() && e.valueOutputTypes[0] == PAX_VALUETYPE_ARTNET),
       lastGenericValueValues (e.valueOutputTypes.size(), 0.0f)
 {
     jassert (fnCreate != nullptr);
@@ -419,6 +421,11 @@ void DynamicPaxProcessor::process (int numSamples)
     ctx.dmxFrameInValid   = inputDmxFrameValid;
     ctx.dmxFrameOut       = outputDmxFrame.data();
     ctx.dmxFrameOutValid  = &outputDmxFrameValid;
+    if (artNetIn)   // v0.1.3 — Art-Net to Value: the Art-Net frame, through the DMX one
+    {
+        ctx.dmxFrameIn      = inputArtNetFrameValid ? inputArtNetFrame.data() : nullptr;
+        ctx.dmxFrameInValid = inputArtNetFrameValid;
+    }
 
     if (fnSetText != nullptr)   // v0.0.995 — a text change waits for the block to end
     {
@@ -428,6 +435,18 @@ void DynamicPaxProcessor::process (int numSamples)
     else
         fnProcess (instance, &ctx);
     outputValueCount = valueOutCount;
+
+    if (artNetOut)   // v0.1.3 — Value to Art-Net: the frame it wrote goes out as Art-Net
+    {
+        outputArtNetFrameValid = outputDmxFrameValid;
+        if (outputDmxFrameValid)
+        {
+            outputArtNetFrame = outputDmxFrame;
+            for (int i = 0; i < valueOutCount; ++i)
+                if (outputValues[(size_t) i].portIndex == 0) { outputArtNetUniverse = (int) outputValues[(size_t) i].key; break; }
+        }
+        outputDmxFrameValid = false;
+    }
 
     // Capture any freshly-written generic value into the persistent
     // lastGenericValueValues mirror, before outputValues[] itself gets

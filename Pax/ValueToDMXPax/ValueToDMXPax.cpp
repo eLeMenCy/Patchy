@@ -91,6 +91,16 @@
 #include <cmath>
 
 // ── Pax state ─────────────────────────────────────────────────────────────────
+// v0.1.3 — also built as Value to Art-Net (ValueToArtNetPax.cpp defines
+// PAX_ARTNET and includes this file — user: one source, a fix fixes both).
+// The Art-Net build: an Art-Net output (the host sends the DMX frame written
+// here as Art-Net) and 8 Universe, the tag of the frame (Art-Net Out sends
+// on its own universe; the tag decides which sources merge before it).
+#ifndef PAX_ARTNET
+ #define PAX_ARTNET 0
+#endif
+static constexpr int kParamCount = PAX_ARTNET ? 9 : 8;
+
 struct ValueToDMXPax
 {
     // Parameters
@@ -123,6 +133,7 @@ struct ValueToDMXPax
     // didn't update the DMX Monitor). Not before — a rebuild restores
     // Current Value first, and recomputing from lastValue (0) would undo it.
     bool  haveValue = false, remap = false;
+    float universe = 0.f;   // v0.1.3 — the Art-Net build only (parameter 8)
 };
 
 // ── Pax exports ───────────────────────────────────────────────────────────────
@@ -130,7 +141,7 @@ extern "C" {
 
 const PAX_Descriptor* PAX_getDescriptor()
 {
-    static PAX_Descriptor d { "Value to DMX", "Patchy Examples", "1.1.0", 4, PAX_API_VERSION };
+    static PAX_Descriptor d { PAX_ARTNET ? "Value to Art-Net" : "Value to DMX", "Patchy Examples", "1.1.0", 4, PAX_API_VERSION };
     return &d;
 }
 
@@ -204,7 +215,7 @@ void PAX_process (PAX_Instance* i, const PAX_ProcessContext* ctx)
         PAX_Value out {};
         out.type      = PAX_TYPE_DMX;
         out.dataType  = PAX_DATA_FLOAT;
-        out.key       = 0;
+        out.key       = (uint32_t) a->universe;   // v0.1.3 — Art-Net: the frame's universe (DMX: 0)
         out.value     = (float) step / (wide ? 65535.f : 255.f);   // v0.1.2 — 0–1: the port / wire glow fades with it (was the 0–255 byte: any value > 0 lit it fully)
         out.portIndex = 0;
         ctx->valuesOut[0] = out;
@@ -216,7 +227,7 @@ void PAX_process (PAX_Instance* i, const PAX_ProcessContext* ctx)
     }
 }
 
-int PAX_getParameterCount (PAX_Instance*) { return 8; }
+int PAX_getParameterCount (PAX_Instance*) { return kParamCount; }
 
 void PAX_getParameterInfo (PAX_Instance*, int index, PAX_ParameterInfo* info)
 {
@@ -230,6 +241,7 @@ void PAX_getParameterInfo (PAX_Instance*, int index, PAX_ParameterInfo* info)
         case 5: info->name="Output Min";    info->minValue=0.f;     info->maxValue=65535.f; info->defaultValue=0.f; info->step=0.f; break;
         case 6: info->name="Output Max";    info->minValue=0.f;     info->maxValue=65535.f; info->defaultValue=255.f; info->step=0.f; break;
         case 7: info->name="Invert";        info->minValue=0.f;     info->maxValue=1.f;     info->defaultValue=0.f; info->step=1.f; break;
+        case 8: if (PAX_ARTNET) { info->name="Universe"; info->minValue=0.f; info->maxValue=32767.f; info->defaultValue=0.f; info->step=1.f; } break;
         default: break;
     }
 }
@@ -247,6 +259,7 @@ float PAX_getParameter (PAX_Instance* i, int index)
         case 5: return a->outMin;
         case 6: return a->outMax;
         case 7: return a->invert;
+        case 8: return a->universe;
         default: return 0.f;
     }
 }
@@ -266,6 +279,7 @@ void PAX_setParameter (PAX_Instance* i, int index, float value)
         case 5: a->outMin       = std::clamp (value, 0.f, 65535.f);    break;
         case 6: a->outMax       = std::clamp (value, 0.f, 65535.f);    break;
         case 7: a->invert       = value >= 0.5f ? 1.f : 0.f;           break;
+        case 8: a->universe     = std::clamp (std::round (value), 0.f, 32767.f); break;
         default: break;
     }
     if (index != 0 && index != 3) a->remap = true;   // v0.1.2 — see haveValue
@@ -281,7 +295,7 @@ int PAX_getValueOutputCount() { return 1; }
 
 int PAX_getValueOutputType (int portIndex)
 {
-    return portIndex == 0 ? PAX_VALUETYPE_DMX : PAX_VALUETYPE_GENERIC;
+    return portIndex == 0 ? (PAX_ARTNET ? PAX_VALUETYPE_ARTNET : PAX_VALUETYPE_DMX) : PAX_VALUETYPE_GENERIC;
 }
 
 } // extern "C"

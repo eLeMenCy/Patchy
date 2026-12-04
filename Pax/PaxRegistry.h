@@ -246,6 +246,12 @@ private:
     // block where a port's own value hasn't changed and so was never
     // rewritten.
     std::vector<int> valueOutputTypes;
+    // v0.1.3 — Art-Net Pax ride the DMX frame path (no API change): an
+    // Art-Net-typed first value input reads the node's Art-Net frame as
+    // ctx->dmxFrameIn; an Art-Net-typed first value output sends the frame
+    // the Pax wrote to ctx->dmxFrameOut as Art-Net (universe: the key of its
+    // value mirror). See process().
+    bool artNetIn = false, artNetOut = false;
     // Current value of each declared generic value output port — a
     // genuinely persistent mirror, sized/indexed to match valueOutputTypes
     // above. NOT the same thing as reading outputValues[] directly: that

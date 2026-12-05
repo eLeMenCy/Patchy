@@ -4,7 +4,7 @@
 
 **Patchy** is a JUCE 8 VST3 / AU / Standalone node-graph audio/MIDI plugin with a React/ReactFlow UI served via `WebBrowserComponent`. It lets you build and connect audio and MIDI processing chains visually — in real time, inside your DAW or as a standalone application — and extend it with custom node types compiled as dynamic libraries (`.dylib` / `.so` / `.dll`) without recompiling the host.
 
-> Version 0.1.3
+> Version 0.1.4
 
 [![Build](https://github.com/eLeMenCy/Patchy/actions/workflows/build.yml/badge.svg?branch=dev)](https://github.com/eLeMenCy/Patchy/actions/workflows/build.yml)
 
@@ -201,6 +201,8 @@ Patchy/
 │   ├── DmxToValuePax/             DMX → Value (one channel, 8 / 16-bit, Learn)
 │   ├── ArtNetToValuePax/          Art-Net → Value (DmxToValuePax's source, built for Art-Net)
 │   ├── ValueToArtNetPax/          Value → Art-Net (ValueToDMXPax's source, + Universe)
+│   ├── DmxToArtNetPax/            DMX → Art-Net bridge (whole universe, + Universe)
+│   ├── ArtNetToDmxPax/            Art-Net → DMX bridge (DmxToArtNetPax's source)
 │   ├── SpectrumyserPax/           FFT spectrum analyser with band outputs
 │   ├── AudioToDmxPax/             Audio (RMS or isolated frequency band) → DMX channel, first Pax hosted inside a DAW
 │   ├── MidiToDmxPax/              MIDI CC → DMX channel adapter
@@ -419,6 +421,8 @@ Pax are shared libraries implementing the `PAX_Descriptor` C API in `Pax/PaxAPI.
 | Value to DMX | Converter | 1 Value in / 1 DMX out | (v0.1.2: in the Value hub, the mirror of DMX to Value — older projects load unchanged) 8-BIT / 16-BIT in the header; DMX Channel (1–512); Input range (default 0–1, clamped) + INV → Output range in raw steps (default 0–255); DMX (read-only, the raw value sent) |
 | Art-Net to Value | Converter | 1 Art-Net in / 1 Value out | (v0.1.3, the Value hub's Art-Net side) DMX to Value for Art-Net — same source, same controls: 8 / 16-bit, Channel + Learn, Input → Output + INV, on change only. Reads the universe its Art-Net In passes (the In node filters) |
 | Value to Art-Net | Converter | 1 Value in / 1 Art-Net out | (v0.1.3) Value to DMX for Art-Net — same source, same controls, + **Universe** (tags the frame: sources feeding one Art-Net Out merge only within one universe; Art-Net Out sends on its own) |
+| DMX to Art-Net | Bridge | 1 DMX in / 1 Art-Net out | (v0.1.4) The whole universe as-is, channel n → channel n — DMX and Art-Net ports can't be wired together directly. Universe (the frame's merge tag, as Value to Art-Net); Active readout (channels above 0, x / 512) |
+| Art-Net to DMX | Bridge | 1 Art-Net in / 1 DMX out | (v0.1.4) The same, the other way round (same source); no universe filter — the Art-Net In decides |
 | Audio to DMX | Converter | 1 Audio in / 1 DMX out | Mode (RMS/Freq Range), Sensitivity (dB), Damping (0-500ms), DMX Channel (1-512); first Pax hosted inside a DAW, not just standalone |
 | MIDI to DMX | Converter | 1 MIDI in / 1 DMX out | MIDI CC (0-127), DMX Channel (1-512), Current Value (read-only live display) |
 | Value Console | Value | 16 Value outs (one per fader shown) | 1 fader to start, + / − fader (up to Preferences → Value Console, default 4); per fader: value, Low / High range (⚙), STEP (jumps Low ↔ High), RAMP (sweeps Low → High → Low on its own; period in ⚙); sends on change, once on load, continuously while ramping; **Ramps on open** (⚙, default Off: a file or session opens with every ramp stopped — v0.0.996) |
@@ -961,4 +965,4 @@ Pax developers are free to license their Pax under any terms — proprietary, MI
 
 ---
 
-*Patchy v0.1.3 — JUCE 8 · React 19 · ReactFlow · Vite · TypeScript · Lucide*
+*Patchy v0.1.4 — JUCE 8 · React 19 · ReactFlow · Vite · TypeScript · Lucide*

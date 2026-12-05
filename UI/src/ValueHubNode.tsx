@@ -470,6 +470,29 @@ export const HUB_SPECS: Record<string, HubSpec> = {
     roFmt: v => String (Math.round (v)),
     onMsg: dmxRescale ([5, 6]),
   },
+  // v0.1.4 — the DMX ↔ Art-Net bridges: the whole universe as-is (user: "A"), a readout of the active channels; coloured / filed by source
+  'DMX to Art-Net': {
+    title: 'DMX to Art-Net', accent: 'var(--dmx)', msgIdx: -1,
+    msgNames: ['BRIDGE'],
+    msgHints: ['The whole DMX universe → Art-Net, channel n → channel n'],
+    params: [
+      { idx: 1, label: 'Universe', min: 0, max: 32767, step: 1, numbox: true, fmt: v => String (Math.round (v)) },
+    ],
+    defaults: [0, 0], roIdx: 0, roLabel: 'Active',
+    ranges: [],
+    summary: v => `512 ch → universe ${Math.round (v[1])}`,
+    roFmt: v => `${Math.round (v)} / 512`,
+  },
+  'Art-Net to DMX': {
+    title: 'Art-Net to DMX', accent: 'var(--artnet)', msgIdx: -1,
+    msgNames: ['BRIDGE'],
+    msgHints: ['The whole Art-Net universe (the one its Art-Net In passes) → DMX, channel n → channel n'],
+    params: [],
+    defaults: [0], roIdx: 0, roLabel: 'Active',
+    ranges: [],
+    summary: () => '512 ch → DMX',
+    roFmt: v => `${Math.round (v)} / 512`,
+  },
   'OSC to Value': {
     title: 'OSC to Value', accent: 'var(--osc)', msgIdx: -1,
     msgNames: ['OSC'], msgHints: ['The first number of each message (int or float)'],

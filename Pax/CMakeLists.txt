@@ -61,6 +61,8 @@ add_pax(ValueToUdpPax ValueToUdpPax/ValueToUdpPax.cpp)
 add_pax(DmxToValuePax DmxToValuePax/DmxToValuePax.cpp)       # v0.1.2 — the Value hub's DMX side
 add_pax(ArtNetToValuePax ArtNetToValuePax/ArtNetToValuePax.cpp)   # v0.1.3 — the Art-Net side: the DMX Pax' sources, PAX_ARTNET
 add_pax(ValueToArtNetPax ValueToArtNetPax/ValueToArtNetPax.cpp)
+add_pax(DmxToArtNetPax DmxToArtNetPax/DmxToArtNetPax.cpp)       # v0.1.4 — the bridges: one source, PAX_TO_DMX
+add_pax(ArtNetToDmxPax ArtNetToDmxPax/ArtNetToDmxPax.cpp)
 
 # ── Install target (optional) ─────────────────────────────────────────────────
 # cmake --install build --prefix ~ will copy Pax to the right folder.
@@ -72,7 +74,7 @@ else()
     set(PAX_INSTALL_DIR "$ENV{HOME}/.patchy/pax")
 endif()
 
-set(PAX_TARGETS LevelPax TransposePax ChannelFilterPax AmpPax EnvelopePax StereoSplitterPax SpectrumyserPax MqttToValuePax OscToValuePax ValueToDMXPax AudioToDmxPax MidiToDmxPax AudioPeakToOscPax MidiToValuePax ValueToMidiPax ValueConsolePax ValueMonitorPax ValueToOscPax ValueToMqttPax AudioToValuePax ValueToAudioPax UdpToValuePax ValueToUdpPax DmxToValuePax ArtNetToValuePax ValueToArtNetPax)
+set(PAX_TARGETS LevelPax TransposePax ChannelFilterPax AmpPax EnvelopePax StereoSplitterPax SpectrumyserPax MqttToValuePax OscToValuePax ValueToDMXPax AudioToDmxPax MidiToDmxPax AudioPeakToOscPax MidiToValuePax ValueToMidiPax ValueConsolePax ValueMonitorPax ValueToOscPax ValueToMqttPax AudioToValuePax ValueToAudioPax UdpToValuePax ValueToUdpPax DmxToValuePax ArtNetToValuePax ValueToArtNetPax DmxToArtNetPax ArtNetToDmxPax)
 
 install(TARGETS ${PAX_TARGETS}
         LIBRARY DESTINATION "${PAX_INSTALL_DIR}"

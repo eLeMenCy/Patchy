@@ -367,6 +367,9 @@ const PAX_LAYOUTS: Record<string, PaxLayout> = {
   // v0.1.2 — the DMX side (DMX to Value's 8 = Learn, not a setting)
   'DMX to Value':      { slot: i => i, fit: true, choices: { 1: ['8-bit', '16-bit'], 7: ['Off', 'On'] }, pairs: () => [[3, 4], [5, 6]], shown: i => i !== 8 },
   'Value to DMX':      { slot: i => i, fit: true, choices: { 4: ['8-bit', '16-bit'], 7: ['Off', 'On'] }, pairs: () => [[1, 2], [5, 6]] },
+  // v0.1.4 — the DMX ↔ Art-Net bridges
+  'DMX to Art-Net':    { slot: i => i, fit: true, pairs: () => [] },
+  'Art-Net to DMX':    { slot: i => i, fit: true, pairs: () => [] },
   // v0.1.3 — the Art-Net side (the DMX pair's layouts; Value to Art-Net's 8 = Universe)
   'Art-Net to Value':  { slot: i => i, fit: true, choices: { 1: ['8-bit', '16-bit'], 7: ['Off', 'On'] }, pairs: () => [[3, 4], [5, 6]], shown: i => i !== 8 },
   'Value to Art-Net':  { slot: i => i, fit: true, choices: { 4: ['8-bit', '16-bit'], 7: ['Off', 'On'] }, pairs: () => [[1, 2], [5, 6]] },

@@ -288,9 +288,9 @@ export interface FragmentData {
 }
 
 // v0.0.938 — one saved wrap in the library (~/Documents/Patchy/Wraps)
-export interface WrapLibraryItem { file: string; name: string; nodes?: number; }
+export interface WrapLibraryItem { file: string; name: string; nodes?: number; factory?: boolean; }   // v0.1.5 — factory: built into Patchy, read-only
 // v0.0.939 — + the folder it comes from (Preferences)
-export interface WrapLibraryState { folder: string; isDefault: boolean; items: WrapLibraryItem[]; unreachable?: string; }
+export interface WrapLibraryState { folder: string; isDefault: boolean; items: WrapLibraryItem[]; unreachable?: string; factory?: WrapLibraryItem[]; }
 type WrapLibraryCallback = (lib: WrapLibraryState) => void;
 const _wrapLibrarySubscribers: WrapLibraryCallback[] = [];
 let _wrapLibraryLast: WrapLibraryState = { folder: '', isDefault: true, items: [] };
@@ -743,7 +743,7 @@ function _dispatchClaimed() {
     try {
       const d = JSON.parse(json);
       _wrapLibraryLast = Array.isArray(d) ? { folder: '', isDefault: true, items: d }
-                                          : { folder: d.folder ?? '', isDefault: !!d.isDefault, items: d.items ?? [], unreachable: d.unreachable || '' };
+                                          : { folder: d.folder ?? '', isDefault: !!d.isDefault, items: d.items ?? [], unreachable: d.unreachable || '', factory: d.factory ?? [] };
       _wrapLibrarySubscribers.forEach(cb => cb(_wrapLibraryLast));
     } catch (e) { console.error('Bridge wrap library parse error', e); }
   },

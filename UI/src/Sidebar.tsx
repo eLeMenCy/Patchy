@@ -139,7 +139,9 @@ function WrapItem({ item }: { item: WrapLibraryItem }) {
         const el = e.currentTarget as HTMLDivElement;
         el.style.borderColor = 'var(--generic)';
         setHover(true);
-        setHint({ title: item.name, body: `A saved wrap${item.nodes ? ` (${item.nodes} nodes)` : ''}. Drag it onto the canvas: an independent copy lands there, folded — its nodes, inner wires, settings and pins. ✎ renames it, 🗑 moves it to the Trash.` });
+        setHint(item.factory
+          ? { title: item.name, body: `A ready-made converter, built into Patchy: ${item.name.replace(' → ', ' to Value → Value to ')}. Drag it onto the canvas: a copy lands there, folded, with the essentials on the box (what it listens to, what it sends, the Output range). Open it for everything else; 🔖 Save to library keeps your edited version.` }
+          : { title: item.name, body: `A saved wrap${item.nodes ? ` (${item.nodes} nodes)` : ''}. Drag it onto the canvas: an independent copy lands there, folded — its nodes, inner wires, settings and pins. ✎ renames it, 🗑 moves it to the Trash.` });
       }}
       onMouseLeave={e => { (e.currentTarget as HTMLDivElement).style.borderColor = 'var(--border)'; setHover(false); setHint(null); }}
       style={{
@@ -162,9 +164,9 @@ function WrapItem({ item }: { item: WrapLibraryItem }) {
         ) : (
           <div style={{ fontSize: 11, color: 'var(--text)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{item.name}</div>
         )}
-        <div style={{ fontSize: 9, color: 'var(--text-muted)' }}>{item.nodes ? `${item.nodes} nodes` : 'Wrap'}</div>
+        <div style={{ fontSize: 9, color: 'var(--text-muted)' }}>{item.factory ? 'Converter' : item.nodes ? `${item.nodes} nodes` : 'Wrap'}</div>
       </div>
-      {hover && !editing && (
+      {hover && !editing && !item.factory && (
         <div style={{ display: 'flex', gap: 2, flexShrink: 0 }}>
           <span style={iconBtn} title="Rename"
             onClick={e => { e.stopPropagation(); setDraft(item.name); setEditing(true); }}><Pencil size={11} /></span>
@@ -329,7 +331,8 @@ export default function Sidebar() {
   useEffect(() => { Bridge.onPaxList(list => setPaxItems(list)); }, []);
   // v0.0.938 — the wrap library
   const [wrapLib, setWrapLib] = useState<WrapLibraryItem[]>([]);
-  useEffect(() => Bridge.onWrapLibrary(lib => setWrapLib(lib.items)), []);
+  const [factoryLib, setFactoryLib] = useState<WrapLibraryItem[]>([]);   // v0.1.5
+  useEffect(() => Bridge.onWrapLibrary(lib => { setWrapLib(lib.items); setFactoryLib(lib.factory ?? []); }), []);
   const hasPax = paxItems.length > 0;
 
   const [pinned, setPinned] = useState<boolean>(loadPinned);
@@ -506,6 +509,12 @@ export default function Sidebar() {
           Wraps
         </div>
       </div>
+      {/* v0.1.5 — ready-made converter wraps, built into Patchy (read-only) */}
+      {factoryLib.length > 0 && (
+        <Section label="Factory" accent="var(--generic)">
+          {factoryLib.map(w => <WrapItem key={w.file} item={w} />)}
+        </Section>
+      )}
       {wrapLib.length > 0 ? (
         <Section label="Library" accent="var(--generic)">
           {wrapLib.map(w => <WrapItem key={w.file} item={w} />)}

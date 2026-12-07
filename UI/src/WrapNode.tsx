@@ -23,7 +23,7 @@ import { Package, Maximize2, Minimize2, LogIn, Ungroup, X, Settings, Pin, Bookma
 import { Bridge } from './Bridge';
 import type { RawWrap, RawWrapPin, PaxParamInfo } from './Bridge';
 import { HintContext } from './HintPanel';
-import { NodeHandle, NodeHeaderButton, EditableTitle, freqLabel, niceStep, readoutBoxStyle } from './NodeUtils';
+import { NodeHandle, NodeHeaderButton, EditableTitle, freqLabel, niceStep, readoutBoxStyle, restColour } from './NodeUtils';
 import ValueBox from './ValueBox';   // v0.0.943
 import { DeviceName, MiniWave, MiniMidi, MqttSend, NetStatus, MiniLog, MiniLevels, matrixText } from './WrapLive';   // v0.0.986 / 987
 import { parseRule, ruleSummary } from './MorpherCore';
@@ -1197,7 +1197,7 @@ function PortX ({ wrapId, q, actions }: { wrapId: string; q: WrapPort; actions: 
 function FramePort ({ q, top, wrapId, actions }: { q: WrapPort; top: number; wrapId: string; actions: WrapActions }) {
   const { setHint } = useContext (HintContext);
   const isIn = q.dir === 'in';
-  const dot: React.CSSProperties = { background: q.colour, width: 10, height: 10, border: '2px solid var(--bg)', top, pointerEvents: 'all' };
+  const dot: React.CSSProperties = { background: restColour (q.colour), width: 10, height: 10, border: '2px solid var(--bg)', top, pointerEvents: 'all' };   // v0.1.6 — dimmed at rest
   return (
     <>
       {/* outer: inputs take wires from the left, outputs give them to the right */}
@@ -1245,7 +1245,9 @@ export function WrapFrame ({ id, data, height }: NodeProps) {
       width: '100%', height: '100%', pointerEvents: 'none', boxSizing: 'border-box',
       border: dropCol ? `2px ${drop === 'join' ? 'solid' : 'dashed'} ${dropCol}`
                       : `1.5px dashed color-mix(in srgb, var(--generic) 70%, transparent)`, borderRadius: 10,
-      background: dropCol ? `color-mix(in srgb, ${dropCol} 8%, transparent)` : 'color-mix(in srgb, var(--generic) 4%, transparent)',
+      // v0.1.6 — nearly opaque (was 4 % tint, see-through): an open wrap brought to the
+      // front hides what's behind it (user); at the back it only covers the canvas
+      background: dropCol ? `color-mix(in srgb, ${dropCol} 8%, var(--bg))` : 'color-mix(in srgb, color-mix(in srgb, var(--generic) 4%, var(--bg)) 92%, transparent)',
       boxShadow: dropCol ? `0 0 18px color-mix(in srgb, ${dropCol} 45%, transparent)` : undefined,
     }}>
       <div className="wrap-frame-drag" style={{
@@ -1354,7 +1356,7 @@ export function WrapRail ({ id, data }: NodeProps) {
             {/* v0.0.990 — an outside port: drag it to an inner port to wire it (a real wire); dimmed once unwired, until you leave */}
             <Handle type={isIn ? 'source' : 'target'} position={isIn ? Position.Right : Position.Left}
               id={q.handleId} isConnectable
-              style={{ background: q.colour, width: 10, height: 10, border: '2px solid var(--bg)', top, opacity: q.wired ? 1 : 0.45 }}
+              style={{ background: restColour (q.colour), width: 10, height: 10, border: '2px solid var(--bg)', top, opacity: q.wired ? 1 : 0.45 }}
               onMouseEnter={() => setHint ({ title: `${q.label} — ${q.nodeName}`,
                 body: `${isIn ? 'Outside, feeding this wrap' : 'Outside, fed by this wrap'}: ${q.nodeName}'s ${q.label}. Drag it to any ${isIn ? 'inner input' : 'inner output'} of the same type to wire it (a real wire)${q.wired ? '' : ' — not wired right now; it stays here until you leave this view'}.` })}
               onMouseLeave={() => setHint (null)} />

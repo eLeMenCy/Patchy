@@ -987,7 +987,11 @@ static juce::String migrateLegacyPortId (const juce::String& portId, int nodeTyp
 
 void PatchyProcessor::setStateInformation (const void* data, int sizeInBytes)
 {
-    juce::String json (static_cast<const char*> (data), static_cast<size_t>(sizeInBytes));
+    // v0.1.6 — read as UTF-8 (getStateInformation writes UTF-8): the plain
+    // char* constructor took the bytes as Latin-1, so every save / restore
+    // re-encoded any non-ASCII text once more (user: a Factory wrap's "→"
+    // became "Ã¢ÂÂ"…, growing at each save + reload)
+    const auto json = juce::String::fromUTF8 (static_cast<const char*> (data), sizeInBytes);
     auto v = juce::JSON::parse (json);
     if (! v.isObject()) return;
 

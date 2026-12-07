@@ -377,7 +377,7 @@ export function NodeHandle ({ nodeId, label, direction, colour, index = 0, total
       position={isInput ? Position.Left : Position.Right}
       id={portId ?? `${nodeId}_${label}_${direction}`}
       style={{
-        background:  colour,
+        background:  restColour (colour),   // v0.1.6 — dimmed at rest
         width:       10,
         height:      10,
         border:      '2px solid var(--bg)',
@@ -439,6 +439,14 @@ export function Checkbox ({ checked, onChange, label, accent = 'var(--text-dim)'
 // ── useNodeSettings ───────────────────────────────────────────────────────────
 /** Persists settings panel open state across graph updates (survives undo/redo) */
 const _settingsOpen = new Map<string, boolean>();
+export const isSettingsOpen = (id: string) => _settingsOpen.get(id) ?? false;
+
+// v0.1.6 — node stacking, decided in one place (App's restack): the node last
+// clicked is on top, then nodes with their settings open, then the selected,
+// then the rest. Opening / closing a panel asks App to restack (front = it).
+let _restack: ((front?: string) => void) | null = null;
+export function setRestack (fn: ((front?: string) => void) | null) { _restack = fn; }
+export function restack (front?: string) { _restack?.(front); }
 
 /**
  * Manages settings panel open/close state, including elevating the node's
@@ -446,20 +454,19 @@ const _settingsOpen = new Map<string, boolean>();
  * above other nodes.
  */
 export function useNodeSettings (id: string) {
-  const { updateNode } = useReactFlow();
   const [showSettings, setShowSettings] = useState(() => _settingsOpen.get(id) ?? false);
 
   const openSettings = useCallback(() => {
     _settingsOpen.set(id, true);
     setShowSettings(true);
-    updateNode(id, { style: { zIndex: 9999 } });
-  }, [id, updateNode]);
+    restack(id);   // v0.1.6 — its panel on top (was a fixed 9999, tied with every other open panel)
+  }, [id]);
 
   const closeSettings = useCallback(() => {
     _settingsOpen.set(id, false);
     setShowSettings(false);
-    updateNode(id, { style: { zIndex: undefined } });
-  }, [id, updateNode]);
+    restack();
+  }, [id]);
 
   const toggleSettings = useCallback(() => {
     if (showSettings) closeSettings();
@@ -518,7 +525,7 @@ export function useNodeCollapsed (id: string, forceCollapsed?: boolean) {
   useEffect(() => {
     if (forceCollapsed === undefined) return;
     setCollapsed(forceCollapsed);
-    updateNode(id, { style: { height: forceCollapsed ? 'auto' : undefined } });
+    updateNode(id, n => ({ style: { ...n.style, height: forceCollapsed ? 'auto' : undefined } }));   // v0.1.6 — merge: replacing the style dropped its zIndex
     setTimeout(() => updateNodeInternals(id), 1);
   }, [forceCollapsed]);
 
@@ -1027,6 +1034,17 @@ export function isLikelyCompleteHost(host: string): boolean {
 // colourForHandleId) to its display colour. Used as a fallback wherever a
 // port's type is known generically rather than via a specific protocol's
 // own accent colour.
+// v0.1.6 — ports at rest are dimmed, on every node (user: "dimmed until signal /
+// data flows" — as the audio ports already were); the activity rules light
+// them in full while something flows. A protocol colour maps to its -dim.
+const REST: Record<string, string> = {
+  'var(--midi)': 'var(--midi-dim)',   'var(--audio)': 'rgb(20,80,20)', 'var(--osc)': 'var(--osc-dim)',
+  'var(--dmx)': 'var(--dmx-dim)',     'var(--artnet)': 'var(--artnet-dim)', 'var(--mqtt)': 'var(--mqtt-dim)',
+  'var(--udp)': 'var(--udp-dim)',     'var(--value)': 'var(--value-dim)', 'var(--generic)': 'var(--generic-dim)',
+  'var(--av)': 'var(--av-dim)',
+};
+export const restColour = (c: string) => REST[c.replace (/\s+/g, '')] ?? c;
+
 export function portColour (type: string): string {
   switch (type) {
     case 'audio': return 'rgb(20,80,20)';

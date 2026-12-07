@@ -97,6 +97,22 @@ html, body, #root {
 .edge-mqtt   { stroke: var(--mqtt)  !important; }
 .edge-udp    { stroke: var(--udp)   !important; }
 .edge-value  { stroke: var(--value) !important; }
+/* v0.1.6 — the rest colours above never reached the wires: ReactFlow 12 gives
+   the line (path) its own stroke, var(--xy-edge-stroke) — light grey — and
+   the classes sit on the <g> around it (user: MIDI / OSC / MQTT / Value / UDP
+   wires white at rest; DMX / Art-Net / Audio, always painted by the activity
+   rules, flashed white for a frame when the graph changed). Setting the
+   variable instead puts every wire in its protocol's dim colour at rest, like
+   the ports; the activity rules light it in full while something flows. */
+.edge-midi   { --xy-edge-stroke: var(--midi-dim); }
+.edge-audio  { --xy-edge-stroke: rgb(20,80,20); }
+.edge-mixed  { --xy-edge-stroke: var(--av-dim); }
+.edge-osc    { --xy-edge-stroke: var(--osc-dim); }
+.edge-dmx    { --xy-edge-stroke: var(--dmx-dim); }
+.edge-artnet { --xy-edge-stroke: var(--artnet-dim); }
+.edge-mqtt   { --xy-edge-stroke: var(--mqtt-dim); }
+.edge-udp    { --xy-edge-stroke: var(--udp-dim); }
+.edge-value  { --xy-edge-stroke: var(--value-dim); }
 /* v0.0.934 — a selected wire shows it (the colours above override
    ReactFlow's own selected stroke) */
 .react-flow__edge.selected .react-flow__edge-path {

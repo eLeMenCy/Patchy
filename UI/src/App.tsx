@@ -61,7 +61,7 @@ import PortMenu, { PortMenuState } from './PortMenu';   // v0.0.989
 import PerfOverlay from './PerfOverlay';   // v0.0.994
 import { paxTexts, textsIn, withTexts } from './PaxSettings';   // v0.0.995
 import { perfStart, perfEnd, perfCount } from './Perf';   // v0.0.994
-import { _paxInfoMap, detectPaxTheme, setPaxColourMode } from './NodeUtils';
+import { _paxInfoMap, detectPaxTheme, setPaxColourMode, isSettingsOpen, setRestack } from './NodeUtils';
 
 // ── Node type registry ────────────────────────────────────────────────────────
 const edgeTypes = { wrapRoute: WrapRouteEdge };   // v0.0.934 — a wire drawn through open-wrap frame ports
@@ -216,8 +216,20 @@ function rmsToGlow (rms: number, col: string): string {
 // are typed by their label, not a separate lookup). Module-level since
 // both usePortActivityStyles (per-port Pax value flash) and the main App
 // component (drag-preview line colour) need the exact same mapping.
+// v0.1.6 — the activity flash colours, shared by built-in and Pax ports
+const MIDI_FLASH = '#B2EBF2';
+const UDP_FLASH  = '#93c5fd';
+const MQTT_FLASH = '#fb7185';   // --mqtt coral/salmon
+const OSC_FLASH  = '#67e8f9';   // lighter cyan flash, distinct from base --osc colour
+const ARTNET_FLASH = '#fef08a'; // lighter pale yellow flash, distinct from base --artnet
+const FLASH_OF: Record<string, string> = { 'var(--midi)': MIDI_FLASH, 'var(--udp)': UDP_FLASH, 'var(--mqtt)': MQTT_FLASH, 'var(--osc)': OSC_FLASH, 'var(--artnet)': ARTNET_FLASH };
+
 function colourForHandleId (handleId: string): string {
-  const h = handleId.toLowerCase();
+  // v0.1.6 — by the port's label only ("<node>_<label>_<in|out>"): the node id
+  // can carry a Pax name ("…Value to MIDI…"), which made a MIDI Out flash in
+  // the Value colour (user)
+  const m = handleId.toLowerCase().match(/_([^_]*)_(in|out)$/);
+  const h = m ? m[1] : handleId.toLowerCase();
   if (h.includes('audio'))   return 'var(--audio)';
   if (h.includes('artdmx'))  return 'var(--artnet)';  // must come before 'dmx'
   if (h.includes('osc'))     return 'var(--osc)';
@@ -753,7 +765,10 @@ function usePortActivityStyles (edges: any[], nodes: any[]) {
               genIdx++;
               if (genTimers && (genTimers[genIdx] ?? 0) <= now) return;
             }
-            const pCol = colourForHandleId(p.id as string);
+            // v0.1.6 — a Pax's protocol outs flash in the built-in nodes' flash colours (user: Value
+            // to MIDI's MIDI Out + wire flashed violet, a MIDI Keyboard's in cyan); Value stays --value
+            const base = colourForHandleId(p.id as string);
+            const pCol = FLASH_OF[base] ?? base;
             css += `[data-handleid="${p.id}"]{background:${pCol}!important;box-shadow:0 0 10px ${pCol}!important;transition:none}`;
             edgeList.current.filter(e => e.sourceHandle === p.id).forEach(e => {
               css += `g.react-flow__edge[data-id="${e.id}"] path.react-flow__edge-path{stroke:${pCol}!important;filter:drop-shadow(0 0 4px ${pCol});transition:none}`;
@@ -764,7 +779,7 @@ function usePortActivityStyles (edges: any[], nodes: any[]) {
 
         // MIDI flash — written last so it wins over audio VU
         if (isMidiFlash) {
-          const fc = '#B2EBF2';
+          const fc = MIDI_FLASH;
           css += `[data-handleid="${id}_MIDI Out_out"]{background:${fc}!important;box-shadow:0 0 10px ${fc}!important;transition:none}`;
           nodeMidiEdges.forEach(e => {
             css += `g.react-flow__edge[data-id="${e.id}"] path.react-flow__edge-path{stroke:${fc}!important;filter:drop-shadow(0 0 4px ${fc});transition:none}`;
@@ -776,7 +791,7 @@ function usePortActivityStyles (edges: any[], nodes: any[]) {
         const isUdpFlash = (udpTimers.current.get(id) ?? 0) > now;
         if (isUdpFlash) {
           const nodeUdpEdges = udpEdges.filter(e => e.source === id);
-          const fc = '#93c5fd';
+          const fc = UDP_FLASH;
           css += `[data-handleid="${id}_UDP Out_out"]{background:${fc}!important;box-shadow:0 0 10px ${fc}!important;transition:none}`;
           nodeUdpEdges.forEach(e => {
             css += `g.react-flow__edge[data-id="${e.id}"] path.react-flow__edge-path{stroke:${fc}!important;filter:drop-shadow(0 0 4px ${fc});transition:none}`;
@@ -791,7 +806,7 @@ function usePortActivityStyles (edges: any[], nodes: any[]) {
         const isMqttFlash = (mqttTimers.current.get(id) ?? 0) > now;
         if (isMqttFlash) {
           const nodeMqttEdges = mqttEdges.filter(e => e.source === id);
-          const fc = '#fb7185'; // --mqtt coral/salmon
+          const fc = MQTT_FLASH;
           css += `[data-handleid="${id}_MQTT Out_out"]{background:${fc}!important;box-shadow:0 0 10px ${fc}!important;transition:none}`;
           nodeMqttEdges.forEach(e => {
             css += `g.react-flow__edge[data-id="${e.id}"] path.react-flow__edge-path{stroke:${fc}!important;filter:drop-shadow(0 0 4px ${fc});transition:none}`;
@@ -803,7 +818,7 @@ function usePortActivityStyles (edges: any[], nodes: any[]) {
         const isOscFlash = (oscTimers.current.get(id) ?? 0) > now;
         if (isOscFlash) {
           const nodeOscEdges = oscEdges.filter(e => e.source === id);
-          const fc = '#67e8f9'; // lighter cyan flash, distinct from base --osc colour
+          const fc = OSC_FLASH;
           css += `[data-handleid="${id}_OSC Out_out"]{background:${fc}!important;box-shadow:0 0 10px ${fc}!important;transition:none}`;
           nodeOscEdges.forEach(e => {
             css += `g.react-flow__edge[data-id="${e.id}"] path.react-flow__edge-path{stroke:${fc}!important;filter:drop-shadow(0 0 4px ${fc});transition:none}`;
@@ -815,7 +830,7 @@ function usePortActivityStyles (edges: any[], nodes: any[]) {
         const isArtNetFlash = (artNetTimers.current.get(id) ?? 0) > now;
         if (isArtNetFlash) {
           const nodeArtNetEdges = artNetEdges.filter(e => e.source === id);
-          const fc = '#fef08a'; // lighter pale yellow flash, distinct from base --artnet
+          const fc = ARTNET_FLASH;
           css += `[data-handleid="${id}_ArtDMX Out_out"]{background:${fc}!important;box-shadow:0 0 10px ${fc}!important;transition:none}`;
           nodeArtNetEdges.forEach(e => {
             css += `g.react-flow__edge[data-id="${e.id}"] path.react-flow__edge-path{stroke:${fc}!important;filter:drop-shadow(0 0 4px ${fc});transition:none}`;
@@ -1163,6 +1178,8 @@ function FlowCanvas() {
   // Measured size of each folded box: ReactFlow needs it back on every render,
   // or it hides the box until it re-measures it (= flashing while dragging)
   const [wrapMeasured, setWrapMeasured] = useState<Record<string, { width: number; height: number }>>({});
+  const [frontBox, setFrontBox] = useState<string | null>(null);   // v0.1.6 — a folded wrap box clicked last: on top
+  const [frontFrame, setFrontFrame] = useState<string | null>(null); // v0.1.6 — an open wrap (its frame + members) on top: its id
   // Open-wrap frame drag: frame start + members' start positions
   const frameDrag = useRef<Map<string, { fx: number; fy: number; members: Map<string, { x: number; y: number }> }>>(new Map());
 
@@ -1927,9 +1944,9 @@ function FlowCanvas() {
         frames.push({
           id: FRAME_PREFIX + p.id, type: 'wrapFrame',
           position: { x: fx, y: fy },
-          width: w, height: h, zIndex: -1, dragHandle: '.wrap-frame-drag',
+          width: w, height: h, zIndex: frontFrame === p.id ? 9500 : -1, dragHandle: '.wrap-frame-drag',   // v0.1.6 — on top with its members
           selectable: false, deletable: false, focusable: false,
-          style: { width: w, height: h, pointerEvents: 'none' },
+          style: { width: w, height: h, pointerEvents: 'none', zIndex: frontFrame === p.id ? 9500 : -1 },
           data: { wrap: p, actions: wrapActions, ports: fports, drop: dropHint[p.id], power: wrapPowerOf(p, nodes), frameH: h,
                   hasControls: wrapPaxOf(p, nodes).length > 0 || wrapBuiltinsOf(p, nodes).length > 0 },   // v0.0.989 — the frame's ⚙
         });
@@ -1937,6 +1954,8 @@ function FlowCanvas() {
         boxes.push({
           id: WRAP_PREFIX + p.id, type: 'wrap', position: { x: p.x, y: p.y },
           deletable: false, selected: selectedWraps.has(p.id), measured: wrapMeasured[p.id],
+          // v0.1.6 — stacking as real nodes (user: Factory wraps went behind other nodes)
+          style: { zIndex: frontBox === WRAP_PREFIX + p.id ? 10000 : selectedWraps.has(p.id) ? 8000 : 0 },
           data: { wrap: p, ports: wrapFacePorts(p, nodes, edges), pax: wrapPaxOf(p, nodes), builtins: wrapBuiltinsOf(p, nodes), power: wrapPowerOf(p, nodes), actions: wrapActions,
                   _forceCollapsed: allCollapsed,     // v0.0.941 — global ⇕ fold
                   fromOpen: headerFromOpen.has(p.id) },
@@ -1990,7 +2009,7 @@ function FlowCanvas() {
       }
     }
     return { nodes: [...frames, ...shown, ...boxes], edges: viewEdges };
-  }, [nodes, edges, wraps, selectedWraps, wrapActions, wrapMeasured, dropHint, frozenFrames, entered, railMeasured, allCollapsed, headerFromOpen, prefs.maxWrapFaders]);
+  }, [nodes, edges, wraps, selectedWraps, wrapActions, wrapMeasured, dropHint, frozenFrames, entered, railMeasured, allCollapsed, headerFromOpen, prefs.maxWrapFaders, frontBox, frontFrame]);
 
   // ── ⌥-drag: nodes join / leave open wraps (v0.0.935) ──────────────────────
   // Plain drags are unchanged. With ⌥ held, a node whose centre is dropped
@@ -2294,11 +2313,19 @@ function FlowCanvas() {
     const unsubGraph = Bridge.onGraphUpdate((state: GraphState) => {
       flushSync(() => {
         setNodes(prev => {
-          const styleMap = new Map(prev.map(n => [n.id, n.style]));
+          const prevMap = new Map(prev.map(n => [n.id, n]));
           return state.nodes.map(raw => {
             const node = rawToFlowNode(raw, _paxInfoMap);
-            const existing = styleMap.get(raw.id);
-            if (existing) node.style = { ...node.style, ...existing };
+            const old  = prevMap.get(raw.id);
+            if (old) {
+              if (old.style) node.style = { ...node.style, ...old.style };
+              if (old.selected) node.selected = true;   // v0.1.6 — a graph update dropped the selection
+              // v0.1.6 — keep the measured size: a node without one is hidden and
+              // re-measured, and its wires unmounted / remounted with it — every
+              // graph update (a drop, a power click) blinked the live port / wire
+              // glow for a frame (user: a white, then "reverse" flash)
+              if (old.measured) node.measured = old.measured;
+            }
             return node;
           });
         });
@@ -2542,24 +2569,44 @@ function FlowCanvas() {
   // ── Reconnect (drag existing edge endpoint to a new port) ─────────────────
   // Zoom inversion deferred — ReactFlow native gesture handling used for now.
 
-  // Bring selected nodes to front — always wins over any other z-index
-  const onSelectionChange = useCallback(({ nodes: selected }: { nodes: any[] }) => {
-    const selectedIds = new Set(selected.map((n: any) => n.id));
+  // v0.1.6 — node stacking, in one place (user: a focused node's body or
+  // settings panel sometimes stayed behind other nodes). The node last
+  // clicked — anywhere on it, its controls and panel included — is on top;
+  // then nodes with their settings open; then the selected; then the rest.
+  // Before: "has settings" was guessed from the zIndex itself, so a node once
+  // selected (10000) kept 9999 for good and tied with real open panels; a
+  // panel opened at a fixed 9999 tied with every other open one; replacing
+  // the style dropped a collapsed node's height and vice versa.
+  const frontRef = useRef<string | null>(null);
+  const restackNodes = useCallback((front?: string) => {
+    if (front) {
+      frontRef.current = front;
+      setFrontBox(front.startsWith(WRAP_PREFIX) ? front : null);   // a wrap box on top, or none (a real node is)
+      // an open wrap comes up whole — its dashed frame and every member — when
+      // its frame or one of its nodes is clicked (user: only the member did)
+      const openW = front.startsWith(FRAME_PREFIX) ? front.slice(FRAME_PREFIX.length)
+                  : wrapsRef.current.find(w => w.open && w.nodeIds.includes(front))?.id ?? null;
+      setFrontFrame(openW);
+    }
+    const f = frontRef.current ?? '';
+    const members = new Set(wrapsRef.current.find(w => w.open && (FRAME_PREFIX + w.id === f || w.nodeIds.includes(f)))?.nodeIds ?? []);
     getNodes().forEach(n => {
       if (isWrapViewId(n.id)) return;   // v0.0.930 — drawn-only wrap box / frame
-      const z = n.style?.zIndex ?? 0;
-      const hasSettings = z === 9999 || z === 10000;
-      if (selectedIds.has(n.id)) {
-        // Selected: absolute top — 10000 beats any settings panel on other nodes
-        updateNode(n.id, { style: { zIndex: 10000 } });
-      } else if (hasSettings) {
-        // Not selected but has settings open: drop to 9999 (settings visible but behind selected)
-        updateNode(n.id, { style: { zIndex: 9999 } });
-      } else {
-        updateNode(n.id, { style: { zIndex: 0 } });
-      }
+      const want = n.id === frontRef.current ? 10000 : members.has(n.id) ? 9600 : isSettingsOpen(n.id) ? 9000 : n.selected ? 8000 : 0;
+      if ((n.style?.zIndex ?? 0) !== want)
+        updateNode(n.id, m => ({ style: { ...m.style, zIndex: want } }));
     });
   }, [getNodes, updateNode]);
+  useEffect(() => { setRestack(restackNodes); return () => setRestack(null); }, [restackNodes]);
+  const onSelectionChange = useCallback(({ nodes: selected }: { nodes: any[] }) => {
+    const ids = selected.map((n: any) => n.id as string);
+    restackNodes(ids.length && !ids.includes(frontRef.current ?? '') ? ids[ids.length - 1] : undefined);
+  }, [restackNodes]);
+  // a click anywhere on a node (its controls are "nodrag" and don't select it) brings it to front
+  const onNodePointerDown = useCallback((e: React.PointerEvent) => {
+    const id = (e.target as Element).closest?.('.react-flow__node')?.getAttribute('data-id');
+    if (id && id !== frontRef.current) restackNodes(id);
+  }, [restackNodes]);
 
   // ReactFlow v12: onReconnect fires when the drag ends on a valid new target.
   // We remove the old connection and add the new one.
@@ -2822,6 +2869,7 @@ function FlowCanvas() {
       onDragOver={onDragOver}
       onDrop={onDrop}
       onClick={pendingFragment ? dropFragment : undefined}
+      onPointerDownCapture={onNodePointerDown}
     >
       <ReactFlow
         onPaneClick={() => { setShowFileMenu(false); setShowPrefs(false); }}

@@ -500,6 +500,7 @@ function WheelSlider ({ label, value, min, max, onChange, onRelease, color = 'va
           direction: 'rtl' as const,
           height: H,
           cursor: 'pointer',
+          ['--thumb-color' as any]: color,   // v0.1.7 — in the node's colour, as every other slider
         }}
         className="nodrag"
         onMouseDown={e => e.stopPropagation()}

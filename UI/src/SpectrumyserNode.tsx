@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState, useCallback, useContext } from 'react';
 import { NodeProps } from '@xyflow/react';
 import { Bridge, SpectrumSnapshot } from './Bridge';
-import { NodeHandle, useNodeCollapsed, useNodeDisabled, NodeHeaderButton, NodeCollapseArrow, nodeContainerStyle, settingsPanelStyle, sectionDividerStyle, resolveCssColor, EditableTitle, commitModelName, readoutBoxStyle , SettingsPanelHeader } from './NodeUtils';
+import { NodeHandle, useNodeCollapsed, useNodeDisabled, NodeHeaderButton, NodeCollapseArrow, nodeContainerStyle, settingsPanelStyle, sectionDividerStyle, resolveCssColor, EditableTitle, commitModelName, readoutBoxStyle , SettingsPanelHeader, useFillWidth } from './NodeUtils';
 import ValueBox from './ValueBox';   // v0.0.943
 import { HintContext } from './HintPanel';
 import { Settings, X, Power } from 'lucide-react';
@@ -33,22 +33,24 @@ function freqLabel(hz: number) {
 
 // ── Spectrum canvas ───────────────────────────────────────────────────────────
 function SpectrumDisplay({ mags, bands }: { mags: number[]; bands: { lo: number; hi: number }[] }) {
-  const ref = useRef<HTMLCanvasElement>(null);
+  const ref  = useRef<HTMLCanvasElement>(null);
+  const wrap = useRef<HTMLDivElement>(null);
+  const W    = useFillWidth (wrap, CANVAS_W);   // v0.1.7 — fills the node's width
   const COLORS = BAND_COLORS.map(col => col + '44');
 
   useEffect(() => {
     const c = ref.current; if (!c) return;
     const ctx = c.getContext('2d'); if (!ctx) return;
-    ctx.clearRect(0, 0, CANVAS_W, CANVAS_H);
+    ctx.clearRect(0, 0, W, CANVAS_H);
     ctx.fillStyle = '#0a0f18';
-    ctx.fillRect(0, 0, CANVAS_W, CANVAS_H);
+    ctx.fillRect(0, 0, W, CANVAS_H);
     const minL = Math.log10(20), maxL = Math.log10(20000);
-    const xOf = (hz: number) => ((Math.log10(Math.max(20,hz)) - minL) / (maxL - minL)) * CANVAS_W;
+    const xOf = (hz: number) => ((Math.log10(Math.max(20,hz)) - minL) / (maxL - minL)) * W;
     bands.forEach((b, i) => {
       ctx.fillStyle = COLORS[i % COLORS.length];
       ctx.fillRect(xOf(b.lo), 0, xOf(b.hi) - xOf(b.lo), CANVAS_H);
     });
-    const bw = CANVAS_W / UI_BINS;
+    const bw = W / UI_BINS;
     for (let i = 0; i < UI_BINS; i++) {
       const v = (mags[i] ?? 0) / 1000, bh = v * CANVAS_H;
       ctx.fillStyle = `rgb(${Math.round(52+v*200)},${Math.round(211-v*100)},80)`;
@@ -61,10 +63,13 @@ function SpectrumDisplay({ mags, bands }: { mags: number[]; bands: { lo: number;
       ctx.fillStyle = '#ffffff44'; ctx.font = '8px monospace';
       ctx.fillText(freqLabel(f), x+2, CANVAS_H-2);
     });
-  }, [mags, bands]);
+  }, [mags, bands, W]);
 
-  return <canvas ref={ref} width={CANVAS_W} height={CANVAS_H}
-    style={{ display: 'block', borderRadius: 2 }} />;
+  // the canvas is placed absolutely so its own width never holds the node wide
+  // (the wrapper follows the node; the canvas follows the wrapper)
+  return <div ref={wrap} style={{ position: 'relative', width: '100%', minWidth: CANVAS_W, height: CANVAS_H }}>
+    <canvas ref={ref} width={W} height={CANVAS_H} style={{ position: 'absolute', left: 0, top: 0, display: 'block', borderRadius: 2 }} />
+  </div>;
 }
 
 // ── Main node ─────────────────────────────────────────────────────────────────
@@ -292,7 +297,9 @@ export default function SpectrumyserNode({ id, data, selected }: NodeProps) {
 
       {/* Settings panel */}
       {showSettings && !collapsed && (
-        <div style={settingsPanelStyle}>
+        // v0.1.7 — width 0 + min-width 100 %: the panel fills the node but never widens it
+        // (user: opening ⚙ grew the node, closing it shrank it back); its sliders flex
+        <div style={{ ...settingsPanelStyle, width: 0, minWidth: '100%', boxSizing: 'border-box' }}>
           {/* v0.0.945 — Reset lives in the settings panel's header (all nodes) */}
           <SettingsPanelHeader title="SPECTRUMYSER" onReset={handleReset}
             onClose={() => { _settingsOpen.set(id, false); setShowSettings(false); }} />
@@ -324,7 +331,7 @@ export default function SpectrumyserNode({ id, data, selected }: NodeProps) {
                 onChange={e => handleParam(1+b*2, fromSlider(parseInt(e.target.value)))}
                 onMouseUp={() => Bridge.commitNodeSettings(id)}
                 onKeyUp={() => Bridge.commitNodeSettings(id)}
-                style={{ width:70, ['--thumb-color' as any]: BAND_COLORS[b] }} />
+                style={{ flex:1, minWidth:0, ['--thumb-color' as any]: BAND_COLORS[b] }} />
               {/* v0.0.943 — value box (Hz, proportional; ⌘ still moves the band) */}
               <ValueBox value={bandLow[b] ?? DEFAULT_LOW[b]} min={20} max={20000} log format={freqLabel} accent={ACCENT}
                 onLive={v => handleParam(1+b*2, v)} onCommit={v => { handleParam(1+b*2, v); Bridge.commitNodeSettings(id); }}
@@ -338,7 +345,7 @@ export default function SpectrumyserNode({ id, data, selected }: NodeProps) {
                 onChange={e => handleParam(1+b*2+1, fromSlider(parseInt(e.target.value)))}
                 onMouseUp={() => Bridge.commitNodeSettings(id)}
                 onKeyUp={() => Bridge.commitNodeSettings(id)}
-                style={{ width:70, ['--thumb-color' as any]: BAND_COLORS[b] }} />
+                style={{ flex:1, minWidth:0, ['--thumb-color' as any]: BAND_COLORS[b] }} />
               <ValueBox value={bandHigh[b] ?? DEFAULT_HIGH[b]} min={20} max={20000} log format={freqLabel} accent={ACCENT}
                 onLive={v => handleParam(1+b*2+1, v)} onCommit={v => { handleParam(1+b*2+1, v); Bridge.commitNodeSettings(id); }}
                 width={36} style={readoutBoxStyle(ACCENT)} />

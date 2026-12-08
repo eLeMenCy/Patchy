@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState, useCallback, useContext } from 'react';
 import { NodeProps } from '@xyflow/react';
 import { Bridge } from './Bridge';
-import { SliderRow, Stepper, FreqBandDual, NodeHandle, useNodeCollapsed, useNodeDisabled, NodeHeaderButton, NodeCollapseArrow, nodeContainerStyle, settingsPanelStyle, sectionDividerStyle, resolveCssColor, detectPaxTheme, EditableTitle, commitModelName , SettingsPanelHeader } from './NodeUtils';
+import { SliderRow, Stepper, FreqBandDual, NodeHandle, useNodeCollapsed, useNodeDisabled, NodeHeaderButton, NodeCollapseArrow, nodeContainerStyle, settingsPanelStyle, sectionDividerStyle, resolveCssColor, detectPaxTheme, EditableTitle, commitModelName , SettingsPanelHeader, useFillWidth } from './NodeUtils';
 import { HintContext } from './HintPanel';
 import { Settings, X, Power } from 'lucide-react';
 
@@ -12,7 +12,7 @@ const _settingsOpen = new Map<string, boolean>();
 
 // v0.0.999 — colour from detectPaxTheme like every Pax (Preferences → Display →
 // Pax colours: by source = Audio green, classic = the orange AV / hybrid one)
-const CANVAS_W = 250;
+const CANVAS_MIN = 250;   // v0.1.7 — the display's minimum width; it fills the node
 const CANVAS_H = 48;
 
 // Log scale helpers (same as Spectrumyser)
@@ -23,26 +23,29 @@ const freqLabel  = (hz: number) =>
 // ── Envelope display canvas ───────────────────────────────────────────────────
 function EnvelopeDisplay({ ccValue, attack, release, colour }: { ccValue: number; attack: number; release: number; colour: string }) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
-  const history   = useRef<number[]>(new Array(CANVAS_W).fill(0));
+  const wrap      = useRef<HTMLDivElement>(null);
+  const W         = useFillWidth (wrap, CANVAS_MIN);   // v0.1.7 — fills the node's width
+  const history   = useRef<number[]>(new Array(CANVAS_MIN).fill(0));
 
   useEffect(() => {
     history.current.push(ccValue / 127);
-    if (history.current.length > CANVAS_W) history.current.shift();
+    while (history.current.length > W) history.current.shift();
+    while (history.current.length < W) history.current.unshift(0);   // wider: pad the past
 
     const c = canvasRef.current; if (!c) return;
     const ctx = c.getContext('2d'); if (!ctx) return;
-    ctx.clearRect(0, 0, CANVAS_W, CANVAS_H);
+    ctx.clearRect(0, 0, W, CANVAS_H);
     ctx.fillStyle = '#0a0f18';
-    ctx.fillRect(0, 0, CANVAS_W, CANVAS_H);
+    ctx.fillRect(0, 0, W, CANVAS_H);
 
     // Grid line at 50%
     ctx.strokeStyle = '#ffffff12'; ctx.lineWidth = 1;
-    ctx.beginPath(); ctx.moveTo(0, CANVAS_H/2); ctx.lineTo(CANVAS_W, CANVAS_H/2); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(0, CANVAS_H/2); ctx.lineTo(W, CANVAS_H/2); ctx.stroke();
 
     // Ghost envelope shape (attack + sustain + release)
     const totalMs  = attack + 200 + release; // attack + sustain plateau + release
-    const atkX     = (attack / totalMs) * CANVAS_W;
-    const relX     = CANVAS_W - (release / totalMs) * CANVAS_W;
+    const atkX     = (attack / totalMs) * W;
+    const relX     = W - (release / totalMs) * W;
     ctx.strokeStyle = `${colour}33`;
     ctx.fillStyle   = `${colour}0a`;
     ctx.lineWidth   = 1.5;
@@ -50,7 +53,7 @@ function EnvelopeDisplay({ ccValue, attack, release, colour }: { ccValue: number
     ctx.moveTo(0,    CANVAS_H);          // start bottom-left
     ctx.lineTo(atkX, 4);                 // attack up
     ctx.lineTo(relX, 4);                 // sustain plateau
-    ctx.lineTo(CANVAS_W, CANVAS_H);      // release down
+    ctx.lineTo(W, CANVAS_H);      // release down
     ctx.closePath();
     ctx.fill();
     ctx.stroke();
@@ -67,7 +70,7 @@ function EnvelopeDisplay({ ccValue, attack, release, colour }: { ccValue: number
       const x = i, y = CANVAS_H - v * CANVAS_H;
       i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
     });
-    ctx.lineTo(CANVAS_W, CANVAS_H);
+    ctx.lineTo(W, CANVAS_H);
     ctx.lineTo(0, CANVAS_H);
     ctx.closePath();
     ctx.fill();
@@ -84,10 +87,13 @@ function EnvelopeDisplay({ ccValue, attack, release, colour }: { ccValue: number
     ctx.font = '9px monospace';
     ctx.fillText(`CC ${Math.round(ccValue)}`, 4, 12);
 
-  }, [ccValue]);
+  }, [ccValue, W]);
 
-  return <canvas ref={canvasRef} width={CANVAS_W} height={CANVAS_H}
-    style={{ display: 'block', borderRadius: 2 }} />;
+  // the canvas is placed absolutely so its own width never holds the node wide
+  // (the wrapper follows the node; the canvas follows the wrapper)
+  return <div ref={wrap} style={{ position: 'relative', width: '100%', minWidth: CANVAS_MIN, height: CANVAS_H }}>
+    <canvas ref={canvasRef} width={W} height={CANVAS_H} style={{ position: 'absolute', left: 0, top: 0, display: 'block', borderRadius: 2 }} />
+  </div>;
 }
 
 // v0.0.943 — SliderRow / Stepper are the shared ones (NodeUtils): value box

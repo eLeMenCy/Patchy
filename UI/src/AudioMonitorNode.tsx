@@ -225,12 +225,9 @@ function SettingsPanel ({ s, onChange, onDiscreteChange, onClose, onReset, onCom
   );
 
   const { setHint: setSliderHint } = useContext(HintContext);
+  // v0.1.7 — as the shared SliderRow: slider, then the value box on the right, in the node's colour
   const slider = (key: keyof AudioMonitorSettings, min:number, max:number, step:number, fmt:(v:number)=>string, label?:string) => (
     <>
-      {/* v0.0.944 — value box readout (drag, ⇧ fine, double-click to type) */}
-      <ValueBox value={s[key] as number} min={min} max={max} step={step} format={fmt} accent="var(--audio)"
-        onLive={v => onChange({ [key]: v })} onCommit={v => { onChange({ [key]: v }); onCommit(); }}
-        width={40} style={{ ...readoutBoxStyle('var(--text-dim)'), fontSize: 10, flexShrink: 0 }} />
       <input type="range" min={min} max={max} step={step}
         value={s[key] as number}
         onChange={e => onChange({ [key]: parseFloat(e.target.value) })}
@@ -238,7 +235,10 @@ function SettingsPanel ({ s, onChange, onDiscreteChange, onClose, onReset, onCom
         onMouseUp={onCommit} onKeyUp={onCommit}
         onMouseEnter={() => label && setSliderHint({ title: label, body: `Range: ${min} to ${max}. Double-click to reset.` })}
         onMouseLeave={() => setSliderHint(null)}
-        style={{ flex:1, minWidth:0, maxWidth:120 }} />
+        style={{ flex:1, minWidth:0, ['--thumb-color' as any]: 'var(--audio)' }} />
+      <ValueBox value={s[key] as number} min={min} max={max} step={step} format={fmt} accent="var(--audio)"
+        onLive={v => onChange({ [key]: v })} onCommit={v => { onChange({ [key]: v }); onCommit(); }}
+        width={46} style={{ ...readoutBoxStyle('var(--audio)'), flexShrink: 0 }} />
     </>
   );
 
@@ -293,22 +293,19 @@ function SettingsPanel ({ s, onChange, onDiscreteChange, onClose, onReset, onCom
         {v:'100',l:'100 ms'},{v:'200',l:'200 ms'},
       ]))}
       {row('Clip indicator', tog('showClipping', ''))}
-      {s.showClipping && row('Clip threshold', (
-        <div style={{ flex: 1 }}>
+      {s.showClipping && row('Clip threshold', (<>
+          {/* v0.1.7 — one line like the other sliders (the box sat under the slider) */}
           <input type="range" min={-18} max={0} step={0.5}
             value={s.clipThresholdDb}
             onChange={e => onChange({ clipThresholdDb: parseFloat(e.target.value) })}
             onDoubleClick={e => { e.stopPropagation(); onChange({ clipThresholdDb: DEFAULT_SETTINGS.clipThresholdDb }); onCommit(); }}
             onMouseUp={onCommit} onKeyUp={onCommit}
-            style={{ width: '100%' }} />
-          <div style={{ textAlign: 'right', marginTop: 1 }}>
-            <ValueBox value={s.clipThresholdDb} min={-18} max={0} step={0.5} fineStep={0.1} accent="var(--audio)"
-              format={v => (v >= 0 ? '+' : '') + v.toFixed(1) + ' dBFS'}
-              onLive={v => onChange({ clipThresholdDb: v })} onCommit={v => { onChange({ clipThresholdDb: v }); onCommit(); }}
-              width={64} style={{ ...readoutBoxStyle('var(--text-dim)'), fontSize: 9 }} />
-          </div>
-        </div>
-      ))}
+            style={{ flex: 1, minWidth: 0, ['--thumb-color' as any]: 'var(--audio)' }} />
+          <ValueBox value={s.clipThresholdDb} min={-18} max={0} step={0.5} fineStep={0.1} accent="var(--audio)"
+            format={v => (v >= 0 ? '+' : '') + v.toFixed(1) + ' dB'}
+            onLive={v => onChange({ clipThresholdDb: v })} onCommit={v => { onChange({ clipThresholdDb: v }); onCommit(); }}
+            width={46} style={{ ...readoutBoxStyle('var(--audio)'), flexShrink: 0 }} />
+        </>))}
 
       {section('Trigger')}
       {row('Mode', sel('triggerMode', [
@@ -478,7 +475,7 @@ function AudioMonitorNode ({ id, data, selected }: NodeProps) {
             onDoubleClick={e => { e.stopPropagation(); patch({ amplitudeZoom: DEFAULT_SETTINGS.amplitudeZoom }); Bridge.commitNodeSettings(id); }}
             onMouseUp={() => Bridge.commitNodeSettings(id)} onKeyUp={() => Bridge.commitNodeSettings(id)}
             style={{ writingMode:'vertical-lr' as const, direction:'rtl' as const,
-                     height: canvasH - 20, cursor:'pointer', flex:1 }}
+                     height: canvasH - 20, cursor:'pointer', flex:1, ['--thumb-color' as any]: 'var(--audio)' }}
           />
           {/* v0.0.944 — the current zoom as a value box */}
           <ValueBox value={settings.amplitudeMode === 'auto' ? 1 : settings.amplitudeZoom} min={0.1} max={4} step={0.1} fineStep={0.01}
@@ -510,7 +507,7 @@ function AudioMonitorNode ({ id, data, selected }: NodeProps) {
           onMouseUp={() => Bridge.commitNodeSettings(id)}
           onKeyUp={() => Bridge.commitNodeSettings(id)}
           onDoubleClick={e => { e.stopPropagation(); patch({ timeWindowMs: DEFAULT_SETTINGS.timeWindowMs }); Bridge.commitNodeSettings(id); }}
-          style={{ flex:1, cursor:'pointer' }}
+          style={{ flex:1, cursor:'pointer', ['--thumb-color' as any]: 'var(--audio)' }}
         />
         <span style={{ fontSize:8, color:'var(--text-muted)', flexShrink:0 }}>200ms</span>
         {/* v0.0.944 — value box over the five windows (drag steps through them) */}

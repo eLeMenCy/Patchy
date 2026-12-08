@@ -441,6 +441,20 @@ export function Checkbox ({ checked, onChange, label, accent = 'var(--text-dim)'
 const _settingsOpen = new Map<string, boolean>();
 export const isSettingsOpen = (id: string) => _settingsOpen.get(id) ?? false;
 
+/** v0.1.7 — a display that fills its node's width (user: Envelope / Spectrumyser
+ *  grew with a long title but their canvas stayed 250 px, off-centre). The
+ *  element's width, followed with a ResizeObserver; `min` until measured. */
+export function useFillWidth (ref: React.RefObject<HTMLElement | null>, min: number): number {
+  const [w, setW] = useState (min);
+  useEffect (() => {
+    const el = ref.current; if (! el) return;
+    const ro = new ResizeObserver (() => setW (Math.max (min, Math.floor (el.clientWidth))));
+    ro.observe (el);
+    return () => ro.disconnect();
+  }, [ref, min]);
+  return w;
+}
+
 // v0.1.6 — node stacking, decided in one place (App's restack): the node last
 // clicked is on top, then nodes with their settings open, then the selected,
 // then the rest. Opening / closing a panel asks App to restack (front = it).

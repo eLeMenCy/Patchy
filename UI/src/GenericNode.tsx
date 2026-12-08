@@ -817,8 +817,12 @@ function GenericNode({ id, data, selected }: NodeProps) {
           first row, whatever it currently is (summary / selector). */}
       <div ref={portBodyRef} data-port-anchor-first={!isPax ? 'first' : undefined}
            style={{ padding: !isPax ? '8px 10px' : '0',
-                                         minHeight: isPax && paxParams.length === 0 ? 32 : undefined,
-                                         position: 'relative' }}>
+                                         minHeight: isPax && paxParams.length === 0 ? 32 : undefined }}>
+        {/* v0.1.7 — no position: relative here any more: the device settings
+            panels rendered inside (top: 0) lined up with this body, under the
+            header, while every other node's panel lines up with its top (user:
+            Audio In vs MIDI Keyboard). They now take the node as their anchor.
+            The port anchors measure with getBoundingClientRect — unaffected. */}
         {nodeData.nodeType === 1 && (
           <DeviceSelector
             nodeId={id}

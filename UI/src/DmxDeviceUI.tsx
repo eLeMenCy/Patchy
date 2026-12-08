@@ -26,13 +26,6 @@ export function DmxDeviceSettingsPanel ({ nodeId, nodeType, devicePath, serialPo
 
   const commit = (path: string) => Bridge.setDmxSettings(nodeId, path);
 
-  const inputStyle: React.CSSProperties = {
-    width: '100%', fontSize: 10, padding: '3px 6px', marginTop: 2,
-    background: 'var(--surface)', border: '1px solid var(--border)',
-    borderRadius: 3, color: 'var(--text-dim)',
-    fontFamily: "'JetBrains Mono', monospace",
-  };
-
   const labelStyle: React.CSSProperties = {
     fontSize: 9, color: 'var(--text-muted)', letterSpacing: '0.1em',
     textTransform: 'uppercase', marginTop: 8, marginBottom: 4,
@@ -75,16 +68,12 @@ export function DmxDeviceSettingsPanel ({ nodeId, nodeType, devicePath, serialPo
           </span>
         </div>
       ) : (
-        <select
+        // v0.1.7 — the shared drop-down (was the last plain <select>)
+        <NodeSelect
           value={devicePath}
-          onChange={e => commit(e.target.value)}
-          className="nodrag"
-          style={{ ...inputStyle, cursor: 'pointer' }}>
-          <option value="">— select port —</option>
-          {serialPorts.map(p => (
-            <option key={p} value={p}>{p.replace('/dev/cu.', '').replace('/dev/', '')}</option>
-          ))}
-        </select>
+          onChange={v => commit(v)}
+          options={serialPorts.map(p => ({ id: p, name: p.replace('/dev/cu.', '').replace('/dev/', '') }))}
+          accent={accent} />
       )}
 
       <div style={{ fontSize: 9, color: 'var(--text-muted)', marginTop: 6, opacity: 0.7 }}>

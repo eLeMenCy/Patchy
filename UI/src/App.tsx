@@ -55,7 +55,6 @@ import AudioToDmxNode from './AudioToDmxNode';
 import ValueHubNode, { HUB_SPECS } from './ValueHubNode';   // v0.0.992
 import ValueConsoleNode, { setValueFaderPrefs } from './ValueConsoleNode';
 import ValueMonitorNode from './ValueMonitorNode';
-import AudioPeakToOscNode from './AudioPeakToOscNode';
 import GhostNode from './GhostNode';   // v0.0.941
 import PortMenu, { PortMenuState } from './PortMenu';   // v0.0.989
 import PerfOverlay from './PerfOverlay';   // v0.0.994
@@ -65,7 +64,7 @@ import { _paxInfoMap, detectPaxTheme, setPaxColourMode, isSettingsOpen, setResta
 
 // ── Node type registry ────────────────────────────────────────────────────────
 const edgeTypes = { wrapRoute: WrapRouteEdge };   // v0.0.934 — a wire drawn through open-wrap frame ports
-const nodeTypes = { custom: GenericNode, midiMonitor: MidiMonitorNode, audioMonitor: AudioMonitorNode, audioPlayer: AudioPlayerNode, midiFilePlayer: MidiFilePlayerNode, midiChMatrix: MidiChMatrixNode, midiMorpher: MidiMorpherNode, midiKeyboard: MidiKeyboardNode, spectrumyser: SpectrumyserNode, channelFilterPax: ChannelFilterPaxNode, envelope: EnvelopeNode, audioToDmx: AudioToDmxNode, audioPeakToOsc: AudioPeakToOscNode, valueHub: ValueHubNode, valueConsole: ValueConsoleNode, valueMonitor: ValueMonitorNode, dmxMonitor: DmxMonitorNode, dmxConsole: DmxConsoleNode, artNetMonitor: ArtNetMonitorNode, artNetConsole: ArtNetConsoleNode, oscMonitor: OscMonitorNode, udpMonitor: UdpMonitorNode, mqttMonitor: MqttMonitorNode, mqttConsole: MqttConsoleNode, wrap: WrapNode, wrapFrame: WrapFrame, wrapRail: WrapRail, ghost: GhostNode };
+const nodeTypes = { custom: GenericNode, midiMonitor: MidiMonitorNode, audioMonitor: AudioMonitorNode, audioPlayer: AudioPlayerNode, midiFilePlayer: MidiFilePlayerNode, midiChMatrix: MidiChMatrixNode, midiMorpher: MidiMorpherNode, midiKeyboard: MidiKeyboardNode, spectrumyser: SpectrumyserNode, channelFilterPax: ChannelFilterPaxNode, envelope: EnvelopeNode, audioToDmx: AudioToDmxNode, valueHub: ValueHubNode, valueConsole: ValueConsoleNode, valueMonitor: ValueMonitorNode, dmxMonitor: DmxMonitorNode, dmxConsole: DmxConsoleNode, artNetMonitor: ArtNetMonitorNode, artNetConsole: ArtNetConsoleNode, oscMonitor: OscMonitorNode, udpMonitor: UdpMonitorNode, mqttMonitor: MqttMonitorNode, mqttConsole: MqttConsoleNode, wrap: WrapNode, wrapFrame: WrapFrame, wrapRail: WrapRail, ghost: GhostNode };
 
 // ── Conversion helpers ────────────────────────────────────────────────────────
 // _paxInfoMap lives in NodeUtils.tsx (not declared here) — GenericNode.tsx
@@ -118,7 +117,6 @@ function rawToFlowNode(raw: RawNode, paxInfoMap?: Map<string, PaxInfo>): Node<No
             : raw.paxName === 'Channel Filter' ? 'channelFilterPax'
             : raw.paxName === 'Envelope'     ? 'envelope'
             : raw.paxName === 'Audio to DMX' ? 'audioToDmx'
-            : raw.paxName === 'Audio Peak to OSC' ? 'audioPeakToOsc'
             : raw.paxName && HUB_SPECS[raw.paxName] ? 'valueHub'   // v0.0.992 — the Value hub converters
             : raw.paxName === 'Value Console' ? 'valueConsole' : raw.paxName === 'Value Monitor' ? 'valueMonitor'
             : 'custom',
@@ -185,24 +183,22 @@ function rawToFlowEdge(raw: RawConnection): Edge {
 
 // ── VU colour helper ─────────────────────────────────────────────────────────
 function rmsToColour (rms: number): string {
-  // Convert linear RMS to dBFS, then map to colour
-  // -60 dBFS → dark green,  -18 dBFS → green,  -6 dBFS → yellow,  0 dBFS → red
+  // v0.1.8 (A): honest wires — same dBFS stops as the VU Meter (VuMeter.tsx):
+  // dim green at −60, green to −18, yellow −9, orange −4, red from −1.
   if (rms <= 0) return 'rgb(20,80,20)';
-  const db = 20 * Math.log10(rms);           // linear → dBFS
-  const v  = Math.max(0, Math.min(1, (db + 60) / 60));  // -60..0 dBFS → 0..1
-
-  if (v < 0.7) {
-    // dark green → yellow-green (up to -18 dBFS)
-    const t = v / 0.7;
-    const r = Math.round(20  + t * 200);
-    const g = Math.round(80  + t * 120);
-    return `rgb(${r},${g},20)`;
+  const db = 20 * Math.log10(rms);
+  const stops: [number, number, number, number][] = [
+    [-60, 20, 80, 20], [-18, 34, 197, 94], [-9, 234, 179, 8], [-4, 249, 115, 22], [-1, 239, 68, 68],
+  ];
+  if (db <= stops[0][0]) return 'rgb(20,80,20)';
+  for (let i = 1; i < stops.length; i++) {
+    const [d1, r1, g1, b1] = stops[i], [d0, r0, g0, b0] = stops[i - 1];
+    if (db < d1) {
+      const t = (db - d0) / (d1 - d0);
+      return `rgb(${Math.round(r0 + t * (r1 - r0))},${Math.round(g0 + t * (g1 - g0))},${Math.round(b0 + t * (b1 - b0))})`;
+    }
   }
-  // yellow-green → red (above -18 dBFS)
-  const t = (v - 0.7) / 0.3;
-  const r = 220;
-  const g = Math.round(200 - t * 180);
-  return `rgb(${r},${g},20)`;
+  return 'rgb(239,68,68)';
 }
 
 function rmsToGlow (rms: number, col: string): string {
@@ -340,16 +336,16 @@ interface PaxLayout {
   zoom?:    [number, number];
   fit?:     boolean;   // v0.0.992 — pairs shown on the node's own fitted rail (0–1, widened to the values), not the ±1000 limits
   channels?: Record<number, number>;   // v0.0.993 — channel-mask param → the older single-channel param it replaces (16 buttons + Any)
+  meter?:   { l: number; r: number; mode: number };   // v0.1.8 — read-only levels drawn as the VU meter (mode 0 = two bars)
 }
 const PAX_LAYOUTS: Record<string, PaxLayout> = {
+  // v0.1.8 — VU Meter: its level rows are the meter (Level R folded into it)
+  'VU Meter':          { slot: i => i, choices: { 0: ['Stereo', 'Left', 'Right'] }, meter: { l: 3, r: 4, mode: 0 }, shown: i => i !== 4 },
   // AudioToDmxNode: params 0-4 at 0-4, Damping (param 5) at 7; 5-6 = zoom
   'Audio to DMX':      { slot: i => i === 5 ? 7 : i, extras: { 5: 20, 6: 20000 }, zoom: [5, 6],
                          choices: { 0: ['RMS', 'Freq'] }, pairs: () => [[2, 3]],
                          shown: (i, v) => (i !== 2 && i !== 3) || Math.round(v[0]) === 1 },
-  // AudioPeakToOscNode: params 0-7 at 0-7; 8-9 = zoom
-  'Audio Peak to OSC': { slot: i => i, extras: { 8: 20, 9: 20000 }, zoom: [8, 9],
-                         choices: { 0: ['Whole', 'Freq'], 1: ['RMS', 'Peak'], 6: ['Change', 'Rate'] }, pairs: () => [[3, 4]],
-                         shown: (i, v) => (i !== 3 && i !== 4) || Math.round(v[0]) === 1 },
+  // (v0.1.8 — Audio Peak to OSC retired: VU Meter → Audio to Value → Value to OSC, the "Audio → OSC" Factory wrap)
   // SpectrumyserNode: [bandCount, lo0, hi0, lo1, hi1, …] — only active bands
   'Spectrumyser':      { slot: i => i, shown: (i, v) => i === 0 || Math.floor((i - 1) / 2) < Math.round(v[0] ?? 0),
                          pairs: count => Array.from({ length: Math.floor((count - 1) / 2) }, (_, b) => [1 + 2 * b, 2 + 2 * b] as [number, number]) },
@@ -499,6 +495,7 @@ function wrapPaxOf (p: RawWrap, nodes: Node<any>[]): WrapPax[] {
                         return [typeof lo === 'number' ? lo : 20, typeof hi === 'number' ? hi : 20000] as [number, number]; })(),
       fit:     !!layoutOf(n).fit,
       channels: layoutOf(n).channels,
+      meter:   layoutOf(n).meter,
       accent: paxNodeAccent(n),
       disabled: !!n.data.disabled,   // v0.0.951 — its ⏻
       // live values = what the Pax sends out: its output wires' colour
@@ -631,7 +628,7 @@ function usePortActivityStyles (edges: any[], nodes: any[]) {
             if (entry.outChMask & (1 << ch)) bucket.out.set(ch, now + 80);
           }
         }
-        const rms  = Math.min(Math.max(entry.l, entry.r) / 1000 * 4, 1.0);
+        const rms  = Math.min(Math.max(entry.l, entry.r) / 1000, 1.0);
         // v0.1.0 fix (user: the hub's audio ports faded ~2× faster than
         // Amp's once the sound stopped) — a node with a read-only param (the
         // hub's Level / Gain) keeps being pushed while silent, so its level
@@ -644,7 +641,7 @@ function usePortActivityStyles (edges: any[], nodes: any[]) {
           const prevPorts = portRmsLevels.current.get(entry.id) ?? [];
           portRmsLevels.current.set(entry.id, entry.portRms.map((v, i) => {
             const pr = prevPorts[i] ?? 0;
-            return v > 0 ? Math.max(Math.min((v / 1000) * 4, 1.0), pr * 0.88) : pr;
+            return v > 0 ? Math.max(Math.min(v / 1000, 1.0), pr * 0.88) : pr;
           }));
         } else {
           portRmsLevels.current.delete(entry.id);

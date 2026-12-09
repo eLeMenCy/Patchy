@@ -47,7 +47,6 @@ add_pax(OscToValuePax    OscToValuePax/OscToValuePax.cpp)
 add_pax(ValueToDMXPax    ValueToDMXPax/ValueToDMXPax.cpp)
 add_pax(AudioToDmxPax AudioToDmxPax/AudioToDmxPax.cpp)
 add_pax(MidiToDmxPax     MidiToDmxPax/MidiToDmxPax.cpp)
-add_pax(AudioPeakToOscPax AudioPeakToOscPax/AudioPeakToOscPax.cpp)
 add_pax(MidiToValuePax   MidiToValuePax/MidiToValuePax.cpp)    # v0.0.992 — the Value hub, MIDI side
 add_pax(ValueToMidiPax   ValueToMidiPax/ValueToMidiPax.cpp)
 add_pax(ValueConsolePax  ValueConsolePax/ValueConsolePax.cpp)  # v0.0.992 — test tools for the Value hub
@@ -63,6 +62,7 @@ add_pax(ArtNetToValuePax ArtNetToValuePax/ArtNetToValuePax.cpp)   # v0.1.3 — t
 add_pax(ValueToArtNetPax ValueToArtNetPax/ValueToArtNetPax.cpp)
 add_pax(DmxToArtNetPax DmxToArtNetPax/DmxToArtNetPax.cpp)       # v0.1.4 — the bridges: one source, PAX_TO_DMX
 add_pax(ArtNetToDmxPax ArtNetToDmxPax/ArtNetToDmxPax.cpp)
+add_pax(VuMeterPax VuMeterPax/VuMeterPax.cpp)                 # v0.1.8 — a small VU meter, audio straight through
 
 # ── Install target (optional) ─────────────────────────────────────────────────
 # cmake --install build --prefix ~ will copy Pax to the right folder.
@@ -74,11 +74,23 @@ else()
     set(PAX_INSTALL_DIR "$ENV{HOME}/.patchy/pax")
 endif()
 
-set(PAX_TARGETS LevelPax TransposePax ChannelFilterPax AmpPax EnvelopePax StereoSplitterPax SpectrumyserPax MqttToValuePax OscToValuePax ValueToDMXPax AudioToDmxPax MidiToDmxPax AudioPeakToOscPax MidiToValuePax ValueToMidiPax ValueConsolePax ValueMonitorPax ValueToOscPax ValueToMqttPax AudioToValuePax ValueToAudioPax UdpToValuePax ValueToUdpPax DmxToValuePax ArtNetToValuePax ValueToArtNetPax DmxToArtNetPax ArtNetToDmxPax)
+set(PAX_TARGETS LevelPax TransposePax ChannelFilterPax AmpPax EnvelopePax StereoSplitterPax SpectrumyserPax MqttToValuePax OscToValuePax ValueToDMXPax AudioToDmxPax MidiToDmxPax MidiToValuePax ValueToMidiPax ValueConsolePax ValueMonitorPax ValueToOscPax ValueToMqttPax AudioToValuePax ValueToAudioPax UdpToValuePax ValueToUdpPax DmxToValuePax ArtNetToValuePax ValueToArtNetPax DmxToArtNetPax ArtNetToDmxPax VuMeterPax)
 
+# v0.1.8 — retired Pax: removed from the Pax folder too, or the old binary
+# would keep loading (and showing in the sidebar) after the source is gone
+set(PAX_RETIRED UdpValueToMidiCCPax AudioPeakToOscPax)
+set(_pax_retired_files "")
+foreach(_r IN LISTS PAX_RETIRED)
+    foreach(_ext .dylib .so .dll)
+        list(APPEND _pax_retired_files "${PAX_INSTALL_DIR}/${_r}${_ext}")
+    endforeach()
+endforeach()
 install(TARGETS ${PAX_TARGETS}
         LIBRARY DESTINATION "${PAX_INSTALL_DIR}"
         RUNTIME DESTINATION "${PAX_INSTALL_DIR}")
+# v0.1.8 — `cmake --install` removes the retired Pax as well (user: Audio Peak
+# to OSC stayed in ~/Library/Patchy/Pax — that install path never ran Pax_Install's clean-up)
+install(CODE "file(REMOVE ${_pax_retired_files})")
 
 # ── Pax_Install — v0.0.922 (2026-10-03) ──────────────────────────────────────
 # Builds every Pax and copies them to the Pax folder Patchy scans, in one go
@@ -92,6 +104,7 @@ foreach(_t IN LISTS PAX_TARGETS)
 endforeach()
 add_custom_target(Pax_Install
     COMMAND ${CMAKE_COMMAND} -E make_directory "${PAX_INSTALL_DIR}"
+    COMMAND ${CMAKE_COMMAND} -E rm -f ${_pax_retired_files}
     COMMAND ${CMAKE_COMMAND} -E copy_if_different ${_pax_files} "${PAX_INSTALL_DIR}"
     COMMENT "Installing Pax to ${PAX_INSTALL_DIR}"
     VERBATIM)

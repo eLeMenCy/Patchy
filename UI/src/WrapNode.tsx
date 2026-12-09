@@ -23,6 +23,7 @@ import { Package, Maximize2, Minimize2, LogIn, Ungroup, X, Settings, Pin, Bookma
 import { Bridge } from './Bridge';
 import type { RawWrap, RawWrapPin, PaxParamInfo } from './Bridge';
 import { HintContext } from './HintPanel';
+import { VuMeter } from './VuMeter';
 import { NodeHandle, NodeHeaderButton, EditableTitle, freqLabel, niceStep, readoutBoxStyle, restColour } from './NodeUtils';
 import ValueBox from './ValueBox';   // v0.0.943
 import { DeviceName, MiniWave, MiniMidi, MqttSend, NetStatus, MiniLog, MiniLevels, matrixText } from './WrapLive';   // v0.0.986 / 987
@@ -147,6 +148,7 @@ export interface WrapPax {
   accent: string;            // the Pax's own colour (its node header's)
   liveColour: string;        // its output wires' colour (live values)
   disabled?: boolean;        // v0.0.951 — its ⏻ is off
+  meter?:   { l: number; r: number; mode: number };   // v0.1.8 — VU Meter: its level shown as the meter
 }
 
 export interface WrapNodeData {
@@ -245,6 +247,16 @@ function WrapParamControl ({ x, p, i, live, actions, labelNode, big = false }: {
       <TextParamRow label={p.name} value={x.texts?.[p.text] ?? ''} placeholder="" accent={x.accent}
         labelNode={<span style={{ minWidth: 50 }}>{label}</span>}
         onCommit={t => actions.setText (x.nodeId, p.text as number, t)} />
+    );
+
+  // v0.1.8 — a VU Meter's level, pinned or in the panel: the meter itself
+  if (p.readOnly && x.meter && i === x.meter.l)
+    return (
+      <div style={{ ...row, gap: 6 }}>{label}
+        <div style={{ flex: 1, minWidth: 80 }}>
+          <VuMeter nodeId={x.nodeId} l={x.meter.l} r={x.meter.r} bars={Math.round (x.values[x.meter.mode] ?? 0) === 0 ? 2 : 1} />
+        </div>
+      </div>
     );
 
   if (p.readOnly)

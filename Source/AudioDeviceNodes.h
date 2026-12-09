@@ -770,6 +770,11 @@ private:
     static constexpr double   kDropoutSeconds = 0.100;
     std::atomic<bool>         fadeListed { false };
     juce::int64               starvedSamples = 0;
+    // v0.1.8 — drain target while disabled (user: the disabled node's wire
+    // flashed green at random). Draining into outputAudio then clearing it
+    // left a short window where the UI's activity poll (message thread)
+    // read real audio from it. Sized in prepare(), never on the audio thread.
+    juce::AudioBuffer<float>  disabledDrain;
     // Arms (listed device) or clears (unlisted) the fade for deviceName.
     // Message thread. Used by openDevice() and, v0.0.915, syncDeviceConfig().
     void armStartupFade (const juce::String& deviceName);

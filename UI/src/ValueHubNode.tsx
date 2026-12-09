@@ -9,6 +9,7 @@
 // Settings are a flat array, one value per Pax parameter, like Envelope /
 // Channel Filter, so undo / redo / wraps work the generic way.
 
+import { VuMeter } from './VuMeter';
 import { useState, useEffect, useCallback, useContext, useRef } from 'react';
 import ValueBox from './ValueBox';
 import { NodeProps } from '@xyflow/react';
@@ -63,6 +64,7 @@ export interface HubSpec {
   dmxLearn?:  { arm: number; channel: number };
   transient?: number[];
   onMsg?:     (from: number, to: number, v: number[]) => [number, number][];
+  meter?:     { l: number; r: number };   // v0.1.8 — the body is a VU meter (two bars when the header is 0)
 }
 
 // v0.1.2 — raw DMX ranges follow the resolution: × 257 to 16-bit, ÷ 257 back
@@ -470,6 +472,20 @@ export const HUB_SPECS: Record<string, HubSpec> = {
     roFmt: v => String (Math.round (v)),
     onMsg: dmxRescale ([5, 6]),
   },
+  // v0.1.8 — a small, light VU meter (user): audio straight through, Sensitivity + Damping, RMS
+  'VU Meter': {
+    title: 'VU Meter', accent: 'var(--audio)', msgIdx: 0,
+    msgNames: ['STEREO', 'LEFT', 'RIGHT'],
+    msgHints: ['Two bars: left and right', 'One bar: the left channel (e.g. a Stereo Splitter\'s left output)', 'One bar: the right channel'],
+    params: [
+      { idx: 1, label: 'Sensitivity', min: -24, max: 24, step: 0, fmt: v => `${v >= 0 ? '+' : ''}${v.toFixed (1)} dB` },
+      { idx: 2, label: 'Damping', min: 10, max: 2000, step: 0, fmt: v => `${Math.round (v)} ms` },
+    ],
+    defaults: [0, 0, 300, 0, 0], roIdx: 3, roLabel: 'Level',
+    ranges: [],
+    summary: v => `RMS · ${v[1] >= 0 ? '+' : ''}${(v[1] ?? 0).toFixed (1)} dB · ${Math.round (v[2] ?? 300)} ms`,
+    meter: { l: 3, r: 4 },
+  },
   // v0.1.4 — the DMX ↔ Art-Net bridges: the whole universe as-is (user: "A"), a readout of the active channels; coloured / filed by source
   'DMX to Art-Net': {
     title: 'DMX to Art-Net', accent: 'var(--dmx)', msgIdx: -1,
@@ -665,7 +681,7 @@ export default function ValueHubNode ({ id, data, selected }: NodeProps) {
         <div onDoubleClick={e => e.stopPropagation ()}>
           <NodeHeaderButton onClick={() => setShowSettings (v => { const next = ! v; _settingsOpen.set (id, next); return next; })}
             active={showSettings} activeAccent={accent}
-            onHint={{ onMouseEnter: () => setHint ({ title: 'Settings', body: `${spec.title}: ${spec.title.includes ('OSC') ? 'address, ' : spec.title.includes ('MQTT') ? 'topic, ' : 'number, channel, '}ranges${spec.title.startsWith ('Value') ? ', rate' : ''}.` }), onMouseLeave: () => setHint (null) }}>
+            onHint={{ onMouseEnter: () => setHint ({ title: 'Settings', body: spec.meter ? 'Sensitivity and Damping (the RMS window).' : `${spec.title}: ${spec.title.includes ('OSC') ? 'address, ' : spec.title.includes ('MQTT') ? 'topic, ' : 'number, channel, '}ranges${spec.title.startsWith ('Value') ? ', rate' : ''}.` }), onMouseLeave: () => setHint (null) }}>
             <Settings size={11} />
           </NodeHeaderButton>
         </div>
@@ -679,10 +695,18 @@ export default function ValueHubNode ({ id, data, selected }: NodeProps) {
 
       {! collapsed && (
         <div style={{ padding: '8px 12px', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 3 }}>
+          {spec.meter ? (<>
+            {/* v0.1.8 — VU Meter: the bar graph is the body; ports level with it */}
+            <div data-port-anchor="label" style={{ width: '100%', minWidth: 140 }}>
+              <VuMeter nodeId={id} l={spec.meter.l} r={spec.meter.r} bars={msg === 0 ? 2 : 1} />
+            </div>
+            <div style={{ fontSize: 8, color: 'var(--text-muted)', whiteSpace: 'nowrap' }}>{spec.summary (vals, texts)}</div>
+          </>) : (<>
           <div data-port-anchor="label" style={{ fontSize: 9, color: 'var(--text-dim)', whiteSpace: 'nowrap' }}>{spec.summary (vals, texts)}</div>
           <div style={{ fontSize: 8, color: 'var(--text-muted)' }}>
             {spec.roLabel}: <span ref={el => { roEl.current = el; paintRo (); }} style={{ color: accent }} />
           </div>
+          </>)}
         </div>
       )}
 

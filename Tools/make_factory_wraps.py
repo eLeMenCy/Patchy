@@ -30,6 +30,7 @@ PAX = {
     "Value to MQTT":  dict(nt=4, ai=0, ao=0, mi=0, mo=0, vin=[0], vout=[1], d=[0, 0, 1, 0, 1, 0, 1, 50, 0, 0.5], t=["patchy/value"]),
     "DMX to Value":   dict(nt=4, ai=0, ao=0, mi=0, mo=0, vin=[3], vout=[0], d=[0, 0, 1, 0, 255, 0, 1, 0, 0], t=[]),
     "Value to DMX":   dict(nt=4, ai=0, ao=0, mi=0, mo=0, vin=[0], vout=[3], d=[1, 0, 1, 0, 0, 0, 255, 0], t=[]),
+    "VU Meter":       dict(nt=2, ai=1, ao=1, mi=0, mo=0, vin=[],  vout=[],  d=[0, 0, 300, 0, 0], t=[]),   # v0.1.8
     "Audio to Value": dict(nt=2, ai=1, ao=1, mi=0, mo=0, vin=[],  vout=[0], d=[0, 0, 0, 0, 40, 150, 30, 0.3, 50, 0, 1, 0, 0], t=[]),
 }
 
@@ -41,7 +42,9 @@ SRC = {
     "OSC":   dict(pax="OSC to Value",   port="OSC In",   pins=[(6, "In address")], out=3),
     "MQTT":  dict(pax="MQTT to Value",  port="MQTT In",  pins=[(6, "In topic")], out=3),
     "DMX":   dict(pax="DMX to Value",   port="DMX In",   pins=[(2, "In channel")], out=5),
-    "Audio": dict(pax="Audio to Value", port="Audio In", pins=[(0, "Mode"), (2, "Sensitivity")], out=9),
+    # v0.1.8 — Audio wraps start with a VU Meter (user: "VU Meter → Audio to Value → Value to OSC"),
+    # its level pinned as the meter on the wrap box
+    "Audio": dict(pax="Audio to Value", port="Audio In", pins=[(0, "Mode"), (2, "Sensitivity")], out=9, pre="VU Meter"),
 }
 DST = {
     "MIDI":  dict(pax="Value to MIDI", port="MIDI Out", pins=[(0, "Out type"), (1, "Out number"), (11, "Out channel")], out=None),
@@ -53,7 +56,7 @@ DST = {
 # the curated set (user, 2026-12-05)
 SET = [("MIDI", "OSC"), ("OSC", "MIDI"), ("MIDI", "DMX"), ("DMX", "MIDI"), ("OSC", "DMX"), ("DMX", "OSC"),
        ("MIDI", "MQTT"), ("MQTT", "MIDI"), ("OSC", "MQTT"), ("MQTT", "OSC"),
-       ("Audio", "DMX"), ("Audio", "MIDI"), ("Audio", "MQTT")]
+       ("Audio", "DMX"), ("Audio", "MIDI"), ("Audio", "MQTT"), ("Audio", "OSC")]   # v0.1.8 — Audio → OSC replaces Audio Peak to OSC
 
 
 def node(name, x, y):
@@ -70,19 +73,29 @@ def node(name, x, y):
 
 def wrap(a, b):
     s, d = SRC[a], DST[b]
-    sid, sn = node(s["pax"], 20, 50)
-    did, dn = node(d["pax"], 300, 50)
-    conn = {"id": uuid.uuid4().hex, "sourceNodeId": sid, "sourcePortId": f"{sid}_Value Out_out",
-            "targetNodeId": did, "targetPortId": f"{did}_Value In_in"}
-    pins = [{"nodeId": sid, "index": i, "label": l} for i, l in s["pins"]] + \
-           [{"nodeId": did, "index": i, "label": l} for i, l in d["pins"]]
+    pre = s.get("pre")
+    x0 = 250 if pre else 20
+    sid, sn = node(s["pax"], x0, 50)
+    did, dn = node(d["pax"], x0 + 280, 50)
+    conns = [{"id": uuid.uuid4().hex, "sourceNodeId": sid, "sourcePortId": f"{sid}_Value Out_out",
+              "targetNodeId": did, "targetPortId": f"{did}_Value In_in"}]
+    nodes, pins, inPort = [sn, dn], [], f"{sid}_{s['port']}_in"
+    if pre:   # a node before the source, audio through (the VU Meter)
+        pid, pn = node(pre, 20, 50)
+        conns.insert(0, {"id": uuid.uuid4().hex, "sourceNodeId": pid, "sourcePortId": f"{pid}_Audio Out_out",
+                         "targetNodeId": sid, "targetPortId": f"{sid}_Audio In_in"})
+        nodes.insert(0, pn)
+        pins.append({"nodeId": pid, "index": 3, "label": "Level"})
+        inPort = f"{pid}_Audio In_in"
+    pins += [{"nodeId": sid, "index": i, "label": l} for i, l in s["pins"]] + \
+            [{"nodeId": did, "index": i, "label": l} for i, l in d["pins"]]
     # the Output range: the destination's, else (Value to MIDI has none) the source's
     pins.append({"nodeId": did, "index": d["out"], "label": "Output"} if d["out"] is not None
                 else {"nodeId": sid, "index": s["out"], "label": "Output"})
     name = f"{a} → {b}"
-    w = {"id": uuid.uuid4().hex, "name": name, "nodeIds": [sid, did],
-         "ports": [f"{sid}_{s['port']}_in", f"{did}_{d['port']}_out"], "x": 0, "y": 0, "open": False, "pins": pins}
-    return name, {"nodes": [sn, dn], "connections": [conn], "wraps": [w], "width": 440, "height": 160}
+    w = {"id": uuid.uuid4().hex, "name": name, "nodeIds": [n["id"] for n in nodes],
+         "ports": [inPort, f"{did}_{d['port']}_out"], "x": 0, "y": 0, "open": False, "pins": pins}
+    return name, {"nodes": nodes, "connections": conns, "wraps": [w], "width": 720 if pre else 440, "height": 160}
 
 
 def main():

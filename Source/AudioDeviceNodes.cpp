@@ -526,6 +526,7 @@ void AudioInDeviceNode::prepare (double sampleRate, int maxBlockSize)
 {
     NodeProcessor::prepare (sampleRate, maxBlockSize);
     audioFifo->prepareFor (deviceChannelCount, (int) sampleRate, maxBlockSize);   // Shared-fifo fix, 2026-09-24
+    disabledDrain.setSize (juce::jmax (1, outputAudio.getNumChannels()), juce::jmax (1, maxBlockSize), false, true, true);
 }
 
 void AudioInDeviceNode::process (int numSamples)
@@ -538,7 +539,11 @@ void AudioInDeviceNode::process (int numSamples)
     // already-allocated outputAudio member as the drain destination even
     // while disabled (rather than a new scratch buffer) — this project's
     // own established rule against heap allocation on the audio thread.
-    const bool gotAudio = audioFifo->read (outputAudio, numSamples);
+    // v0.1.8 — while disabled, drain into disabledDrain so outputAudio never
+    // holds real audio, even briefly (the UI's level poll could catch it).
+    const bool canDrain = disabled && disabledDrain.getNumChannels() >= outputAudio.getNumChannels()
+                                   && disabledDrain.getNumSamples()  >= numSamples;
+    const bool gotAudio = audioFifo->read (canDrain ? disabledDrain : outputAudio, numSamples);
     if (disabled)
         outputAudio.clear();
 

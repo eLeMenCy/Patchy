@@ -144,7 +144,7 @@ export default function ValueMonitorNode ({ id, data, selected }: NodeProps) {
         <div style={{ flex: 1, minWidth: 0 }}>
           <EditableTitle display={customName || 'Value Monitor'} value={customName} placeholder="Value Monitor"
             onCommit={commitModelName (id)}
-            textStyle={{ fontSize: '11px', fontWeight: 700, color: accent, letterSpacing: '0.1em', fontFamily: "'Syne', sans-serif",
+            textStyle={{ fontSize: 'var(--fs-title)', fontWeight: 700, color: accent, letterSpacing: '0.1em', fontFamily: "'Syne', sans-serif",
                          whiteSpace: 'nowrap', textTransform: 'uppercase', userSelect: 'none' }} />
         </div>
         <div onDoubleClick={e => e.stopPropagation ()}>
@@ -172,7 +172,7 @@ export default function ValueMonitorNode ({ id, data, selected }: NodeProps) {
           <div data-port-anchor="value" style={{ fontSize: 22, fontWeight: 700, color: accent, textAlign: 'center', fontVariantNumeric: 'tabular-nums' }}>
             <span ref={bind ('last')} />
           </div>
-          <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 8, color: 'var(--text-muted)' }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 'var(--fs-label)', color: 'var(--text-muted)' }}>
             <span>min <span ref={bind ('mn')} style={{ color: 'var(--text-dim)' }} /></span>
             <span>max <span ref={bind ('mx')} style={{ color: 'var(--text-dim)' }} /></span>
             <span>count <span ref={bind ('count')} style={{ color: 'var(--text-dim)' }} /></span>

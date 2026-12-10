@@ -464,7 +464,7 @@ void WebBridge::pushAudioSnapshots()
 
     // Performance: downsample to kDisplaySamples points before encoding.
     // The canvas is ~280px wide so more samples are invisible.
-    // Encode as integers (value * 1000, clamped ±1000) to avoid decimal points —
+    // Encode as integers (value * 1000, clamped ±4000) to avoid decimal points —
     // reduces payload by ~3x versus floating-point strings.
     static constexpr int kDisplaySamples = 512;
 
@@ -487,15 +487,25 @@ void WebBridge::pushAudioSnapshots()
 
         for (int i = 0; i < outCount; ++i)
         {
-            // Downsample: pick evenly-spaced samples from the source buffer
-            int idx = (srcCount > outCount)
-                        ? (int) ((int64_t) i * srcCount / outCount)
-                        : i;
-            idx = juce::jlimit (0, srcCount - 1, idx);
+            // v0.1.9 — downsample by keeping each slice's largest-magnitude
+            // sample (sign kept), not every Nth one: short peaks fell between
+            // the picked points, so amplitudes read low, clips were missed
+            // and high frequencies aliased. Same loop, one compare more.
+            const int from = (int) ((int64_t) i       * srcCount / outCount);
+            const int to   = juce::jmax (from + 1, (int) ((int64_t) (i + 1) * srcCount / outCount));
+            float lp = 0.0f, rp = 0.0f;
+            for (int k = from; k < to && k < srcCount; ++k)
+            {
+                const float l = snap.left [static_cast<size_t>(k)];
+                const float r = snap.right[static_cast<size_t>(k)];
+                if (std::abs (l) > std::abs (lp)) lp = l;
+                if (std::abs (r) > std::abs (rp)) rp = r;
+            }
 
-            // Encode as integer (×1000), saves ~3× vs "0.1234"
-            int lv = juce::jlimit (-1000, 1000, (int) (snap.left[static_cast<size_t>(idx)]  * 1000.0f));
-            int rv = juce::jlimit (-1000, 1000, (int) (snap.right[static_cast<size_t>(idx)] * 1000.0f));
+            // Encode as integer (×1000), saves ~3× vs "0.1234". v0.1.9 —
+            // clamp ±4000 (+12 dBFS), was ±1000: overs were drawn as 0 dBFS
+            int lv = juce::jlimit (-4000, 4000, (int) (lp * 1000.0f));
+            int rv = juce::jlimit (-4000, 4000, (int) (rp * 1000.0f));
 
             if (i > 0) { lStr << ","; rStr << ","; }
             lStr << lv;

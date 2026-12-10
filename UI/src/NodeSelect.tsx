@@ -75,7 +75,7 @@ function NodeSelect({ value, onChange, options, disabled, accent, showEmpty = tr
     border:         `1px solid ${open ? accentColor : 'var(--border)'}`,
     borderRadius:   4,
     color:          disabled || isEmpty ? 'var(--text-muted)' : 'var(--text)',
-    fontSize:       10,
+    fontSize:       'var(--fs-value)',
     fontFamily:     "'JetBrains Mono', monospace",
     cursor:         disabled || isEmpty ? 'not-allowed' : 'pointer',
     opacity:        disabled || isEmpty ? 0.45 : 1,
@@ -120,7 +120,7 @@ function NodeSelect({ value, onChange, options, disabled, accent, showEmpty = tr
         </span>
         <span style={{
           color:      open ? accentColor : 'var(--text-muted)',
-          fontSize:   8,
+          fontSize:   'var(--fs-label)',
           marginLeft: 4,
           flexShrink: 0,
           transition: 'transform 0.15s, color 0.15s',
@@ -137,7 +137,7 @@ function NodeSelect({ value, onChange, options, disabled, accent, showEmpty = tr
               onClick={() => { onChange(''); setOpen(false); }}
               style={{
                 padding:    '5px 8px',
-                fontSize:   10,
+                fontSize:   'var(--fs-value)',
                 fontFamily: "'JetBrains Mono', monospace",
                 color:      'var(--text-muted)',
                 cursor:     'pointer',
@@ -163,7 +163,7 @@ function NodeSelect({ value, onChange, options, disabled, accent, showEmpty = tr
               }}
               style={{
                 padding:    '5px 8px',
-                fontSize:   10,
+                fontSize:   'var(--fs-value)',
                 fontFamily: "'JetBrains Mono', monospace",
                 color:      opt.disabled && !opt.warning ? 'var(--text-muted)'
                           : opt.warning ? '#f59e0b'
@@ -179,8 +179,8 @@ function NodeSelect({ value, onChange, options, disabled, accent, showEmpty = tr
               <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                 {opt.name}
               </span>
-              {opt.disabled && <span style={{ fontSize: 8, opacity: 0.6, marginLeft: 4, flexShrink: 0 }}>in use</span>}
-              {opt.id === value && !opt.disabled && <span style={{ color: accentColor, fontSize: 9, marginLeft: 4, flexShrink: 0 }}>✓</span>}
+              {opt.disabled && <span style={{ fontSize: 'var(--fs-label)', opacity: 0.6, marginLeft: 4, flexShrink: 0 }}>in use</span>}
+              {opt.id === value && !opt.disabled && <span style={{ color: accentColor, fontSize: 'var(--fs-value)', marginLeft: 4, flexShrink: 0 }}>✓</span>}
             </div>
           ))}
         </div>

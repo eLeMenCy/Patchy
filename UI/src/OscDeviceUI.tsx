@@ -85,14 +85,14 @@ export function OscDeviceSettingsPanel ({ nodeId, nodeType, port, targetHost, os
   };
 
   const inputStyle: React.CSSProperties = {
-    width: '100%', fontSize: 10, padding: '3px 6px', marginTop: 2,
+    width: '100%', fontSize: 'var(--fs-value)', padding: '3px 6px', marginTop: 2,
     background: 'var(--surface)', border: '1px solid var(--border)',
     borderRadius: 3, color: 'var(--text-dim)',
     fontFamily: "'JetBrains Mono', monospace",
   };
 
   const labelStyle: React.CSSProperties = {
-    fontSize: 9, color: 'var(--text-muted)', letterSpacing: '0.1em',
+    fontSize: 'var(--fs-value)', color: 'var(--text-muted)', letterSpacing: '0.1em',
     textTransform: 'uppercase', marginTop: 8, marginBottom: 4,
   };
 
@@ -147,18 +147,18 @@ export function OscDeviceSettingsPanel ({ nodeId, nodeType, port, targetHost, os
           onBlur={() => commitOnBlur({ oscAddress: localOscAddress || '/patchy' })}
           style={inputStyle}
         />
-        <div style={{ fontSize: 9, color: accent, marginTop: 4, opacity: 0.7 }}>
+        <div style={{ fontSize: 'var(--fs-value)', color: accent, marginTop: 4, opacity: 0.7 }}>
           Must start with /
         </div>
       </>)}
 
       {!localPort && (
-        <div style={{ fontSize: 9, color: '#ef5350', marginTop: 6 }}>
+        <div style={{ fontSize: 'var(--fs-value)', color: '#ef5350', marginTop: 6 }}>
           Set a port to activate
         </div>
       )}
       {!!portInUse && (
-        <div style={{ fontSize: 9, color: '#ef5350', marginTop: 6 }}>
+        <div style={{ fontSize: 'var(--fs-value)', color: '#ef5350', marginTop: 6 }}>
           Port {portInUse} is in use by another node or application — retrying…
         </div>
       )}
@@ -176,7 +176,7 @@ export function OscPortSummary ({ port, targetHost, oscAddress, byteRate, portIn
   onClick:    () => void;
 }) {
   const baseStyle: React.CSSProperties = {
-    fontSize: 9, marginBottom: 3, letterSpacing: '0.05em',
+    fontSize: 'var(--fs-value)', marginBottom: 3, letterSpacing: '0.05em',
     cursor: 'pointer', borderRadius: 3, padding: '2px 4px',
     transition: 'background .12s',
     display: 'flex', justifyContent: 'space-between', alignItems: 'center',

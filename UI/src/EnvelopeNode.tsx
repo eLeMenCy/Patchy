@@ -263,7 +263,7 @@ export default function EnvelopeNode({ id, data, selected }: NodeProps) {
           {/* Phase 6 in-place rename, 2026-09-25 — pencil on hover */}
           <EditableTitle display={(data as any)?.customName || label} value={(data as any)?.customName ?? ''} placeholder={label}
             onCommit={commitModelName (id)}
-            textStyle={{ fontSize:'11px', fontWeight:700, color:ACCENT,
+            textStyle={{ fontSize:'var(--fs-title)', fontWeight:700, color:ACCENT,
           letterSpacing:'0.1em', fontFamily:"'Syne', sans-serif",
           textTransform:'uppercase', userSelect:'none' }} />
         </div>
@@ -271,7 +271,7 @@ export default function EnvelopeNode({ id, data, selected }: NodeProps) {
         {/* Mode badge */}
         <div className="nodrag" onClick={e => { e.stopPropagation(); setParam(0, mode === 0 ? 1 : 0); Bridge.commitNodeSettings(id); }}
           style={{
-            fontSize:8, padding:'2px 5px', borderRadius:2, cursor:'pointer',
+            fontSize:'var(--fs-label)', padding:'2px 5px', borderRadius:2, cursor:'pointer',
             background: mode === 1 ? ACCENT : 'var(--surface)',
             color:      mode === 1 ? '#000' : 'var(--text-muted)',
             fontWeight:700, userSelect:'none',
@@ -343,7 +343,7 @@ export default function EnvelopeNode({ id, data, selected }: NodeProps) {
           {/* Band filters — only in Spectral mode */}
           {mode === 1 && (
             <div style={sectionDividerStyle}>
-              <div style={{ color:'var(--text-muted)', fontSize:8, marginBottom:4 }}>Band Filter</div>
+              <div style={{ color:'var(--text-muted)', fontSize:'var(--fs-label)', marginBottom:4 }}>Band Filter</div>
               {/* v0.0.943 (user) — one two-head band slider, like Audio to DMX's
                   Freq Band: proportional (Hz), ⌘ + drag moves the whole band */}
               <FreqBandDual bandLow={bandLow} bandHigh={bandHigh} zoomMin={FREQ_MIN} zoomMax={FREQ_MAX} log

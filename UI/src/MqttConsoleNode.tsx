@@ -93,7 +93,7 @@ export const MqttConsoleNode = memo(function MqttConsoleNode({ id, data, selecte
     if (e.key === 'Escape') setHistoryOpen(false);
   };
   const inputStyle: React.CSSProperties = {
-    width: '100%', fontSize: 11, padding: '4px 8px',
+    width: '100%', fontSize: 'var(--fs-title)', padding: '4px 8px',
     background: 'var(--surface)', border: '1px solid var(--border)',
     borderRadius: 3, color: 'var(--text)', outline: 'none',
     fontFamily: "'JetBrains Mono', monospace",
@@ -125,7 +125,7 @@ export const MqttConsoleNode = memo(function MqttConsoleNode({ id, data, selecte
              onPointerDown={e => e.stopPropagation()}
              style={{ padding: '8px 10px', position: 'relative' }}>
 
-          <div style={{ fontSize: 9, color: 'var(--text-muted)', letterSpacing: '0.1em',
+          <div style={{ fontSize: 'var(--fs-value)', color: 'var(--text-muted)', letterSpacing: '0.1em',
                         textTransform: 'uppercase', marginBottom: 4 }}>
             Topic
           </div>
@@ -156,7 +156,7 @@ export const MqttConsoleNode = memo(function MqttConsoleNode({ id, data, selecte
                   // blur would hide the list before the click ever registers.
                   onMouseDown={e => { e.preventDefault(); setTopic(t); setHistoryOpen(false); topicInputRef.current?.focus(); }}
                   style={{
-                    fontSize: 10, padding: '5px 8px', cursor: 'pointer',
+                    fontSize: 'var(--fs-value)', padding: '5px 8px', cursor: 'pointer',
                     color: 'var(--text-dim)', borderBottom: '1px solid var(--border)',
                     whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis',
                   }}
@@ -169,7 +169,7 @@ export const MqttConsoleNode = memo(function MqttConsoleNode({ id, data, selecte
             </div>
           )}
 
-          <div style={{ fontSize: 9, color: 'var(--text-muted)', letterSpacing: '0.1em',
+          <div style={{ fontSize: 'var(--fs-value)', color: 'var(--text-muted)', letterSpacing: '0.1em',
                         textTransform: 'uppercase', marginTop: 8, marginBottom: 4 }}>
             Payload
           </div>
@@ -190,7 +190,7 @@ export const MqttConsoleNode = memo(function MqttConsoleNode({ id, data, selecte
               background: canSend ? 'var(--mqtt-dim)' : 'transparent',
               border: `1px solid ${canSend ? 'var(--mqtt)' : 'var(--border)'}`,
               borderRadius: 3, color: canSend ? 'var(--mqtt)' : 'var(--text-muted)',
-              fontSize: 10, fontWeight: 700, letterSpacing: '0.08em',
+              fontSize: 'var(--fs-value)', fontWeight: 700, letterSpacing: '0.08em',
               cursor: canSend ? 'pointer' : 'default',
               opacity: canSend ? 1 : 0.5,
             }}>

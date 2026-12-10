@@ -249,7 +249,7 @@ export const ArtNetMonitorNode = memo(function ArtNetMonitorNode ({ id, data, se
               onClick={() => commitPatch({ startChannel: Math.max(0, startChannel - visibleCount) })}
               disabled={startChannel === 0}
               style={navBtnStyle(startChannel === 0)}>◀</button>
-            <div style={{ flex: 1, textAlign: 'center', fontSize: 8, color: 'var(--text-muted)' }}>
+            <div style={{ flex: 1, textAlign: 'center', fontSize: 'var(--fs-label)', color: 'var(--text-muted)' }}>
               Ch {startChannel + 1}–{Math.min(startChannel + visibleCount, CHANNELS)}
               <span style={{ marginLeft: 6, color: ACCENT, opacity: 0.8 }}>
                 [{universeLabel}]
@@ -291,7 +291,7 @@ function ArtNetMonitorSettingsPanel ({ settings, onChange, onCommit, onClose }: 
 }) {
   const row = (label: string, child: React.ReactNode) => (
     <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 6 }}>
-      <div style={{ width: 80, fontSize: 10, color: 'var(--text-dim)', flexShrink: 0 }}>{label}</div>
+      <div style={{ width: 80, fontSize: 'var(--fs-value)', color: 'var(--text-dim)', flexShrink: 0 }}>{label}</div>
       <div style={{ flex: 1, minWidth: 0 }}>{child}</div>
     </div>
   );

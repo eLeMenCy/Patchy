@@ -9,11 +9,13 @@
  * AudioMonitorBuffer  (owned by PatchyProcessor, survives graph rebuilds)
  *
  * Lock-free stereo ring buffer. Audio thread writes, message thread reads.
- * kRingSize = 8192 samples ≈ 170ms @ 48kHz — enough for any time window.
+ * kRingSize = 65536 samples: the 200 ms the UI's scope assumes, up to 192 kHz
+ * (v0.1.9 — was 8192: only 170 ms at 48 kHz, 85 ms at 96 kHz, so the
+ * displayed time windows were too short).
  */
 struct AudioMonitorBuffer
 {
-    static constexpr int kRingSize = 8192;
+    static constexpr int kRingSize = 65536;
 
     void push (const float* leftData, const float* rightData, int numSamples)
     {

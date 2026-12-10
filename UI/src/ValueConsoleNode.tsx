@@ -85,7 +85,7 @@ export default function ValueConsoleNode ({ id, data, selected }: NodeProps) {
     Bridge.commitNodeSettings (id);
   };
   const smallBtn = (on: boolean): React.CSSProperties => ({
-    fontSize: 8, fontWeight: 700, padding: '1px 4px', borderRadius: 2, cursor: 'pointer', userSelect: 'none',
+    fontSize: 'var(--fs-label)', fontWeight: 700, padding: '1px 4px', borderRadius: 2, cursor: 'pointer', userSelect: 'none',
     background: on ? accent : 'var(--bg)', color: on ? '#000' : 'var(--text-muted)', border: `1px solid ${on ? accent : 'var(--border)'}`,
   });
 
@@ -108,7 +108,7 @@ export default function ValueConsoleNode ({ id, data, selected }: NodeProps) {
         <div style={{ flex: 1, minWidth: 0 }}>
           <EditableTitle display={customName || 'Value Console'} value={customName} placeholder="Value Console"
             onCommit={commitModelName (id)}
-            textStyle={{ fontSize: '11px', fontWeight: 700, color: accent, letterSpacing: '0.1em', fontFamily: "'Syne', sans-serif",
+            textStyle={{ fontSize: 'var(--fs-title)', fontWeight: 700, color: accent, letterSpacing: '0.1em', fontFamily: "'Syne', sans-serif",
                          whiteSpace: 'nowrap', textTransform: 'uppercase', userSelect: 'none' }} />
         </div>
         <div onDoubleClick={e => e.stopPropagation ()}>
@@ -141,7 +141,7 @@ export default function ValueConsoleNode ({ id, data, selected }: NodeProps) {
             const pos = ramp && sent !== undefined && hi !== lo ? (sent - lo) / (hi - lo) : (vals[b] ?? 0);
             return (
               <div key={k} data-port-anchor={`f${k}`} style={{ display: 'flex', alignItems: 'center', gap: 5 }}>
-                <span style={{ fontSize: 8, color: 'var(--text-muted)', minWidth: 12, textAlign: 'right' }}>{k + 1}</span>
+                <span style={{ fontSize: 'var(--fs-label)', color: 'var(--text-muted)', minWidth: 12, textAlign: 'right' }}>{k + 1}</span>
                 <input type="range" min={0} max={1} step={0.001} value={Math.max (0, Math.min (1, pos))} disabled={ramp}
                   onChange={e => setParam (b, Number (e.target.value), false)}
                   onMouseUp={() => Bridge.commitNodeSettings (id)}
@@ -185,7 +185,7 @@ export default function ValueConsoleNode ({ id, data, selected }: NodeProps) {
           <div className="nodrag" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '2px 0 5px', borderBottom: '1px solid var(--border)' }}
             onMouseEnter={() => setHint ({ title: 'Ramps on open', body: 'Off: when a file or a session opens, every ramp of this console starts off — nothing moves until you start it. On: ramps that were running start again. Undo / redo never stops a ramp.' })}
             onMouseLeave={() => setHint (null)}>
-            <span style={{ fontSize: 8, color: 'var(--text-muted)' }}>Ramps on open</span>
+            <span style={{ fontSize: 'var(--fs-label)', color: 'var(--text-muted)' }}>Ramps on open</span>
             <span onClick={() => setParam (RAMPS_ON_OPEN, (vals[RAMPS_ON_OPEN] ?? 0) >= 0.5 ? 0 : 1, true)}
               style={smallBtn ((vals[RAMPS_ON_OPEN] ?? 0) >= 0.5)}>{(vals[RAMPS_ON_OPEN] ?? 0) >= 0.5 ? 'ON' : 'OFF'}</span>
           </div>

@@ -485,6 +485,9 @@ export default function PreferencesPanel ({
       style={{
         position: 'absolute', top: 48, right: 0,
         width: 300, zIndex: 99999,
+        // v0.1.9 — the node text scale covers nodes + wraps only: the panel's
+        // ValueBoxes (shared with the nodes) keep their 10 px here
+        ['--fs-value' as string]: '10px',
         // v0.0.956 — never taller than the window: the tab content scrolls
         maxHeight: 'calc(100vh - 60px)', display: 'flex', flexDirection: 'column',
         background: 'var(--surface2)',

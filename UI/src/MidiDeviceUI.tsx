@@ -38,7 +38,7 @@ export function MidiChannelSummary ({ channels }: { channels: number[] }) {
     : `Ch. ${channels.slice().sort((a, b) => a - b).join(', ')}`;
   return (
     <div style={{
-      fontSize: 9, color: 'var(--text-muted)', textAlign: 'center',
+      fontSize: 'var(--fs-value)', color: 'var(--text-muted)', textAlign: 'center',
       marginBottom: 3, letterSpacing: '0.05em',
     }}>
       {label}
@@ -68,7 +68,7 @@ export function MidiOutChannelFilterPanel ({ nodeId, channels, onChannelsChange,
         }}
         style={{
           width: 22, height: 18, display: 'flex', alignItems: 'center',
-          justifyContent: 'center', fontSize: 9, borderRadius: 3, cursor: 'pointer',
+          justifyContent: 'center', fontSize: 'var(--fs-value)', borderRadius: 3, cursor: 'pointer',
           background: active ? accent : 'var(--surface)',
           color: active ? '#000' : 'var(--text-muted)',
           border: `1px solid ${active ? accent : 'var(--border)'}`,
@@ -102,7 +102,7 @@ export function MidiOutChannelFilterPanel ({ nodeId, channels, onChannelsChange,
         onClose={onClose}
       />
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 6, marginBottom: 4 }}>
-        <span style={{ fontSize: 9, color: 'var(--text-muted)' }}>All channels when none selected</span>
+        <span style={{ fontSize: 'var(--fs-value)', color: 'var(--text-muted)' }}>All channels when none selected</span>
         <LearnButton armed={learn.target === 'ch'} onClick={() => learn.start ('ch')} accent={accent}
           what="the channel (replaces the selection)" />
       </div>

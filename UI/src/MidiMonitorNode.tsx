@@ -211,7 +211,7 @@ function SettingsPanel({ nodeId, s, onChange, onDiscreteChange, onClose, onReset
   const learn = useMidiLearn<'ch'>(nodeId, (_t, ev) => onDiscreteChange({ channels: [ev.ch] }));
   const row = (label: string, children: React.ReactNode) => (
     <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 6 }}>
-      <div style={{ width: 110, fontSize: 10, color: 'var(--text-dim)', flexShrink: 0 }}>{label}</div>
+      <div style={{ width: 110, fontSize: 'var(--fs-value)', color: 'var(--text-dim)', flexShrink: 0 }}>{label}</div>
       {children}
     </div>
   );
@@ -246,7 +246,7 @@ function SettingsPanel({ nodeId, s, onChange, onDiscreteChange, onClose, onReset
         }}
         style={{
           width: 22, height: 18, display: 'flex', alignItems: 'center',
-          justifyContent: 'center', fontSize: 9, borderRadius: 3, cursor: 'pointer',
+          justifyContent: 'center', fontSize: 'var(--fs-value)', borderRadius: 3, cursor: 'pointer',
           background: active ? 'var(--midi)' : 'var(--surface)',
           color: active ? '#000' : 'var(--text-muted)',
           border: `1px solid ${active ? 'var(--midi)' : 'var(--border)'}`,
@@ -258,7 +258,7 @@ function SettingsPanel({ nodeId, s, onChange, onDiscreteChange, onClose, onReset
   };
 
   const section = (title: string) => (
-    <div style={{ fontSize: 9, color: 'var(--text-muted)', letterSpacing: '0.1em',
+    <div style={{ fontSize: 'var(--fs-value)', color: 'var(--text-muted)', letterSpacing: '0.1em',
                   textTransform: 'uppercase', marginTop: 10, marginBottom: 4,
                   borderTop: '1px solid var(--border)', paddingTop: 6 }}>
       {title}
@@ -305,7 +305,7 @@ function SettingsPanel({ nodeId, s, onChange, onDiscreteChange, onClose, onReset
 
       {section('Channel Filter')}
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 6, marginBottom: 4 }}>
-        <span style={{ fontSize: 9, color: 'var(--text-muted)' }}>All channels when none selected</span>
+        <span style={{ fontSize: 'var(--fs-value)', color: 'var(--text-muted)' }}>All channels when none selected</span>
         <LearnButton armed={learn.target === 'ch'} onClick={() => learn.start('ch')}
           what="the channel (replaces the selection)" />
       </div>
@@ -455,7 +455,7 @@ function MidiMonitorNode({ id, data, selected }: NodeProps) {
   const cellStyle = (w: number): React.CSSProperties => ({
     width: w, minWidth: w, maxWidth: w,
     overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap',
-    padding: '0 4px', fontSize: 10,
+    padding: '0 4px', fontSize: 'var(--fs-value)',
     borderRight: '1px solid var(--border)',
   });
 
@@ -507,7 +507,7 @@ function MidiMonitorNode({ id, data, selected }: NodeProps) {
       <div data-port-anchor="header" style={{ display: 'flex', background: 'var(--surface2)',
                     borderBottom: '1px solid var(--border)' }}>
         {cols.map(c => (
-          <div key={c.key} style={{ ...cellStyle(c.w), fontSize: 9,
+          <div key={c.key} style={{ ...cellStyle(c.w), fontSize: 'var(--fs-value)',
                                     color: 'var(--text-muted)', fontWeight: 700,
                                     letterSpacing: '0.08em', padding: '3px 4px' }}>
             {c.label}
@@ -520,7 +520,7 @@ function MidiMonitorNode({ id, data, selected }: NodeProps) {
         style={{ height: 180, overflowY: 'auto', overflowX: 'hidden' }}>
         {rows.length === 0 ? (
           <div style={{ padding: '20px 8px', textAlign: 'center',
-                        fontSize: 10, color: 'var(--text-muted)', opacity: 0.5 }}>
+                        fontSize: 'var(--fs-value)', color: 'var(--text-muted)', opacity: 0.5 }}>
             waiting for MIDI…
           </div>
         ) : (
@@ -534,7 +534,7 @@ function MidiMonitorNode({ id, data, selected }: NodeProps) {
                 const val = c.get(r);
                 return (
                   <div key={c.key} style={{ ...cellStyle(c.w), color: 'var(--text)',
-                                            padding: '2px 4px',
+                                            padding: '2px 4px', lineHeight: '13px',   // v0.1.9 — 13 + 4 + 1 border = 18 px rows: 10 whole rows in the 180 px list (9 px text left a half row under the header)
                                             textAlign: val === '—' ? 'center' : 'left' }}
                     title={val}>
                     {val}

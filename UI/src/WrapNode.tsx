@@ -239,7 +239,7 @@ function WrapParamControl ({ x, p, i, live, actions, labelNode, big = false }: {
   }, []);
   const v = x.values[i] ?? p.defaultValue;
   const row: React.CSSProperties = { display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 };
-  const label = labelNode ?? <span style={{ fontSize: 9, color: p.readOnly ? x.liveColour : x.accent, textTransform: 'lowercase' }}>{p.name}</span>;   // v0.0.989 — its node's colour (was grey)
+  const label = labelNode ?? <span style={{ fontSize: 'var(--fs-value)', color: p.readOnly ? x.liveColour : x.accent, textTransform: 'lowercase' }}>{p.name}</span>;   // v0.0.989 — its node's colour (was grey)
 
   // v0.0.995 — a text parameter (OSC address, filter…): typed, sent on Enter / leaving the field
   if (p.text !== undefined)
@@ -262,7 +262,7 @@ function WrapParamControl ({ x, p, i, live, actions, labelNode, big = false }: {
   if (p.readOnly)
     return (
       <div style={row}>{label}
-        <span style={{ fontSize: big ? 15 : 9, fontWeight: big ? 700 : 400, color: x.liveColour, fontVariantNumeric: 'tabular-nums' }}>
+        <span style={{ fontSize: big ? 15 : 'var(--fs-value)', fontWeight: big ? 700 : 400, color: x.liveColour, fontVariantNumeric: 'tabular-nums' }}>
           {fmtValue (p, live ?? v)}
         </span>
       </div>
@@ -316,19 +316,19 @@ function WrapParamControl ({ x, p, i, live, actions, labelNode, big = false }: {
     };
     return (
       <div>
-        <div style={row}>{labelNode ?? <span style={{ fontSize: 9, color: x.accent, textTransform: 'lowercase' }}>{pairLabel (p)}</span>}
+        <div style={row}>{labelNode ?? <span style={{ fontSize: 'var(--fs-value)', color: x.accent, textTransform: 'lowercase' }}>{pairLabel (p)}</span>}
           {/* v0.0.943 — both ends are value boxes; ⌥ + drag moves the pair
               together (Hz: same ratio, otherwise same distance) */}
-          <span style={{ display: 'inline-flex', alignItems: 'center', gap: 3, fontSize: 9, color: 'var(--text-dim)' }}>
+          <span style={{ display: 'inline-flex', alignItems: 'center', gap: 3, fontSize: 'var(--fs-value)', color: 'var(--text-dim)' }}>
             <ValueBox value={lo} min={lMin} max={hi} step={boxStep} log={isHz (p)} format={q => fmtPairEnd (p, q)} accent={x.accent}
               onLive={q => setLo (q, lMin, lMax)} onCommit={q => { setLo (q, lMin, lMax); commit(); }} onRelease={commit}
               onLinked={q => movePair (q - lo, q / lo)} linkKey="cmd" linkMin={lMin} linkMax={lMax}
-              width="auto" style={{ ...readoutBoxStyle ('var(--text-dim)'), fontSize: 9, minWidth: 30 }} />
+              width="auto" style={{ ...readoutBoxStyle ('var(--text-dim)'), fontSize: 'var(--fs-value)', minWidth: 30 }} />
             –
             <ValueBox value={hi} min={lo} max={lMax} step={boxStep} log={isHz (p)} format={q => fmtPairEnd (hp, q)} accent={x.accent}
               onLive={q => setHi (q, lMin, lMax)} onCommit={q => { setHi (q, lMin, lMax); commit(); }} onRelease={commit}
               onLinked={q => movePair (q - hi, q / hi)} linkKey="cmd" linkMin={lMin} linkMax={lMax}
-              width="auto" style={{ ...readoutBoxStyle ('var(--text-dim)'), fontSize: 9, minWidth: 30 }} />
+              width="auto" style={{ ...readoutBoxStyle ('var(--text-dim)'), fontSize: 'var(--fs-value)', minWidth: 30 }} />
             {isHz (p) ? ' Hz' : ''}
           </span>
         </div>
@@ -370,7 +370,7 @@ function WrapParamControl ({ x, p, i, live, actions, labelNode, big = false }: {
             const on = Math.round (v) === val;
             return (
               <div key={val} onClick={() => { actions.setParam (x.nodeId, i, val); actions.commitParam (x.nodeId); }}
-                style={{ fontSize: 9, padding: '2px 6px', borderRadius: 3, cursor: 'pointer',
+                style={{ fontSize: 'var(--fs-value)', padding: '2px 6px', borderRadius: 3, cursor: 'pointer',
                          border: `1px solid ${on ? x.accent : 'var(--border)'}`,
                          color: on ? x.accent : 'var(--text-muted)',
                          background: on ? 'color-mix(in srgb, currentColor 15%, transparent)' : 'transparent' }}>
@@ -390,7 +390,7 @@ function WrapParamControl ({ x, p, i, live, actions, labelNode, big = false }: {
             const on = Math.round (v) === val;
             return (
               <div key={val} onClick={() => { actions.setParam (x.nodeId, i, val); actions.commitParam (x.nodeId); }}
-                style={{ fontSize: 9, padding: '2px 6px', borderRadius: 3, cursor: 'pointer',
+                style={{ fontSize: 'var(--fs-value)', padding: '2px 6px', borderRadius: 3, cursor: 'pointer',
                          border: `1px solid ${on ? WRAP_ACCENT : 'var(--border)'}`,
                          color: on ? WRAP_ACCENT : 'var(--text-muted)',
                          background: on ? 'color-mix(in srgb, var(--generic) 15%, transparent)' : 'transparent' }}>
@@ -408,7 +408,7 @@ function WrapParamControl ({ x, p, i, live, actions, labelNode, big = false }: {
         <ValueBox value={Math.round (v)} min={p.min} max={p.max} accent={WRAP_ACCENT} width={44}
           onLive={r => actions.setParam (x.nodeId, i, r)}
           onCommit={r => { actions.setParam (x.nodeId, i, r); actions.commitParam (x.nodeId); }}
-          style={{ fontSize: 9, textAlign: 'right', color: WRAP_ACCENT }} />
+          style={{ fontSize: 'var(--fs-value)', textAlign: 'right', color: WRAP_ACCENT }} />
       </div>
     );
 
@@ -418,7 +418,7 @@ function WrapParamControl ({ x, p, i, live, actions, labelNode, big = false }: {
         <ValueBox value={v} min={p.min} max={p.max} step={p.step >= 1 ? 1 : niceStep (p.max - p.min)} format={q => fmtValue (p, q)}
           accent={WRAP_ACCENT} onLive={q => actions.setParam (x.nodeId, i, q)}
           onCommit={q => { actions.setParam (x.nodeId, i, q); actions.commitParam (x.nodeId); }}
-          width={56} style={{ ...readoutBoxStyle ('var(--text-dim)'), fontSize: 9 }} />
+          width={56} style={{ ...readoutBoxStyle ('var(--text-dim)'), fontSize: 'var(--fs-value)' }} />
       </div>
       <input type="range" className="nodrag" min={p.min} max={p.max} step={(p.max - p.min) / 1000} value={v}
         onChange={e => { let nv = parseFloat (e.target.value); if (p.step >= 1) nv = Math.round (nv); actions.setParam (x.nodeId, i, nv); }}
@@ -433,7 +433,7 @@ function WrapParamControl ({ x, p, i, live, actions, labelNode, big = false }: {
 }
 
 const titleStyle: React.CSSProperties = {
-  fontSize: 11, fontWeight: 700, color: 'var(--text)', letterSpacing: '0.1em',
+  fontSize: 'var(--fs-title)', fontWeight: 700, color: 'var(--text)', letterSpacing: '0.1em',
   fontFamily: "'Syne', sans-serif",
 };
 
@@ -464,9 +464,9 @@ function BuiltinControl ({ b, i, actions, playing, labelNode }: {
 }) {
   const { setHint } = useContext (HintContext);
   const row: React.CSSProperties = { display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 };
-  const label = labelNode ?? <span style={{ fontSize: 9, color: b.accent, textTransform: 'lowercase' }}>{controlsOf (b)[i]}</span>;   // v0.0.989 — its node's colour (was grey)
+  const label = labelNode ?? <span style={{ fontSize: 'var(--fs-value)', color: b.accent, textTransform: 'lowercase' }}>{controlsOf (b)[i]}</span>;   // v0.0.989 — its node's colour (was grey)
   const btn = (on: boolean, accent: string): React.CSSProperties => ({
-    fontSize: 9, padding: '2px 8px', borderRadius: 3, cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: 4,
+    fontSize: 'var(--fs-value)', padding: '2px 8px', borderRadius: 3, cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: 4,
     border: `1px solid ${on ? accent : 'var(--border)'}`, color: on ? accent : 'var(--text-muted)',
     background: on ? 'color-mix(in srgb, currentColor 15%, transparent)' : 'transparent',
   });
@@ -496,7 +496,7 @@ function BuiltinControl ({ b, i, actions, playing, labelNode }: {
             parse={t => /inf|∞/i.test (t) ? LEVEL_MIN_DB : parseFloat (t.replace (',', '.'))}
             onLive={v => actions.playerLevel (b.nodeId, dbToLevel (v), false)}
             onCommit={v => actions.playerLevel (b.nodeId, dbToLevel (v), true)}
-            width={48} style={{ ...readoutBoxStyle ('var(--text-dim)'), fontSize: 9 }} />
+            width={48} style={{ ...readoutBoxStyle ('var(--text-dim)'), fontSize: 'var(--fs-value)' }} />
         </div>
         <input type="range" className="nodrag" min={LEVEL_MIN_DB} max={0} step="any" value={db}
           onChange={e => actions.playerLevel (b.nodeId, dbToLevel (parseFloat (e.target.value)), false)}
@@ -520,7 +520,7 @@ function BuiltinControl ({ b, i, actions, playing, labelNode }: {
     const s = basic ? basicSentence (basic, rule.noteNames) : null;
     return (
       <div>{label}
-        <div style={{ fontSize: 9, color: 'var(--text-dim)', marginTop: 2, fontFamily: "'JetBrains Mono', monospace" }}>
+        <div style={{ fontSize: 'var(--fs-value)', color: 'var(--text-dim)', marginTop: 2, fontFamily: "'JetBrains Mono', monospace" }}>
           {s ? `${s.inText} → ${s.outText}` : ruleSummary (rule)}
         </div>
       </div>
@@ -540,7 +540,7 @@ function BuiltinControl ({ b, i, actions, playing, labelNode }: {
   if (b.kind === 'matrix')
     return (
       <div>{label}
-        <div style={{ fontSize: 9, color: 'var(--text-dim)', marginTop: 2, fontFamily: "'JetBrains Mono', monospace" }}>{matrixText (b.settings)}</div>
+        <div style={{ fontSize: 'var(--fs-value)', color: 'var(--text-dim)', marginTop: 2, fontFamily: "'JetBrains Mono', monospace" }}>{matrixText (b.settings)}</div>
       </div>
     );
   if (b.kind === 'mqttConsole')
@@ -553,7 +553,7 @@ function BuiltinControl ({ b, i, actions, playing, labelNode }: {
     return (
       <div>
         <div style={row}>{label}
-          <span style={{ fontSize: 9, color: 'var(--text-dim)' }}>{chans.length === 0 ? 'Omni' : `Ch ${chans.join (', ')}`}</span>
+          <span style={{ fontSize: 'var(--fs-value)', color: 'var(--text-dim)' }}>{chans.length === 0 ? 'Omni' : `Ch ${chans.join (', ')}`}</span>
         </div>
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: 2, marginTop: 3 }}
           {...tip (`Channels — ${b.name}`, 'Which channels reach the device; none lit = all channels (Omni). Same buttons as the node\'s own channel panel. Undoable.')}>
@@ -561,7 +561,7 @@ function BuiltinControl ({ b, i, actions, playing, labelNode }: {
             const on = chans.includes (c);
             return (
               <span key={c} onClick={() => actions.midiOutChannels (b.nodeId, on ? chans.filter (x => x !== c) : [...chans, c].sort ((x, y) => x - y))}
-                style={{ width: 17, height: 15, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', fontSize: 8,
+                style={{ width: 17, height: 15, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', fontSize: 'var(--fs-label)',
                          borderRadius: 2, cursor: 'pointer', userSelect: 'none',
                          background: on ? b.accent : 'var(--surface)', color: on ? '#000' : 'var(--text-muted)',
                          border: `1px solid ${on ? b.accent : 'var(--border)'}` }}>{c}</span>
@@ -583,7 +583,7 @@ function BuiltinControl ({ b, i, actions, playing, labelNode }: {
           <ValueBox value={f.value} min={0} max={max} accent={b.accent} coarse={max > 127 ? 64 : 1}
             onLive={v => actions.kbdFader (b.nodeId, i, v, false)}
             onCommit={v => actions.kbdFader (b.nodeId, i, v, true)}
-            width={max > 127 ? 44 : 34} style={{ ...readoutBoxStyle ('var(--text-dim)'), fontSize: 9 }} />
+            width={max > 127 ? 44 : 34} style={{ ...readoutBoxStyle ('var(--text-dim)'), fontSize: 'var(--fs-value)' }} />
         </div>
         <input type="range" className="nodrag" min={0} max={max} step={1} value={f.value}
           onChange={e => actions.kbdFader (b.nodeId, i, Number (e.target.value), false)}
@@ -607,7 +607,7 @@ function BuiltinControl ({ b, i, actions, playing, labelNode }: {
     };
     const arrow = (dir: -1 | 1) => (
       <span onClick={() => setCh (ch + dir, true)} {...tip (dir < 0 ? 'Previous channel' : 'Next channel', 'Picks which console channel this fader drives (1-512); remembered with the project.')}
-        style={{ cursor: 'pointer', fontSize: 9, color: 'var(--text-muted)', padding: '0 2px', userSelect: 'none' }}>{dir < 0 ? '◀' : '▶'}</span>
+        style={{ cursor: 'pointer', fontSize: 'var(--fs-value)', color: 'var(--text-muted)', padding: '0 2px', userSelect: 'none' }}>{dir < 0 ? '◀' : '▶'}</span>
     );
     return (
       <div>
@@ -617,12 +617,12 @@ function BuiltinControl ({ b, i, actions, playing, labelNode }: {
             <ValueBox value={ch} min={1} max={512} format={c => `Ch ${c}`} accent={b.accent}
               parse={t => parseInt (t.replace (/[^0-9]/g, ''), 10)}
               onLive={c => setCh (c, false)} onCommit={c => setCh (c, true)}
-              width={46} style={{ fontSize: 9, padding: '1px 2px' }} />
+              width={46} style={{ fontSize: 'var(--fs-value)', padding: '1px 2px' }} />
             {arrow (1)}
             <ValueBox value={val} min={0} max={255} accent={b.accent}
               onLive={v => actions.consoleFader (b.nodeId, kind, ch, v, false)}
               onCommit={v => actions.consoleFader (b.nodeId, kind, ch, v, true)}
-              width={34} style={{ ...readoutBoxStyle ('var(--text-dim)'), fontSize: 9 }} />
+              width={34} style={{ ...readoutBoxStyle ('var(--text-dim)'), fontSize: 'var(--fs-value)' }} />
           </span>
         </div>
         <input type="range" className="nodrag" min={0} max={255} step={1} value={val}
@@ -736,7 +736,7 @@ export function WrapNode ({ id, data, selected }: NodeProps) {
             <Pin size={10} fill={on ? 'currentColor' : 'none'} />
           </span>
         )}
-        <span style={{ fontSize: 9, fontWeight: 700, letterSpacing: '0.08em', color: accent, textTransform: 'uppercase',
+        <span style={{ fontSize: 'var(--fs-value)', fontWeight: 700, letterSpacing: '0.08em', color: accent, textTransform: 'uppercase',
                        opacity: disabled ? 0.5 : 1 }}>{name}</span>
         {power && <PowerToggle disabled={disabled} name={name} onToggle={() => actions.setDisabled (nodeId, ! disabled)} />}
       </div>
@@ -828,12 +828,12 @@ export function WrapNode ({ id, data, selected }: NodeProps) {
 
   const portLabel = (p: WrapPort | undefined, align: 'left' | 'right') => p ? (
     <div className="wrap-port-row" style={{ textAlign: align, minWidth: 0 }}>
-      <div style={{ fontSize: 10, color: 'var(--text)', whiteSpace: 'nowrap', display: 'flex', alignItems: 'center',
+      <div style={{ fontSize: 'var(--fs-value)', color: 'var(--text)', whiteSpace: 'nowrap', display: 'flex', alignItems: 'center',
                     justifyContent: align === 'right' ? 'flex-end' : 'flex-start' }}>
         {align === 'right' && <PortX wrapId={wrap.id} q={p} actions={actions} />}{p.label}
         {align === 'left'  && <PortX wrapId={wrap.id} q={p} actions={actions} />}
       </div>
-      <div style={{ fontSize: 8, color: 'var(--text-muted)', whiteSpace: 'nowrap', overflow: 'hidden',
+      <div style={{ fontSize: 'var(--fs-label)', color: 'var(--text-muted)', whiteSpace: 'nowrap', overflow: 'hidden',
                     textOverflow: 'ellipsis', maxWidth: 120 }}>{p.nodeName}</div>
     </div>
   ) : <div />;
@@ -864,7 +864,7 @@ export function WrapNode ({ id, data, selected }: NodeProps) {
         <Package size={12} color={WRAP_ACCENT} />
         <EditableTitle display={wrap.name || 'WRAP'} value={wrap.name === 'WRAP' ? '' : wrap.name} placeholder="Wrap"
           onCommit={name => actions.rename (wrap.id, name || 'WRAP')} textStyle={titleStyle} />
-        <span style={{ fontSize: 9, color: 'var(--text-muted)', marginLeft: 2 }}>{wrap.nodeIds.length} nodes</span>
+        <span style={{ fontSize: 'var(--fs-value)', color: 'var(--text-muted)', marginLeft: 2 }}>{wrap.nodeIds.length} nodes</span>
         <div style={{ flex: 1 }} />
         <div style={{ display: 'flex', gap: 4 }} onDoubleClick={e => e.stopPropagation()}>
           {(pax.length > 0 || builtins.length > 0) && ! collapsed && (
@@ -907,7 +907,7 @@ export function WrapNode ({ id, data, selected }: NodeProps) {
       {! collapsed && <>
       <div style={{ padding: '6px 10px 8px' }}>
         {ports.length === 0 && (
-          <div style={{ fontSize: 9, color: 'var(--text-muted)', padding: '4px 0' }}>no connections across the wrap's border</div>
+          <div style={{ fontSize: 'var(--fs-value)', color: 'var(--text-muted)', padding: '4px 0' }}>no connections across the wrap's border</div>
         )}
         {ports.length > 0 && Array.from ({ length: rows }, (_, i) => (
           <div key={i} data-port-anchor={`row${i}`}
@@ -937,7 +937,7 @@ export function WrapNode ({ id, data, selected }: NodeProps) {
                     labelNode={
                       <EditableTitle display={q.label || def} value={q.label} placeholder={def}
                         onCommit={name => renamePin (q.nodeId, q.index, name)}
-                        textStyle={{ fontSize: 9, color: p.readOnly ? x.liveColour : x.accent, letterSpacing: '0.04em', textTransform: 'lowercase' }} />
+                        textStyle={{ fontSize: 'var(--fs-value)', color: p.readOnly ? x.liveColour : x.accent, letterSpacing: '0.04em', textTransform: 'lowercase' }} />
                     } />
                   </div>
                 </div>
@@ -957,7 +957,7 @@ export function WrapNode ({ id, data, selected }: NodeProps) {
                         labelNode={
                           <EditableTitle display={q.label || def} value={q.label} placeholder={def}
                             onCommit={name => renamePin (q.nodeId, q.index, name)}
-                            textStyle={{ fontSize: 9, color: b.accent, letterSpacing: '0.04em', textTransform: 'lowercase' }} />
+                            textStyle={{ fontSize: 'var(--fs-value)', color: b.accent, letterSpacing: '0.04em', textTransform: 'lowercase' }} />
                         } />
                     </div>
                   </div>
@@ -976,7 +976,7 @@ export function WrapNode ({ id, data, selected }: NodeProps) {
                     <div style={{ flex: 1, minWidth: 0, display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
                       <EditableTitle display={q.label || def} value={q.label} placeholder={def}
                         onCommit={name => renamePin (q.nodeId, q.index, name)}
-                        textStyle={{ fontSize: 9, color: nd.disabled ? 'var(--text-muted)' : nd.accent, letterSpacing: '0.04em' }} />
+                        textStyle={{ fontSize: 'var(--fs-value)', color: nd.disabled ? 'var(--text-muted)' : nd.accent, letterSpacing: '0.04em' }} />
                       <PowerToggle disabled={nd.disabled} name={nd.name} size={12} onToggle={() => actions.setDisabled (nd.nodeId, ! nd.disabled)} />
                     </div>
                   </div>
@@ -1041,7 +1041,7 @@ export function WrapNode ({ id, data, selected }: NodeProps) {
           const text = summary.parts.map ((q, k) => (
             <span key={k}>{k > 0 && ' · '}<span style={q.colour ? { color: q.colour } : undefined}>{q.text}</span></span>
           ));
-          const base: React.CSSProperties = { fontSize: 9, color: 'var(--text-muted)', lineHeight: 1.35,
+          const base: React.CSSProperties = { fontSize: 'var(--fs-value)', color: 'var(--text-muted)', lineHeight: 1.35,
                                               fontVariantNumeric: 'tabular-nums', wordBreak: 'break-word' };
           return (
             <div style={{ position: 'relative', marginTop: 6, maxWidth: 260 }}
@@ -1120,7 +1120,7 @@ export function WrapNode ({ id, data, selected }: NodeProps) {
               })}
               {(b.kind === 'dmxConsole' || b.kind === 'artNetConsole') && (() => {   // v0.0.950 — 1 to 4 faders (consoles only)
                 const f = fadersOf (b);
-                const small: React.CSSProperties = { fontSize: 9, padding: '1px 6px', borderRadius: 3, cursor: 'pointer',
+                const small: React.CSSProperties = { fontSize: 'var(--fs-value)', padding: '1px 6px', borderRadius: 3, cursor: 'pointer',
                                                      border: '1px solid var(--border)', color: 'var(--text-muted)' };
                 return (
                   <div style={{ display: 'flex', gap: 4, justifyContent: 'flex-end', marginTop: 4 }}>
@@ -1226,7 +1226,7 @@ function FramePort ({ q, top, wrapId, actions }: { q: WrapPort; top: number; wra
                  ...(isIn ? { left: -14, right: 'auto' } : { right: -14, left: 'auto' }) } as React.CSSProperties} />
       {/* small label just inside the frame */}
       <div className="wrap-port-row" style={{ position: 'absolute', top: top - 7, [isIn ? 'left' : 'right']: 10, pointerEvents: q.wired ? 'none' : 'auto',
-                    fontSize: 8, lineHeight: '14px', whiteSpace: 'nowrap', color: 'var(--text-muted)',
+                    fontSize: 'var(--fs-label)', lineHeight: '14px', whiteSpace: 'nowrap', color: 'var(--text-muted)',
                     fontFamily: "'JetBrains Mono', monospace", textAlign: isIn ? 'left' : 'right' }}>
         {! isIn && <PortX wrapId={wrapId} q={q} actions={actions} />}
         <span style={{ color: 'var(--text-dim)' }}>{q.label}</span> · {q.nodeName}
@@ -1273,7 +1273,7 @@ export function WrapFrame ({ id, data, height }: NodeProps) {
         <Package size={12} color={WRAP_ACCENT} />
         <EditableTitle display={wrap.name || 'WRAP'} value={wrap.name === 'WRAP' ? '' : wrap.name} placeholder="Wrap"
           onCommit={name => actions.rename (wrap.id, name || 'WRAP')} textStyle={titleStyle} />
-        <span style={{ fontSize: 9, color: dropCol ?? 'var(--text-muted)' }}>
+        <span style={{ fontSize: 'var(--fs-value)', color: dropCol ?? 'var(--text-muted)' }}>
           {drop === 'join' ? 'drop to add' : drop === 'leave' ? 'drop to take out' : 'open'}
         </span>
         <div style={{ flex: 1 }} />
@@ -1359,7 +1359,7 @@ export function WrapRail ({ id, data }: NodeProps) {
                   borderRadius: 8, border: '1px dashed color-mix(in srgb, var(--generic) 55%, transparent)',
                   background: 'color-mix(in srgb, var(--generic) 6%, var(--bg))',
                   fontFamily: "'JetBrains Mono', monospace", userSelect: 'none' }}>
-      <div style={{ fontSize: 8, letterSpacing: '0.1em', color: 'var(--text-muted)', padding: '5px 8px',
+      <div style={{ fontSize: 'var(--fs-label)', letterSpacing: '0.1em', color: 'var(--text-muted)', padding: '5px 8px',
                     textAlign: isIn ? 'left' : 'right' }}>{isIn ? 'FROM OUTSIDE' : 'TO OUTSIDE'}</div>
       {ports.map ((q, k) => {
         const top = 24 + k * RAIL_GAP + RAIL_GAP / 2 - 4;
@@ -1372,7 +1372,7 @@ export function WrapRail ({ id, data }: NodeProps) {
               onMouseEnter={() => setHint ({ title: `${q.label} — ${q.nodeName}`,
                 body: `${isIn ? 'Outside, feeding this wrap' : 'Outside, fed by this wrap'}: ${q.nodeName}'s ${q.label}. Drag it to any ${isIn ? 'inner input' : 'inner output'} of the same type to wire it (a real wire)${q.wired ? '' : ' — not wired right now; it stays here until you leave this view'}.` })}
               onMouseLeave={() => setHint (null)} />
-            <div style={{ position: 'absolute', top: top - 7, [isIn ? 'right' : 'left']: 12, fontSize: 9, lineHeight: '14px', opacity: q.wired ? 1 : 0.5,
+            <div style={{ position: 'absolute', top: top - 7, [isIn ? 'right' : 'left']: 12, fontSize: 'var(--fs-value)', lineHeight: '14px', opacity: q.wired ? 1 : 0.5,
                           whiteSpace: 'nowrap', color: 'var(--text-muted)', textAlign: isIn ? 'right' : 'left', pointerEvents: 'none' }}>
               <span style={{ color: 'var(--text-dim)' }}>{q.label}</span> · {q.nodeName}
             </div>

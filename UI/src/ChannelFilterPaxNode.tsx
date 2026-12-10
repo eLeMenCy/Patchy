@@ -110,7 +110,7 @@ export default function ChannelFilterPaxNode ({ id, data, selected }: NodeProps)
           {/* Phase 6 in-place rename, 2026-09-25 — pencil on hover */}
           <EditableTitle display={customName || 'Channel Filter'} value={customName} placeholder={'Channel Filter'}
             onCommit={commitModelName (id)}
-            textStyle={{ fontSize: '11px', fontWeight: 700, color: ACCENT,
+            textStyle={{ fontSize: 'var(--fs-title)', fontWeight: 700, color: ACCENT,
           letterSpacing: '0.1em', fontFamily: "'Syne', sans-serif",
           whiteSpace: 'nowrap', textTransform: 'uppercase', userSelect: 'none' }} />
         </div>
@@ -143,7 +143,7 @@ export default function ChannelFilterPaxNode ({ id, data, selected }: NodeProps)
       {! collapsed && (
         <div style={{ padding: '10px 12px', display: 'flex', justifyContent: 'center' }}>
           {/* v0.0.918 — port anchor: both ports centred on this label (user, 2026-09-29) */}
-          <div data-port-anchor="label" style={{ fontSize: 9, color: 'var(--text-muted)' }}>
+          <div data-port-anchor="label" style={{ fontSize: 'var(--fs-value)', color: 'var(--text-muted)' }}>
             Ch. {channel} — {mode === 0 ? 'Filter' : 'Force'}
           </div>
         </div>
@@ -166,7 +166,7 @@ export default function ChannelFilterPaxNode ({ id, data, selected }: NodeProps)
             {Array.from ({ length: 16 }, (_, i) => i + 1).map (ch => (
               <div key={ch} onClick={() => handleParam (0, ch)} style={{
                 width: 18, height: 18, display: 'flex', alignItems: 'center', justifyContent: 'center',
-                cursor: 'pointer', borderRadius: 2, fontSize: 9,
+                cursor: 'pointer', borderRadius: 2, fontSize: 'var(--fs-value)',
                 background: ch === channel ? ACCENT : 'var(--surface)',
                 color: ch === channel ? '#000' : 'var(--text-muted)',
                 fontWeight: ch === channel ? 700 : 400,
@@ -183,7 +183,7 @@ export default function ChannelFilterPaxNode ({ id, data, selected }: NodeProps)
             {(['Filter', 'Force'] as const).map ((label, m) => (
               <div key={label} onClick={() => handleParam (1, m)} style={{
                 padding: '2px 8px', display: 'flex', alignItems: 'center', justifyContent: 'center',
-                cursor: 'pointer', borderRadius: 2, fontSize: 9,
+                cursor: 'pointer', borderRadius: 2, fontSize: 'var(--fs-value)',
                 background: m === mode ? ACCENT : 'var(--surface)',
                 color: m === mode ? '#000' : 'var(--text-muted)',
                 fontWeight: m === mode ? 700 : 400,

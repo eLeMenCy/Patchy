@@ -14,7 +14,7 @@ import { SettingsPanelHeader, isLikelyCompleteHost } from './NodeUtils';
 // ── UDP port summary label ────────────────────────────────────────────────────
 export function UdpPortSummary ({ port, mode, targetHost, multicastAddr, byteRate, portInUse = 0, onClick }: { port: number; mode: 0 | 1 | 2; targetHost: string; multicastAddr: string; byteRate: string; portInUse?: number; onClick: () => void }) {
   const baseStyle: React.CSSProperties = {
-    fontSize: 9, marginBottom: 3, letterSpacing: '0.05em',
+    fontSize: 'var(--fs-value)', marginBottom: 3, letterSpacing: '0.05em',
     cursor: 'pointer', borderRadius: 3, padding: '2px 4px',
     transition: 'background .12s',
     display: 'flex', justifyContent: 'space-between', alignItems: 'center',
@@ -150,7 +150,7 @@ export function UdpDeviceSettingsPanel ({ nodeId, nodeType, port, mode, targetHo
   };
 
   const inputStyle: React.CSSProperties = {
-    width: '100%', fontSize: 10, padding: '3px 6px', marginTop: 2,
+    width: '100%', fontSize: 'var(--fs-value)', padding: '3px 6px', marginTop: 2,
     background: 'var(--surface)', border: '1px solid var(--border)',
     borderRadius: 3, color: 'var(--text-dim)',
     fontFamily: "'JetBrains Mono', monospace",
@@ -178,14 +178,14 @@ export function UdpDeviceSettingsPanel ({ nodeId, nodeType, port, mode, targetHo
         commitNow({ port: 0, mode: 0, targetHost: '', multicastAddr: '' });
       }} onClose={onClose} />
 
-      <div style={{ fontSize: 9, color: 'var(--text-muted)', letterSpacing: '0.1em', textTransform: 'uppercase', marginTop: 8, marginBottom: 4 }}>
+      <div style={{ fontSize: 'var(--fs-value)', color: 'var(--text-muted)', letterSpacing: '0.1em', textTransform: 'uppercase', marginTop: 8, marginBottom: 4 }}>
         Port
       </div>
       <ValueBox value={localPort || NaN} min={1} max={65535} placeholder="e.g. 9000" accent={accent}
         onCommit={v => { updateLocal({ port: v }); commitNow({ port: v }); }}
         width="100%" style={{ ...inputStyle, textAlign: 'left' }} />
 
-      <div style={{ fontSize: 9, color: 'var(--text-muted)', letterSpacing: '0.1em', textTransform: 'uppercase', marginTop: 8, marginBottom: 4 }}>
+      <div style={{ fontSize: 'var(--fs-value)', color: 'var(--text-muted)', letterSpacing: '0.1em', textTransform: 'uppercase', marginTop: 8, marginBottom: 4 }}>
         Mode
       </div>
       <div style={{ display: 'flex', gap: 4 }}>
@@ -193,7 +193,7 @@ export function UdpDeviceSettingsPanel ({ nodeId, nodeType, port, mode, targetHo
           <button key={label}
             onClick={() => { const m = i as 0 | 1 | 2; updateLocal({ mode: m }); commitNow({ mode: m }); }}
             style={{
-              flex: 1, fontSize: 9, padding: '4px 2px', borderRadius: 3,
+              flex: 1, fontSize: 'var(--fs-value)', padding: '4px 2px', borderRadius: 3,
               border: '1px solid ' + (localMode === i ? accent : 'var(--border)'),
               background: localMode === i ? 'var(--surface)' : 'transparent',
               color: localMode === i ? accent : 'var(--text-muted)',
@@ -206,7 +206,7 @@ export function UdpDeviceSettingsPanel ({ nodeId, nodeType, port, mode, targetHo
 
       {isOut && localMode === 0 && (
         <>
-          <div style={{ fontSize: 9, color: 'var(--text-muted)', letterSpacing: '0.1em', textTransform: 'uppercase', marginTop: 8, marginBottom: 4 }}>
+          <div style={{ fontSize: 'var(--fs-value)', color: 'var(--text-muted)', letterSpacing: '0.1em', textTransform: 'uppercase', marginTop: 8, marginBottom: 4 }}>
             Target Host
           </div>
           <input
@@ -222,7 +222,7 @@ export function UdpDeviceSettingsPanel ({ nodeId, nodeType, port, mode, targetHo
 
       {localMode === 1 && (
         <>
-          <div style={{ fontSize: 9, color: 'var(--text-muted)', letterSpacing: '0.1em', textTransform: 'uppercase', marginTop: 8, marginBottom: 4 }}>
+          <div style={{ fontSize: 'var(--fs-value)', color: 'var(--text-muted)', letterSpacing: '0.1em', textTransform: 'uppercase', marginTop: 8, marginBottom: 4 }}>
             Multicast Group
           </div>
           <input
@@ -237,12 +237,12 @@ export function UdpDeviceSettingsPanel ({ nodeId, nodeType, port, mode, targetHo
       )}
 
       {!localPort && (
-        <div style={{ fontSize: 9, color: '#ef5350', marginTop: 6 }}>
+        <div style={{ fontSize: 'var(--fs-value)', color: '#ef5350', marginTop: 6 }}>
           Set a port to activate
         </div>
       )}
       {!!portInUse && (
-        <div style={{ fontSize: 9, color: '#ef5350', marginTop: 6 }}>
+        <div style={{ fontSize: 'var(--fs-value)', color: '#ef5350', marginTop: 6 }}>
           Port {portInUse} is in use by another node or application — retrying…
         </div>
       )}

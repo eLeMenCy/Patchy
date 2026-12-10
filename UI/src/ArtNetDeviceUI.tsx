@@ -76,14 +76,14 @@ export function ArtNetDeviceSettingsPanel ({ nodeId, nodeType, universe, targetH
   };
 
   const inputStyle: React.CSSProperties = {
-    width: '100%', fontSize: 10, padding: '3px 6px', marginTop: 2,
+    width: '100%', fontSize: 'var(--fs-value)', padding: '3px 6px', marginTop: 2,
     background: 'var(--surface)', border: '1px solid var(--border)',
     borderRadius: 3, color: 'var(--text-dim)',
     fontFamily: "'JetBrains Mono', monospace",
   };
 
   const labelStyle: React.CSSProperties = {
-    fontSize: 9, color: 'var(--text-muted)', letterSpacing: '0.1em',
+    fontSize: 'var(--fs-value)', color: 'var(--text-muted)', letterSpacing: '0.1em',
     textTransform: 'uppercase', marginTop: 8, marginBottom: 4,
   };
 
@@ -117,7 +117,7 @@ export function ArtNetDeviceSettingsPanel ({ nodeId, nodeType, universe, targetH
       <ValueBox value={localUniverse} min={0} max={32767} accent={accent}
         onCommit={v => { updateLocal({ universe: v }); commitNow({ universe: v }); }}
         width="100%" style={{ ...inputStyle, textAlign: 'left' }} />
-      <div style={{ fontSize: 9, color: accent, marginTop: 4, opacity: 0.7 }}>
+      <div style={{ fontSize: 'var(--fs-value)', color: accent, marginTop: 4, opacity: 0.7 }}>
         Port fixed at 6454 (Art-Net spec)
       </div>
 
@@ -131,18 +131,18 @@ export function ArtNetDeviceSettingsPanel ({ nodeId, nodeType, universe, targetH
           onBlur={() => commitOnBlur()}
           style={inputStyle}
         />
-        <div style={{ fontSize: 9, color: 'var(--text-muted)', marginTop: 4, opacity: 0.7 }}>
+        <div style={{ fontSize: 'var(--fs-value)', color: 'var(--text-muted)', marginTop: 4, opacity: 0.7 }}>
           Use 255.255.255.255 for broadcast
         </div>
       </>)}
 
       {isOut && !localTargetHost && (
-        <div style={{ fontSize: 9, color: '#ef5350', marginTop: 6 }}>
+        <div style={{ fontSize: 'var(--fs-value)', color: '#ef5350', marginTop: 6 }}>
           Set a target host to activate
         </div>
       )}
       {!!portInUse && (
-        <div style={{ fontSize: 9, color: '#ef5350', marginTop: 6 }}>
+        <div style={{ fontSize: 'var(--fs-value)', color: '#ef5350', marginTop: 6 }}>
           Port {portInUse} is in use by another node or application — retrying…
         </div>
       )}
@@ -159,7 +159,7 @@ export function ArtNetPortSummary ({ universe, targetHost, byteRate, portInUse =
   onClick:    () => void;
 }) {
   const baseStyle: React.CSSProperties = {
-    fontSize: 9, marginBottom: 3, letterSpacing: '0.05em',
+    fontSize: 'var(--fs-value)', marginBottom: 3, letterSpacing: '0.05em',
     cursor: 'pointer', borderRadius: 3, padding: '2px 4px',
     transition: 'background .12s',
     display: 'flex', justifyContent: 'space-between', alignItems: 'center',

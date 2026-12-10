@@ -158,7 +158,7 @@ function MidiFilePlayerNode ({ id, data, selected }: NodeProps) {
     border: `1px solid ${on ? ACCENT : 'var(--border)'}`, borderRadius: 3,
     color: on ? ACCENT : 'var(--text-muted)', cursor: off ? 'default' : 'pointer',
     opacity: off ? 0.4 : 1, height: 22, minWidth: 26, padding: '0 4px',
-    display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 9,
+    display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 'var(--fs-value)',
     fontFamily: "'JetBrains Mono', monospace",
   });
 
@@ -196,7 +196,7 @@ function MidiFilePlayerNode ({ id, data, selected }: NodeProps) {
             {...tip ('MIDI file', settings.filePath ? `${settings.filePath}\nClick to choose another .mid file. (⚙: back to the demo)`
                                                     : 'No file set: the built-in demo plays — Catchy Patchy, 8 bars of melodic trance, 5 tracks. Click to choose a .mid file.')}
             style={{ display: 'flex', alignItems: 'center', gap: 6, background: 'var(--surface2)', border: '1px solid var(--border)',
-                     borderRadius: 3, color: hasFile ? 'var(--text)' : 'var(--text-muted)', fontSize: 10, padding: '4px 8px',
+                     borderRadius: 3, color: hasFile ? 'var(--text)' : 'var(--text-muted)', fontSize: 'var(--fs-value)', padding: '4px 8px',
                      cursor: 'pointer', width: '100%', minWidth: 0, fontFamily: "'JetBrains Mono', monospace" }}>
             <FolderOpen size={12} style={{ flexShrink: 0 }} />
             <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', fontStyle: settings.filePath ? 'normal' : 'italic' }}>{fileLabel}</span>
@@ -211,7 +211,7 @@ function MidiFilePlayerNode ({ id, data, selected }: NodeProps) {
                           background: 'color-mix(in srgb, var(--midi) 35%, transparent)' }} />
             <div ref={el => { posEls.current.head = el; paintPos (); }} style={{ position: 'absolute', top: 0, bottom: 0, width: playing ? 2 : 1, background: '#FFC800' }} />
             <span ref={el => { posEls.current.time = el; paintPos (); }} style={{ position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center',
-                           fontSize: 8, color: 'var(--text-dim)', fontFamily: "'JetBrains Mono', monospace", pointerEvents: 'none' }}>
+                           fontSize: 'var(--fs-label)', color: 'var(--text-dim)', fontFamily: "'JetBrains Mono', monospace", pointerEvents: 'none' }}>
             </span>
           </div>
 
@@ -235,7 +235,7 @@ function MidiFilePlayerNode ({ id, data, selected }: NodeProps) {
                   onLive={v => Bridge.setNodeParam (id, 'midiFilePlayerManualBpm', String (v))}
                   title="BPM — drag up/down (⇧ fine) • double-click to type" width={44} />
               : <span {...tip ('BPM', settings.tempoMode === 'file' ? `The file's tempo now (starts at ${fileBpm.toFixed (1)}).` : 'The tempo it plays at now.')}
-                  style={{ ...readoutBoxStyle ('var(--text-dim)'), width: 44, textAlign: 'center', fontSize: 10, padding: '2px 4px', boxSizing: 'border-box' }}>
+                  style={{ ...readoutBoxStyle ('var(--text-dim)'), width: 44, textAlign: 'center', fontSize: 'var(--fs-value)', padding: '2px 4px', boxSizing: 'border-box' }}>
                   {(playing || settings.tempoMode === 'host' ? bpm : fileBpm).toFixed (1)}
                 </span>}
           </div>
@@ -263,7 +263,7 @@ function SettingsPanel ({ s, tracks, onChange, onClose, onReset, onUseDemo }: {
     onChange ({ muted: [...next].sort ((a, b) => a - b) });
   };
   const section = (t: string) => (
-    <div style={{ fontSize: 9, color: 'var(--text-dim)', textTransform: 'uppercase', letterSpacing: 0.5, margin: '10px 0 4px', opacity: 0.7 }}>{t}</div>
+    <div style={{ fontSize: 'var(--fs-value)', color: 'var(--text-dim)', textTransform: 'uppercase', letterSpacing: 0.5, margin: '10px 0 4px', opacity: 0.7 }}>{t}</div>
   );
   const chans = (t: MidiFilePlayerTrack) =>
     t.channels.length === 0 ? '—' : t.channels.length > 4 ? `ch ${t.channels.slice (0, 4).join (',')}…` : `ch ${t.channels.join (',')}`;
@@ -280,14 +280,14 @@ function SettingsPanel ({ s, tracks, onChange, onClose, onReset, onUseDemo }: {
 
       {section ('Source')}
       <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-        <div style={{ flex: 1, minWidth: 0, fontSize: 10, color: s.filePath ? 'var(--text)' : 'var(--text-dim)',
+        <div style={{ flex: 1, minWidth: 0, fontSize: 'var(--fs-value)', color: s.filePath ? 'var(--text)' : 'var(--text-dim)',
                       overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', fontStyle: s.filePath ? 'normal' : 'italic' }}>
           {s.filePath ? s.fileName : 'Catchy Patchy — melodic trance (138 BPM)'}
         </div>
         {s.filePath && (
           <button onClick={onUseDemo}
             {...tip ('Back to the demo', 'Forget the file and play the built-in demo (Catchy Patchy) again. Undoable (⌘Z).')}
-            style={{ fontSize: 9, padding: '2px 8px', borderRadius: 3, cursor: 'pointer', background: 'transparent',
+            style={{ fontSize: 'var(--fs-value)', padding: '2px 8px', borderRadius: 3, cursor: 'pointer', background: 'transparent',
                      border: '1px solid var(--border)', color: 'var(--text-muted)', fontFamily: "'JetBrains Mono', monospace" }}>
             Demo
           </button>
@@ -297,27 +297,27 @@ function SettingsPanel ({ s, tracks, onChange, onClose, onReset, onUseDemo }: {
       {section ('Output')}
       <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}
         {...tip ('Force channel', 'Off: every event keeps the channel it has in the file. 1-16: everything goes out on that channel.')}>
-        <div style={{ width: 90, fontSize: 10, color: 'var(--text-dim)' }}>Force channel</div>
+        <div style={{ width: 90, fontSize: 'var(--fs-value)', color: 'var(--text-dim)' }}>Force channel</div>
         <ValueBox value={s.forceChannel} min={0} max={16} minWord="Off" accent={ACCENT}
           onCommit={v => onChange ({ forceChannel: v })} width={44} />
       </div>
 
       {section (`Tracks${tracks.length ? ` (${playable.length})` : ''}`)}
       {playable.length === 0
-        ? <div style={{ fontSize: 10, color: 'var(--text-muted)' }}>{tracks.length ? 'No notes or controllers in this file.' : '…'}</div>
+        ? <div style={{ fontSize: 'var(--fs-value)', color: 'var(--text-muted)' }}>{tracks.length ? 'No notes or controllers in this file.' : '…'}</div>
         : <div style={{ display: 'flex', flexDirection: 'column', gap: 2, maxHeight: 220, overflowY: 'auto' }}>
             {playable.map (({ t, i }) => {
               const on = ! muted.has (i);
               return (
                 <div key={i} onClick={() => toggleMute (i)}
                   {...tip (t.name, `${on ? 'Playing' : 'Muted'} — click to ${on ? 'mute' : 'unmute'}. ${t.notes} note(s), ${chans (t)}.`)}
-                  style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 10, padding: '2px 4px', borderRadius: 3, cursor: 'pointer',
+                  style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 'var(--fs-value)', padding: '2px 4px', borderRadius: 3, cursor: 'pointer',
                            background: on ? 'transparent' : 'rgba(255,255,255,0.03)', opacity: on ? 1 : 0.45 }}>
                   <span style={{ width: 10, color: on ? ACCENT : 'var(--text-muted)' }}>{on ? '●' : '○'}</span>
                   <span style={{ flex: 1, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap',
                                  color: 'var(--text)', textDecoration: on ? 'none' : 'line-through' }}>{t.name}</span>
-                  <span style={{ fontSize: 9, color: 'var(--text-dim)', whiteSpace: 'nowrap' }}>{chans (t)}</span>
-                  <span style={{ fontSize: 9, color: 'var(--text-muted)', width: 34, textAlign: 'right' }}>{t.notes}</span>
+                  <span style={{ fontSize: 'var(--fs-value)', color: 'var(--text-dim)', whiteSpace: 'nowrap' }}>{chans (t)}</span>
+                  <span style={{ fontSize: 'var(--fs-value)', color: 'var(--text-muted)', width: 34, textAlign: 'right' }}>{t.notes}</span>
                 </div>
               );
             })}

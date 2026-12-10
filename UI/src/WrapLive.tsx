@@ -37,7 +37,7 @@ export function DeviceName ({ nodeType, deviceId }: { nodeType: 1 | 2 | 3 | 4; d
              : known ? `${known} — missing` : 'Device missing';
   const missing = !! deviceId && v === 0 && list !== null && ! found;
   return (
-    <span title={text} style={{ fontSize: 9, fontFamily: mono, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap',
+    <span title={text} style={{ fontSize: 'var(--fs-value)', fontFamily: mono, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap',
                                 maxWidth: 150, color: missing ? '#ef4444' : ! deviceId ? 'var(--text-muted)' : 'var(--text-dim)' }}>
       {text}
     </span>
@@ -122,7 +122,7 @@ export function MiniMidi ({ nodeId, paused }: { nodeId: string; paused: boolean 
   }), [nodeId]);
   return (
     <div style={{ height: 40, marginTop: 3, padding: '2px 6px', borderRadius: 3, background: 'var(--surface)', overflow: 'hidden',
-                  fontFamily: mono, fontSize: 9, lineHeight: '12px', color: 'var(--text-dim)', display: 'flex', flexDirection: 'column',
+                  fontFamily: mono, fontSize: 'var(--fs-value)', lineHeight: '12px', color: 'var(--text-dim)', display: 'flex', flexDirection: 'column',
                   justifyContent: 'flex-end' }}>
       {rows.length === 0 ? <span style={{ color: 'var(--text-muted)' }}>no MIDI yet</span>
                          : rows.map ((t, k) => <span key={k} style={{ whiteSpace: 'nowrap', opacity: k === rows.length - 1 ? 1 : 0.6 }}>{t}</span>)}
@@ -136,11 +136,11 @@ export function MqttSend ({ nodeId, topics, accent }: { nodeId: string; topics: 
   const [value, setValue] = useState ('');
   useEffect (() => { if (! topics.includes (topic)) setTopic (topics[0] ?? ''); }, [topics, topic]);
   if (topics.length === 0)
-    return <span style={{ fontSize: 9, color: 'var(--text-muted)' }}>Send once from the node: its topics show here.</span>;
+    return <span style={{ fontSize: 'var(--fs-value)', color: 'var(--text-muted)' }}>Send once from the node: its topics show here.</span>;
   const v = parseFloat (value.replace (',', '.'));
   const ok = topic !== '' && value.trim () !== '' && ! isNaN (v);
   const send = () => { if (ok) Bridge.sendMqttConsole (nodeId, topic, v); };
-  const box: React.CSSProperties = { fontSize: 9, fontFamily: mono, padding: '2px 4px', borderRadius: 3, outline: 'none',
+  const box: React.CSSProperties = { fontSize: 'var(--fs-value)', fontFamily: mono, padding: '2px 4px', borderRadius: 3, outline: 'none',
                                      background: 'var(--surface)', border: '1px solid var(--border)', color: 'var(--text)' };
   return (
     <div style={{ display: 'flex', gap: 4, marginTop: 3, alignItems: 'center' }}>
@@ -149,7 +149,7 @@ export function MqttSend ({ nodeId, topics, accent }: { nodeId: string; topics: 
       </div>
       <input className="nodrag" value={value} placeholder="value" onChange={e => setValue (e.target.value)}
              onKeyDown={e => { if (e.key === 'Enter') send (); }} style={{ ...box, width: 48 }} />
-      <span onClick={send} style={{ fontSize: 9, padding: '2px 8px', borderRadius: 3, cursor: ok ? 'pointer' : 'default',
+      <span onClick={send} style={{ fontSize: 'var(--fs-value)', padding: '2px 8px', borderRadius: 3, cursor: ok ? 'pointer' : 'default',
                                     border: `1px solid ${ok ? accent : 'var(--border)'}`, color: ok ? accent : 'var(--text-muted)' }}>Send</span>
     </div>
   );
@@ -203,7 +203,7 @@ export function NetStatus ({ nodeId, nodeType, settings }: { nodeId: string; nod
   }
   const full = red ? `${text} — ${red}` : text;
   return (
-    <span title={full} style={{ fontSize: 9, fontFamily: mono, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap',
+    <span title={full} style={{ fontSize: 'var(--fs-value)', fontFamily: mono, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap',
                                 maxWidth: 170, color: red ? '#ef4444' : 'var(--text-dim)' }}>{full}</span>
   );
 }
@@ -225,7 +225,7 @@ export function MiniLog ({ nodeId, nodeType, paused }: { nodeId: string; nodeTyp
   }, [nodeId, nodeType]);
   return (
     <div style={{ height: 40, marginTop: 3, padding: '2px 6px', borderRadius: 3, background: 'var(--surface)', overflow: 'hidden',
-                  fontFamily: mono, fontSize: 9, lineHeight: '12px', color: 'var(--text-dim)', display: 'flex', flexDirection: 'column',
+                  fontFamily: mono, fontSize: 'var(--fs-value)', lineHeight: '12px', color: 'var(--text-dim)', display: 'flex', flexDirection: 'column',
                   justifyContent: 'flex-end' }}>
       {rows.length === 0 ? <span style={{ color: 'var(--text-muted)' }}>no messages yet</span>
                          : rows.map ((t, k) => <span key={k} style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis',
@@ -268,7 +268,7 @@ export function MiniLevels ({ nodeId, artNet, start, count, accent }: { nodeId: 
   return (
     <div style={{ marginTop: 3 }}>
       <canvas ref={ref} style={{ maxWidth: '100%', height: 40, display: 'block', borderRadius: 2 }} />
-      <div style={{ display: 'flex', justifyContent: 'space-between', width: Math.max (1, count) * 10 - 2, maxWidth: '100%', minWidth: 60, fontSize: 8, fontFamily: mono, color: 'var(--text-muted)', marginTop: 1 }}>
+      <div style={{ display: 'flex', justifyContent: 'space-between', width: Math.max (1, count) * 10 - 2, maxWidth: '100%', minWidth: 60, fontSize: 'var(--fs-label)', fontFamily: mono, color: 'var(--text-muted)', marginTop: 1 }}>
         <span>Ch {start + 1}</span><span>Ch {Math.min (start + count, 512)}</span>
       </div>
     </div>

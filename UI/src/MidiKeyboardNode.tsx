@@ -117,7 +117,7 @@ function SettingsPanel ({ s, onChange, onDiscreteChange, onClose, onReset, learn
 
   const row = (label: string, child: React.ReactNode) => (
     <div style={{ display:'flex', alignItems:'center', gap:8, marginBottom:6 }}>
-      <div style={{ width:90, fontSize:10, color:'var(--text-dim)', flexShrink:0 }}>{label}</div>
+      <div style={{ width:90, fontSize:'var(--fs-value)', color:'var(--text-dim)', flexShrink:0 }}>{label}</div>
       <div style={{ flex:1, minWidth:0 }}>{child}</div>
     </div>
   );
@@ -196,12 +196,12 @@ function SettingsPanel ({ s, onChange, onDiscreteChange, onClose, onReset, learn
       )}
 
       {/* v0.0.956 — faders */}
-      <div style={{ fontSize:9, color:'var(--text-dim)', textTransform:'uppercase', letterSpacing:0.5, margin:'10px 0 4px', opacity:0.7 }}>
+      <div style={{ fontSize:'var(--fs-value)', color:'var(--text-dim)', textTransform:'uppercase', letterSpacing:0.5, margin:'10px 0 4px', opacity:0.7 }}>
         Faders ({faders.length}/{getMaxKbdFaders()})
       </div>
       {faders.map ((f, k) => (
         <div key={k} style={{ display:'flex', alignItems:'center', gap:4, marginBottom:4 }}>
-          <span style={{ width:12, fontSize:9, color:'var(--text-muted)' }}>{k + 1}</span>
+          <span style={{ width:12, fontSize:'var(--fs-value)', color:'var(--text-muted)' }}>{k + 1}</span>
           <div style={{ width:92 }}>
             <NodeSelect value={f.type} showEmpty={false} accent="var(--midi)"
               onChange={v => setFader (k, { type: v as KbdFaderType })} options={typeOptions} />
@@ -214,13 +214,13 @@ function SettingsPanel ({ s, onChange, onDiscreteChange, onClose, onReset, learn
           <LearnButton armed={learnTarget === String (k)} onClick={() => onLearn (k)} what="this fader (CC number or program change)" />
           <span onClick={() => onDiscreteChange ({ faders: faders.filter ((_, i) => i !== k) })}
             {...tip ('Remove fader', 'Removes this fader. Undoable (⌘Z).')}
-            style={{ marginLeft:'auto', cursor:'pointer', fontSize:10, color:'var(--text-muted)', padding:'0 2px' }}>✕</span>
+            style={{ marginLeft:'auto', cursor:'pointer', fontSize:'var(--fs-value)', color:'var(--text-muted)', padding:'0 2px' }}>✕</span>
         </div>
       ))}
       {faders.length < getMaxKbdFaders() && (
         <span onClick={() => onDiscreteChange ({ faders: [...faders, { type: 'cc', num: nextNum(), value: 0 }] })}
           {...tip ('Add a fader', `Up to ${getMaxKbdFaders()} faders (Preferences → MIDI Keyboard). Each sends on the Keyboard's channel: CC, Program, CC 14-bit or NRPN. Undoable.`)}
-          style={{ display:'inline-block', fontSize:9, padding:'2px 8px', borderRadius:3, cursor:'pointer',
+          style={{ display:'inline-block', fontSize:'var(--fs-value)', padding:'2px 8px', borderRadius:3, cursor:'pointer',
                    border:'1px solid var(--border)', color:'var(--text-muted)' }}>+ fader</span>
       )}
     </div>
@@ -446,7 +446,7 @@ function FaderRow ({ f, k, onValue, onHint }: {
     <div style={{ display:'flex', alignItems:'center', gap:6, height:18 }}
       onMouseEnter={() => onHint ({ title: label, body: `Fader ${k + 1}: ${label} on the Keyboard's channel, 0-${max}. Double-click the slider for 0.${f.type === 'pc' ? ' The program is sent when you let go.' : ''} ⚙ to change, add or remove faders.` })}
       onMouseLeave={() => onHint (null)}>
-      <span style={{ width:86, flexShrink:0, fontSize:9, color:'var(--text-dim)', whiteSpace:'nowrap', overflow:'hidden', textOverflow:'ellipsis',
+      <span style={{ width:86, flexShrink:0, fontSize:'var(--fs-value)', color:'var(--text-dim)', whiteSpace:'nowrap', overflow:'hidden', textOverflow:'ellipsis',
                      fontFamily:"'JetBrains Mono', monospace" }}>{label}</span>
       <input type="range" className="nodrag" min={0} max={max} step={1} value={f.value}
         onChange={e => onValue (k, Number (e.target.value), false)}
@@ -456,7 +456,7 @@ function FaderRow ({ f, k, onValue, onHint }: {
       <ValueBox value={f.value} min={0} max={max} accent="var(--midi)" width={isWide (f.type) ? 44 : 34}
         coarse={isWide (f.type) ? 64 : 1}
         onLive={v => onValue (k, v, false)} onCommit={v => onValue (k, v, true)}
-        style={{ ...readoutBoxStyle ('var(--text-dim)'), fontSize: 9 }} />
+        style={{ ...readoutBoxStyle ('var(--text-dim)'), fontSize: 'var(--fs-value)' }} />
     </div>
   );
 }
@@ -482,7 +482,7 @@ function WheelSlider ({ label, value, min, max, onChange, onRelease, color = 'va
   return (
     <div style={{ display:'flex', flexDirection:'column', alignItems:'center',
                   gap:2, width:18 }}>
-      <div data-port-anchor={portAnchor} style={{ fontSize:7, color:'var(--text-muted)', letterSpacing:'0.05em',
+      <div data-port-anchor={portAnchor} style={{ fontSize:'var(--fs-label)', color:'var(--text-muted)', letterSpacing:'0.05em',
                     textTransform:'uppercase', writingMode:'vertical-lr',
                     transform:'rotate(180deg)', marginBottom:2 }}>
         {label}
@@ -746,7 +746,7 @@ function MidiKeyboardNode ({ id, data, selected }: NodeProps) {
       </div>
 
       {/* Channel + octave info bar */}
-      <div style={{ padding:'2px 8px 5px', display:'flex', gap:8, fontSize:9,
+      <div style={{ padding:'2px 8px 5px', display:'flex', gap:8, fontSize:'var(--fs-value)',
                     color:'var(--text-muted)' }}>
         <span>Ch {settings.channel === 0 ? 'Omni' : settings.channel}</span>
         <span>·</span>

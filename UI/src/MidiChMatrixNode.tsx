@@ -183,7 +183,7 @@ export default function MidiChMatrixNode ({ id, data, selected }: NodeProps) {
           {/* Phase 6 in-place rename, 2026-09-25 — pencil on hover */}
           <EditableTitle display={customName || 'MIDI CH. MATRIX'} value={customName} placeholder="MIDI CH. Matrix"
             onCommit={commitModelName (id)}
-            textStyle={{ fontSize: '11px', fontWeight: 700, color: ACCENT,
+            textStyle={{ fontSize: 'var(--fs-title)', fontWeight: 700, color: ACCENT,
                          letterSpacing: '0.1em', fontFamily: "'Syne', sans-serif",
                          textTransform: 'uppercase', userSelect: 'none', whiteSpace: 'nowrap' }} />
 
@@ -194,17 +194,17 @@ export default function MidiChMatrixNode ({ id, data, selected }: NodeProps) {
             <button onClick={() => handleResize (-1)} disabled={gridSize <= MIN_GRID}
               style={{
                 width: 16, height: 16, background: 'var(--surface2)', border: '1px solid var(--border)',
-                borderRadius: 3, color: ACCENT, fontSize: 10, lineHeight: 1, padding: 0,
+                borderRadius: 3, color: ACCENT, fontSize: 'var(--fs-value)', lineHeight: 1, padding: 0,
                 cursor: gridSize <= MIN_GRID ? 'default' : 'pointer',
                 opacity: gridSize <= MIN_GRID ? 0.4 : 1,
               }}>-</button>
-            <span style={{ fontSize: 10, color: ACCENT, minWidth: 42, textAlign: 'center', userSelect: 'none' }}>
+            <span style={{ fontSize: 'var(--fs-value)', color: ACCENT, minWidth: 42, textAlign: 'center', userSelect: 'none' }}>
               {gridSize} x {gridSize}
             </span>
             <button onClick={() => handleResize (1)} disabled={gridSize >= MAX_GRID}
               style={{
                 width: 16, height: 16, background: 'var(--surface2)', border: '1px solid var(--border)',
-                borderRadius: 3, color: ACCENT, fontSize: 10, lineHeight: 1, padding: 0,
+                borderRadius: 3, color: ACCENT, fontSize: 'var(--fs-value)', lineHeight: 1, padding: 0,
                 cursor: gridSize >= MAX_GRID ? 'default' : 'pointer',
                 opacity: gridSize >= MAX_GRID ? 0.4 : 1,
               }}>+</button>
@@ -234,7 +234,7 @@ export default function MidiChMatrixNode ({ id, data, selected }: NodeProps) {
             reset-button convention (not an icon) */}
         <div onDoubleClick={e => e.stopPropagation()}>
           <NodeHeaderButton onClick={handleReset} title="Reset grid to 4x4 and clear all cells">
-            <span style={{ fontSize: 11, fontWeight: 700 }}>R</span>
+            <span style={{ fontSize: 'var(--fs-title)', fontWeight: 700 }}>R</span>
           </NodeHeaderButton>
         </div>
 
@@ -260,7 +260,7 @@ export default function MidiChMatrixNode ({ id, data, selected }: NodeProps) {
               return (
                 <div key={`rl${r}`} style={{
                   gridColumn: 1, gridRow: r + 1,
-                  fontSize: 8, lineHeight: '22px', userSelect: 'none', whiteSpace: 'nowrap',
+                  fontSize: 'var(--fs-label)', lineHeight: '22px', userSelect: 'none', whiteSpace: 'nowrap',
                   color: isFlashing ? ACCENT : isHoverAligned ? 'color-mix(in srgb, var(--midi) 75%, var(--text-muted))' : 'var(--text-muted)',
                   fontWeight: isFlashing ? 700 : 400,
                 }}>Ch. {r + 1}</div>
@@ -303,7 +303,7 @@ export default function MidiChMatrixNode ({ id, data, selected }: NodeProps) {
               return (
                 <div key={`cl${c}`} style={{
                   gridColumn: c + 2, gridRow: gridSize + 1,
-                  fontSize: 8, textAlign: 'center', userSelect: 'none',
+                  fontSize: 'var(--fs-label)', textAlign: 'center', userSelect: 'none',
                   writingMode: 'vertical-rl', transform: 'rotate(180deg)', whiteSpace: 'nowrap',
                   marginLeft: 6,
                   color: isFlashing ? ACCENT : isHoverAligned ? 'color-mix(in srgb, var(--midi) 75%, var(--text-muted))' : 'var(--text-muted)',

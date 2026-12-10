@@ -59,7 +59,7 @@ export function navBtnStyle(disabled: boolean): React.CSSProperties {
   return {
     background: 'transparent', border: '1px solid var(--border)',
     color: disabled ? 'var(--text-muted)' : ACCENT,
-    borderRadius: 3, padding: '1px 5px', fontSize: 8,
+    borderRadius: 3, padding: '1px 5px', fontSize: 'var(--fs-label)',
     cursor: disabled ? 'not-allowed' : 'pointer',
     opacity: disabled ? 0.4 : 1,
     fontFamily: "'JetBrains Mono', monospace",
@@ -108,7 +108,7 @@ export function DmxFader ({ ch, value, format, onChange, onCommit, readOnly }: {
   return (
     <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center',
                   gap: 2, width: COL_W }}>
-      <div style={{ fontSize: 7, color: 'var(--text-muted)', textAlign: 'center',
+      <div style={{ fontSize: 'var(--fs-label)', color: 'var(--text-muted)', textAlign: 'center',
                     fontFamily: "'JetBrains Mono', monospace", lineHeight: 1 }}>
         {ch}
       </div>
@@ -144,7 +144,7 @@ export function DmxFader ({ ch, value, format, onChange, onCommit, readOnly }: {
           onKeyDown={e => { if (e.key === 'Enter') commitEdit(); if (e.key === 'Escape') setEditing(false); }}
           className="nodrag"
           style={{
-            width: COL_W, fontSize: 7, padding: '1px 1px',
+            width: COL_W, fontSize: 'var(--fs-label)', padding: '1px 1px',
             background: 'var(--surface2)', border: `1px solid ${ACCENT}`,
             borderRadius: 2, color: ACCENT, textAlign: 'center',
             fontFamily: "'JetBrains Mono', monospace",
@@ -155,7 +155,7 @@ export function DmxFader ({ ch, value, format, onChange, onCommit, readOnly }: {
           onClick={startEdit}
           className="nodrag"
           style={{
-            fontSize: 7, color: value === 0 ? 'var(--text-muted)' : 'var(--text-dim)',
+            fontSize: 'var(--fs-label)', color: value === 0 ? 'var(--text-muted)' : 'var(--text-dim)',
             textAlign: 'center', fontFamily: "'JetBrains Mono', monospace",
             lineHeight: 1, minWidth: COL_W,
             cursor: readOnly ? 'default' : 'text', userSelect: 'none',
@@ -205,7 +205,7 @@ export function NameInput ({ value, placeholder, onChange, onCommit }: {
       style={{
         flex: 1, width: '100%', background: 'var(--surface)',
         border: '1px solid var(--border)', color: 'var(--text)',
-        fontSize: 10, borderRadius: 3, padding: '2px 6px',
+        fontSize: 'var(--fs-value)', borderRadius: 3, padding: '2px 6px',
         fontFamily: "'JetBrains Mono', monospace", outline: 'none',
       }}
     />
@@ -229,7 +229,7 @@ export function DmxSettingsPanel ({ settings, isConsole, onChange, onCommit, onC
 
   const row = (label: string, child: React.ReactNode) => (
     <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 6 }}>
-      <div style={{ width: 80, fontSize: 10, color: 'var(--text-dim)', flexShrink: 0 }}>{label}</div>
+      <div style={{ width: 80, fontSize: 'var(--fs-value)', color: 'var(--text-dim)', flexShrink: 0 }}>{label}</div>
       <div style={{ flex: 1, minWidth: 0 }}>{child}</div>
     </div>
   );

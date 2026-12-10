@@ -172,7 +172,7 @@ export default function ValueBox ({
   };
 
   const box: React.CSSProperties = {
-    width, boxSizing: 'border-box', textAlign: 'center', fontSize: 10, padding: '2px 4px', borderRadius: 3,
+    width, boxSizing: 'border-box', textAlign: 'center', fontSize: 'var(--fs-value)', padding: '2px 4px', borderRadius: 3,
     border: '1px solid var(--border)', background: 'var(--surface)',
     color: dim ? 'var(--text-muted)' : 'var(--text)', fontFamily: "'JetBrains Mono', monospace",
     fontVariantNumeric: 'tabular-nums', opacity: dim || disabled ? 0.5 : 1,

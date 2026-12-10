@@ -113,6 +113,13 @@ function drawWaveform (
   ctx.lineWidth   = 0.8;
   const drawChannel = (samples: Float32Array, colour: string, yOff: number, hh: number) => {
     if (samples.length === 0) return;
+    // v0.1.9 — samples can now exceed ±1.0 (overs, up to +12 dBFS): keep each
+    // channel's trace inside its own lane (stacked mode)
+    ctx.save();
+    ctx.beginPath(); ctx.rect(0, yOff, w, hh); ctx.clip();
+    try { drawChannelIn(samples, colour, yOff, hh); } finally { ctx.restore(); }
+  };
+  const drawChannelIn = (samples: Float32Array, colour: string, yOff: number, hh: number) => {
 
     // Buffer always holds 200ms of audio downsampled to 512 display points.
     // Select the proportional slice for the requested time window.
@@ -204,7 +211,7 @@ function SettingsPanel ({ s, onChange, onDiscreteChange, onClose, onReset, onCom
 }) {
   const row = (label: string, child: React.ReactNode) => (
     <div style={{ display:'flex', alignItems:'center', gap:8, marginBottom:6 }}>
-      <div style={{ width:90, fontSize:10, color:'var(--text-dim)', flexShrink:0 }}>{label}</div>
+      <div style={{ width:90, fontSize:'var(--fs-value)', color:'var(--text-dim)', flexShrink:0 }}>{label}</div>
       <div style={{ flex:1, minWidth:0, display:'flex', alignItems:'center', overflow:'visible' }}>{child}</div>
     </div>
   );
@@ -244,7 +251,7 @@ function SettingsPanel ({ s, onChange, onDiscreteChange, onClose, onReset, onCom
 
   const tog = (key: keyof AudioMonitorSettings, label: string) => (
     <label style={{ display:'flex', alignItems:'center', gap:4,
-                    fontSize:10, color:'var(--text-dim)', cursor:'pointer' }}>
+                    fontSize:'var(--fs-value)', color:'var(--text-dim)', cursor:'pointer' }}>
       <Checkbox checked={s[key] as boolean}
              onChange={v => onDiscreteChange({ [key]: v })} accent="var(--audio)" />
       {label}
@@ -252,7 +259,7 @@ function SettingsPanel ({ s, onChange, onDiscreteChange, onClose, onReset, onCom
   );
 
   const section = (t: string) => (
-    <div style={{ fontSize:9, color:'var(--text-muted)', letterSpacing:'0.1em',
+    <div style={{ fontSize:'var(--fs-value)', color:'var(--text-muted)', letterSpacing:'0.1em',
                   textTransform:'uppercase', marginTop:10, marginBottom:4,
                   borderTop:'1px solid var(--border)', paddingTop:6 }}>
       {t}
@@ -464,7 +471,7 @@ function AudioMonitorNode ({ id, data, selected }: NodeProps) {
         {/* Amplitude zoom slider (vertical) */}
         <div style={{ display:'flex', flexDirection:'column', alignItems:'center',
                       gap:2, width:28 }}>
-          <span style={{ fontSize:8, color:'var(--text-muted)' }}>4×</span>
+          <span style={{ fontSize:'var(--fs-label)', color:'var(--text-muted)' }}>4×</span>
           <input
             type="range" min={0.1} max={4.0} step={0.1}
                 onMouseEnter={() => setHint({ title: 'Amplitude Zoom', body: 'Scales the waveform display vertically. Range: 0.1× to 4.0×.' })}
@@ -482,7 +489,7 @@ function AudioMonitorNode ({ id, data, selected }: NodeProps) {
             format={v => `${v.toFixed(1)}×`} accent="var(--audio)" disabled={settings.amplitudeMode === 'auto'}
             onLive={v => patch({ amplitudeZoom: v })}
             onCommit={v => { patch({ amplitudeZoom: v }); Bridge.commitNodeSettings(id); }}
-            width={30} style={{ ...readoutBoxStyle('var(--text-dim)'), fontSize: 8, textAlign: 'center', padding: '1px 1px' }} />
+            width={30} style={{ ...readoutBoxStyle('var(--text-dim)'), fontSize: 'var(--fs-label)', textAlign: 'center', padding: '1px 1px' }} />
         </div>
       </div>
 
@@ -491,7 +498,7 @@ function AudioMonitorNode ({ id, data, selected }: NodeProps) {
            onPointerDown={e => e.stopPropagation()}
            style={{ padding:'2px 8px 6px',
                     display:'flex', alignItems:'center', gap:6 }}>
-        <span style={{ fontSize:8, color:'var(--text-muted)', flexShrink:0 }}>10ms</span>
+        <span style={{ fontSize:'var(--fs-label)', color:'var(--text-muted)', flexShrink:0 }}>10ms</span>
         <input
           type="range" min={10} max={200}
                 onMouseEnter={() => setHint({ title: 'Time Window', body: 'Sets the display time window in milliseconds. Range: 10ms to 200ms.' })}
@@ -509,7 +516,7 @@ function AudioMonitorNode ({ id, data, selected }: NodeProps) {
           onDoubleClick={e => { e.stopPropagation(); patch({ timeWindowMs: DEFAULT_SETTINGS.timeWindowMs }); Bridge.commitNodeSettings(id); }}
           style={{ flex:1, cursor:'pointer', ['--thumb-color' as any]: 'var(--audio)' }}
         />
-        <span style={{ fontSize:8, color:'var(--text-muted)', flexShrink:0 }}>200ms</span>
+        <span style={{ fontSize:'var(--fs-label)', color:'var(--text-muted)', flexShrink:0 }}>200ms</span>
         {/* v0.0.944 — value box over the five windows (drag steps through them) */}
         <ValueBox value={Math.max(0, TIME_WINDOWS.indexOf(settings.timeWindowMs))} min={0} max={TIME_WINDOWS.length - 1}
           format={i => `${TIME_WINDOWS[Math.round(i)]}ms`}
@@ -518,7 +525,7 @@ function AudioMonitorNode ({ id, data, selected }: NodeProps) {
           accent="var(--audio)"
           onLive={i => patch({ timeWindowMs: TIME_WINDOWS[Math.round(i)] })}
           onCommit={i => { patch({ timeWindowMs: TIME_WINDOWS[Math.round(i)] }); Bridge.commitNodeSettings(id); }}
-          width={40} style={{ ...readoutBoxStyle('var(--audio)'), fontSize: 9, flexShrink: 0 }} />
+          width={40} style={{ ...readoutBoxStyle('var(--audio)'), fontSize: 'var(--fs-value)', flexShrink: 0 }} />
       </div>
 
       {/* Channel mode colour legend */}
@@ -526,19 +533,19 @@ function AudioMonitorNode ({ id, data, selected }: NodeProps) {
         {(settings.channelMode === 'L' || settings.channelMode === 'overlay' || settings.channelMode === 'stacked') && (
           <div style={{ display:'flex', alignItems:'center', gap:4 }}>
             <div style={{ width:16, height:2, background:COL_L, borderRadius:1 }}/>
-            <span style={{ fontSize:9, color:'var(--text-muted)' }}>L</span>
+            <span style={{ fontSize:'var(--fs-value)', color:'var(--text-muted)' }}>L</span>
           </div>
         )}
         {(settings.channelMode === 'R' || settings.channelMode === 'overlay' || settings.channelMode === 'stacked') && (
           <div style={{ display:'flex', alignItems:'center', gap:4 }}>
             <div style={{ width:16, height:2, background:COL_R, borderRadius:1 }}/>
-            <span style={{ fontSize:9, color:'var(--text-muted)' }}>R</span>
+            <span style={{ fontSize:'var(--fs-value)', color:'var(--text-muted)' }}>R</span>
           </div>
         )}
         {settings.triggerMode !== 'free' && (
           <div style={{ display:'flex', alignItems:'center', gap:4 }}>
             <div style={{ width:16, height:2, background:COL_TRIGGER, borderRadius:1 }}/>
-            <span style={{ fontSize:9, color:'var(--text-muted)' }}>
+            <span style={{ fontSize:'var(--fs-value)', color:'var(--text-muted)' }}>
               {settings.triggerMode === 'rising' ? 'trig ↑' : 'trig ↓'}
             </span>
           </div>

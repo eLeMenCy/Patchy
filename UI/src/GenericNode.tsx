@@ -604,14 +604,14 @@ function GenericNode({ id, data, selected }: NodeProps) {
             // renamable — the (X) stays
             <EditableTitle display={vTitle} value={customName} placeholder={vTag}
               onCommit={commitModelName (id)}
-              textStyle={{ fontSize: '11px', fontWeight: 700, color: theme.accent,
+              textStyle={{ fontSize: 'var(--fs-title)', fontWeight: 700, color: theme.accent,
                            letterSpacing: '0.1em', fontFamily: "'Syne', sans-serif", whiteSpace: 'nowrap' }} />
           ) : (
             // v0.0.963 — every node renamable, device nodes too (user, 2026-11-03:
             // several Audio Outs on one interface, IAC buses… a name tells them apart)
             <EditableTitle display={customName || theme.tag} value={customName} placeholder={theme.tag}
               onCommit={commitModelName (id)}
-              textStyle={{ fontSize: '11px', fontWeight: 700, color: theme.accent,
+              textStyle={{ fontSize: 'var(--fs-title)', fontWeight: 700, color: theme.accent,
                            letterSpacing: '0.1em', fontFamily: "'Syne', sans-serif", whiteSpace: 'nowrap' }} />
           )}
         </div>
@@ -847,7 +847,7 @@ function GenericNode({ id, data, selected }: NodeProps) {
           )}
         </>)}
         {vPort > 0 && (
-          <div title="The name other MIDI apps see" style={{ fontSize: 9, color: 'var(--text-dim)', marginTop: 4,
+          <div title="The name other MIDI apps see" style={{ fontSize: 'var(--fs-value)', color: 'var(--text-dim)', marginTop: 4,
                         fontFamily: "'JetBrains Mono', monospace", whiteSpace: 'nowrap' }}>
             {nodeData.nodeType === 1 ? '⇠ ' : '⇢ '}{virtualPortName (nodeData.nodeType === 1, vPort)}
           </div>
@@ -955,13 +955,13 @@ function GenericNode({ id, data, selected }: NodeProps) {
           />
           <DmxStatusLine status={dmxStatus} />
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: 3 }}>
-            <span style={{ fontSize: 9, color: 'var(--text-muted)', opacity: 0.6 }}>
+            <span style={{ fontSize: 'var(--fs-value)', color: 'var(--text-muted)', opacity: 0.6 }}>
               uni {dmxUniverse}
             </span>
             <span
               onClick={() => Bridge.listSerialPorts()}
               className="nodrag"
-              style={{ fontSize: 9, color: 'var(--text-muted)', cursor: 'pointer', opacity: 0.6 }}
+              style={{ fontSize: 'var(--fs-value)', color: 'var(--text-muted)', cursor: 'pointer', opacity: 0.6 }}
               onMouseEnter={e => { (e.currentTarget as HTMLSpanElement).style.opacity = '1'; }}
               onMouseLeave={e => { (e.currentTarget as HTMLSpanElement).style.opacity = '0.6'; }}
             >
@@ -997,7 +997,7 @@ function GenericNode({ id, data, selected }: NodeProps) {
               // still matching the compact style the folded summary uses.
               const label = p.name.split(' ').pop()!.toLowerCase();
               return (
-                <span style={{ fontSize: 9, fontVariantNumeric: 'tabular-nums' }}>
+                <span style={{ fontSize: 'var(--fs-value)', fontVariantNumeric: 'tabular-nums' }}>
                   <span style={{ color: 'var(--text-muted)' }}>{label}: </span>
                   <span style={{ color: theme.accent }}>{p.step >= 1 ? Math.round(v).toString() : v.toFixed(3)}</span>
                 </span>
@@ -1008,7 +1008,7 @@ function GenericNode({ id, data, selected }: NodeProps) {
                 const v = p.readOnly ? (readOnlyValues.get(i) ?? paramValues[i] ?? p.defaultValue) : (paramValues[i] ?? p.defaultValue);
                 const label = p.name.split(' ').pop()!.toLowerCase();
                 return (
-                  <span key={i} style={{ fontSize: 9, fontVariantNumeric: 'tabular-nums' }}>
+                  <span key={i} style={{ fontSize: 'var(--fs-value)', fontVariantNumeric: 'tabular-nums' }}>
                     {idx > 0 && <span style={{ color: 'var(--text-muted)' }}>- </span>}
                     <span style={{ color: 'var(--text-muted)' }}>{label}: </span>
                     <span style={{ color: p.readOnly ? theme.accent : 'var(--text-muted)' }}>
@@ -1048,8 +1048,8 @@ function GenericNode({ id, data, selected }: NodeProps) {
                   their shape (e.g. a 0/1 range). */}
               {p.readOnly ? (
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                  <span style={{ fontSize: 9, color: 'var(--text-muted)' }}>{p.name}</span>
-                  <span style={{ fontSize: 9, color: theme.accent, fontVariantNumeric: 'tabular-nums' }}>
+                  <span style={{ fontSize: 'var(--fs-value)', color: 'var(--text-muted)' }}>{p.name}</span>
+                  <span style={{ fontSize: 'var(--fs-value)', color: theme.accent, fontVariantNumeric: 'tabular-nums' }}>
                     {(() => {
                       const v = readOnlyValues.get(i) ?? paramValues[i] ?? p.defaultValue;
                       return p.step >= 1 ? Math.round(v).toString() : v.toFixed(3);
@@ -1059,13 +1059,13 @@ function GenericNode({ id, data, selected }: NodeProps) {
               ) : /* Binary toggle for 0/1 integer params */ p.step >= 1 && p.min === 0 && p.max === 1 ? (
                 <div style={{ display: 'flex', justifyContent: 'space-between',
                               alignItems: 'center' }}>
-                  <span style={{ fontSize: 9, color: 'var(--text-muted)' }}>{p.name}</span>
+                  <span style={{ fontSize: 'var(--fs-value)', color: 'var(--text-muted)' }}>{p.name}</span>
                   <div style={{ display: 'flex', gap: 4 }}>
                     {['Off', 'On'].map((label, val) => (
                       <div key={val}
                         onClick={() => { onParamChange(i, val); Bridge.commitNodeSettings(id); }}
                         style={{
-                          fontSize:     9,
+                          fontSize:     'var(--fs-value)',
                           padding:      '2px 6px',
                           borderRadius: 3,
                           cursor:       'pointer',
@@ -1080,13 +1080,13 @@ function GenericNode({ id, data, selected }: NodeProps) {
                 </div>
               ) : p.name === 'DMX Channel' ? (
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                <span style={{ fontSize: 9, color: 'var(--text-muted)' }}>{p.name}</span>
+                <span style={{ fontSize: 'var(--fs-value)', color: 'var(--text-muted)' }}>{p.name}</span>
                 <ValueBox value={Math.round(paramValues[i] !== undefined ? paramValues[i] : p.defaultValue)}
                   min={p.min} max={p.max} accent={theme.accent} width={44}
                   title={`1-based DMX channel this node's output writes to (1-${p.max}). Drag up/down (⇧ fine) • double-click to type`}
                   onLive={v => onParamChange(i, v)}
                   onCommit={v => { onParamChange(i, v); Bridge.commitNodeSettings(id); }}
-                  style={{ fontSize: 9, color: theme.accent, textAlign: 'right' }} />
+                  style={{ fontSize: 'var(--fs-value)', color: theme.accent, textAlign: 'right' }} />
               </div>
               ) : (
               <div style={{ position: 'relative' }}>
@@ -1133,7 +1133,7 @@ Double-click to reset to default (${p.defaultValue}).` })}
               {/* label + value - only for non-binary, non-DMX-Channel, non-read-only params (each of those renders its own label) */}
               {!p.readOnly && !(p.step >= 1 && p.min === 0 && p.max === 1) && p.name !== 'DMX Channel' && (
               <div style={{ display: 'flex', justifyContent: 'space-between',
-                            fontSize: 9, marginTop: 9 }}>
+                            fontSize: 'var(--fs-value)', marginTop: 9 }}>
                 <span style={{ color: 'var(--text-muted)', display: 'inline-flex', alignItems: 'center', gap: 6 }}>
                   {p.name}
                   {learnMap[p.name] && (
@@ -1154,7 +1154,7 @@ Double-click to reset to default (${p.defaultValue}).` })}
                       format={fmt} accent={theme.accent} width={52}
                       onLive={x => onParamChange(i, x)}
                       onCommit={x => { onParamChange(i, x); Bridge.commitNodeSettings(id); }}
-                      style={{ ...readoutBoxStyle('var(--text-dim)'), fontSize: 9 }} />
+                      style={{ ...readoutBoxStyle('var(--text-dim)'), fontSize: 'var(--fs-value)' }} />
                   );
                 })()}
               </div>

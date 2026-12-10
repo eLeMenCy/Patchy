@@ -85,7 +85,7 @@ function SettingsPanel({ s, onChange, onDiscreteChange, onClose, onReset, onComm
 }) {
   const row = (label: string, children: React.ReactNode) => (
     <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 6 }}>
-      <div style={{ width: 90, fontSize: 10, color: 'var(--text-dim)', flexShrink: 0 }}>{label}</div>
+      <div style={{ width: 90, fontSize: 'var(--fs-value)', color: 'var(--text-dim)', flexShrink: 0 }}>{label}</div>
       {children}
     </div>
   );
@@ -104,7 +104,7 @@ function SettingsPanel({ s, onChange, onDiscreteChange, onClose, onReset, onComm
   );
 
   const section = (title: string) => (
-    <div style={{ fontSize: 9, color: 'var(--text-muted)', letterSpacing: '0.1em',
+    <div style={{ fontSize: 'var(--fs-value)', color: 'var(--text-muted)', letterSpacing: '0.1em',
                   textTransform: 'uppercase', marginTop: 10, marginBottom: 4,
                   borderTop: '1px solid var(--border)', paddingTop: 6 }}>
       {title}
@@ -140,7 +140,7 @@ function SettingsPanel({ s, onChange, onDiscreteChange, onClose, onReset, onComm
           onChange={e => onChange({ addressFilter: e.target.value })}
           onBlur={onCommit}
           style={{ flex:1, background:'transparent', border:'1px solid var(--border)',
-                   color:'var(--text)', fontSize:10, borderRadius:3,
+                   color:'var(--text)', fontSize:'var(--fs-value)', borderRadius:3,
                    padding:'2px 6px', outline:'none', width:'100%' }} />
       ))}
 
@@ -244,7 +244,7 @@ export const OscMonitorNode = memo(function OscMonitorNode({ id, data, selected 
   const cellStyle = (w: number): React.CSSProperties => ({
     width: w, minWidth: w, maxWidth: w,
     overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap',
-    padding: '0 4px', fontSize: 10,
+    padding: '0 4px', fontSize: 'var(--fs-value)',
     borderRight: '1px solid var(--border)',
   });
 
@@ -290,7 +290,7 @@ export const OscMonitorNode = memo(function OscMonitorNode({ id, data, selected 
       <div data-port-anchor="header" style={{ display: 'flex', background: 'var(--surface2)',
                     borderBottom: '1px solid var(--border)' }}>
         {cols.map(c => (
-          <div key={c.key} style={{ ...cellStyle(c.w), fontSize: 9,
+          <div key={c.key} style={{ ...cellStyle(c.w), fontSize: 'var(--fs-value)',
                                     color: 'var(--text-muted)', fontWeight: 700,
                                     letterSpacing: '0.08em', padding: '3px 4px' }}>
             {c.label}
@@ -302,7 +302,7 @@ export const OscMonitorNode = memo(function OscMonitorNode({ id, data, selected 
         style={{ height: 180, overflowY: 'auto', overflowX: 'hidden' }}>
         {rows.length === 0 ? (
           <div style={{ padding: '20px 8px', textAlign: 'center',
-                        fontSize: 10, color: 'var(--text-muted)', opacity: 0.5 }}>
+                        fontSize: 'var(--fs-value)', color: 'var(--text-muted)', opacity: 0.5 }}>
             waiting for OSC…
           </div>
         ) : (
@@ -316,7 +316,7 @@ export const OscMonitorNode = memo(function OscMonitorNode({ id, data, selected 
                 const val = c.get(r);
                 return (
                   <div key={c.key} style={{ ...cellStyle(c.w), color: 'var(--text)',
-                                            padding: '2px 4px',
+                                            padding: '2px 4px', lineHeight: '13px',   // v0.1.9 — 13 + 4 + 1 border = 18 px rows: 10 whole rows in the 180 px list (9 px text left a half row under the header)
                                             textAlign: val === '—' ? 'center' : 'left' }}
                     title={val}>
                     {val}

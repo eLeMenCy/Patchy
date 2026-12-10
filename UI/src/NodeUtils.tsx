@@ -430,7 +430,7 @@ export function Checkbox ({ checked, onChange, label, accent = 'var(--text-dim)'
         )}
       </div>
       {label && (
-        <span style={{ fontSize: 10, color: 'var(--text-dim)' }}>{label}</span>
+        <span style={{ fontSize: 'var(--fs-value)', color: 'var(--text-dim)' }}>{label}</span>
       )}
     </label>
   );
@@ -655,7 +655,7 @@ export function nodeContainerStyle (
 // ── Shared style constants ────────────────────────────────────────────────────
 export const settingsPanelStyle: React.CSSProperties = {
   padding: '8px 10px',
-  fontSize: 9,
+  fontSize: 'var(--fs-value)',
   color: 'var(--text)',
   borderTop: '1px solid var(--border)',
 };
@@ -762,11 +762,11 @@ export function NodeHeader ({
         {rename ? (
           <EditableTitle display={title} value={rename.value} placeholder={rename.placeholder}
             onCommit={rename.onCommit}
-            textStyle={{ fontSize: 11, fontWeight: 700, color: accent, letterSpacing: '0.1em',
+            textStyle={{ fontSize: 'var(--fs-title)', fontWeight: 700, color: accent, letterSpacing: '0.1em',
                          fontFamily: "'Syne', sans-serif" }} />
         ) : (
           <div style={{
-            fontSize:     11,
+            fontSize:     'var(--fs-title)',
             fontWeight:   700,
             color:        accent,
             letterSpacing:'0.1em',
@@ -776,7 +776,7 @@ export function NodeHeader ({
           </div>
         )}
         {subtitle && (
-          <span title={subtitle} style={{ fontSize: 10, color: 'var(--text-dim)', whiteSpace: 'nowrap',
+          <span title={subtitle} style={{ fontSize: 'var(--fs-value)', color: 'var(--text-dim)', whiteSpace: 'nowrap',
                                           overflow: 'hidden', textOverflow: 'ellipsis', maxWidth: 180,
                                           marginLeft: 4, fontFamily: "'JetBrains Mono', monospace" }}>
             {subtitle}
@@ -837,13 +837,13 @@ export function SettingsPanelHeader ({ title, onReset, onClose }: {
   return (
     <div style={{ display: 'flex', justifyContent: 'space-between',
                   alignItems: 'center', marginBottom: 8 }}>
-      <span style={{ fontSize: 9, fontWeight: 700, letterSpacing: '0.1em',
+      <span style={{ fontSize: 'var(--fs-value)', fontWeight: 700, letterSpacing: '0.1em',
                      color: 'var(--text-muted)', textTransform: 'uppercase' }}>
         {title}
       </span>
       <div style={{ display: 'flex', gap: 4 }}>
         <NodeHeaderButton onClick={onReset}
-          onHint={{ onMouseEnter: () => setHint(BUTTON_HINTS.reset), onMouseLeave: () => setHint(null) }}><span style={{ fontSize: 11, fontWeight: 700 }}>R</span></NodeHeaderButton>
+          onHint={{ onMouseEnter: () => setHint(BUTTON_HINTS.reset), onMouseLeave: () => setHint(null) }}><span style={{ fontSize: 'var(--fs-title)', fontWeight: 700 }}>R</span></NodeHeaderButton>
         <NodeHeaderButton onClick={onClose} danger
           onHint={{ onMouseEnter: () => setHint(BUTTON_HINTS.close), onMouseLeave: () => setHint(null) }}><X size={13} /></NodeHeaderButton>
       </div>
@@ -1116,7 +1116,7 @@ export function SliderRow({ label, value, min, max, step = 0, format, onChange, 
   return (
     <div className="nodrag" onMouseDown={e => e.stopPropagation()}
       style={{ display: 'flex', alignItems: 'center', gap: 4, marginBottom: 3 }}>
-      <span style={{ color: 'var(--text-muted)', minWidth: 60, fontSize: 8 }}>{label}</span>
+      <span style={{ color: 'var(--text-muted)', minWidth: 60, fontSize: 'var(--fs-label)' }}>{label}</span>
       <input type="range" min={min} max={max} step={step === 0 ? 'any' : step}
         value={value} className="nodrag"
         onMouseDown={e => e.stopPropagation()}
@@ -1136,7 +1136,7 @@ export function SliderRow({ label, value, min, max, step = 0, format, onChange, 
 // v0.0.943 — a slider's value box looks like the plain readout it replaces
 // (small, coloured, right-aligned) with a faint frame that shows it's live
 export const readoutBoxStyle = (color: string): React.CSSProperties => ({
-  fontSize: 8, color, textAlign: 'right', padding: '1px 3px',
+  fontSize: 'var(--fs-label)', color, textAlign: 'right', padding: '1px 3px',
   border: `1px solid color-mix(in srgb, ${color} 25%, transparent)`, background: 'transparent',
 });
 
@@ -1159,19 +1159,19 @@ export function Stepper({ label, value, min, max, width = 28, color, buttons = f
     <div onClick={() => onChange(Math.max(min, Math.min(max, v)))}
       onDoubleClick={e => e.stopPropagation()} style={{
       width: 16, height: 16, display: 'flex', alignItems: 'center', justifyContent: 'center',
-      background: 'var(--surface)', borderRadius: 2, cursor: 'pointer', fontSize: 10,
+      background: 'var(--surface)', borderRadius: 2, cursor: 'pointer', fontSize: 'var(--fs-value)',
       color: 'var(--text-muted)', userSelect: 'none',
     }}>{text}</div>
   );
   return (
     <div className="nodrag" onDoubleClick={e => e.stopPropagation()}
       style={{ display: 'flex', alignItems: 'center', gap: 4, marginBottom: 3 }}>
-      {label && <span style={{ color: 'var(--text-muted)', minWidth: 60, fontSize: 8 }}>{label}</span>}
+      {label && <span style={{ color: 'var(--text-muted)', minWidth: 60, fontSize: 'var(--fs-label)' }}>{label}</span>}
       <div style={{ display: 'flex', alignItems: 'center', gap: buttons ? 3 : 0 }}>
         {buttons && btn('−', value - 1)}
         <ValueBox value={value} min={min} max={max} log={log} accent={color}
           onLive={onChange} onCommit={onChange} width={width + 6}
-          style={{ fontSize: 9, color, padding: '1px 2px', borderRadius: 2,
+          style={{ fontSize: 'var(--fs-value)', color, padding: '1px 2px', borderRadius: 2,
                    border: `1px solid ${colorHex}44`, background: 'var(--surface)' }} />
         {buttons && btn('+', value + 1)}
       </div>

@@ -435,7 +435,7 @@ function AudioPlayerNode ({ id, data, selected }: NodeProps) {
             underneath (see the mapping helpers' own comment above) */}
         <div style={{ display:'flex', flexDirection:'column', alignItems:'center',
                       gap:2, width:28 }}>
-          <span style={{ fontSize:8, color:'var(--text-muted)' }}>0dB</span>
+          <span style={{ fontSize:'var(--fs-label)', color:'var(--text-muted)' }}>0dB</span>
           <input
             type="range" min={LEVEL_MIN_DB} max={0} step="any"
             onMouseEnter={() => setHint ({ title: 'Level', body: `${formatDb (levelToDb (settings.level))}dB. Double-click to reset.` })}
@@ -453,7 +453,7 @@ function AudioPlayerNode ({ id, data, selected }: NodeProps) {
             parse={t => /inf|∞/i.test (t) ? LEVEL_MIN_DB : parseFloat (t.replace (',', '.'))}
             onLive={db => patch ({ level: dbToLevel (db) })}
             onCommit={db => { patch ({ level: dbToLevel (db) }); Bridge.commitNodeSettings (id); }}
-            width={32} style={{ ...readoutBoxStyle ('var(--text-dim)'), fontSize: 8, textAlign: 'center', padding: '1px 1px' }} />
+            width={32} style={{ ...readoutBoxStyle ('var(--text-dim)'), fontSize: 'var(--fs-label)', textAlign: 'center', padding: '1px 1px' }} />
         </div>
       </div>
 
@@ -502,13 +502,13 @@ function SettingsPanel ({ s, onChange, onDiscreteChange, onClose, onReset, onCom
 }) {
   const row = (label: string, child: React.ReactNode) => (
     <div style={{ display:'flex', alignItems:'center', gap:8, marginBottom:6 }}>
-      <div style={{ width:90, fontSize:10, color:'var(--text-dim)', flexShrink:0 }}>{label}</div>
+      <div style={{ width:90, fontSize:'var(--fs-value)', color:'var(--text-dim)', flexShrink:0 }}>{label}</div>
       <div style={{ flex:1, minWidth:0, display:'flex', alignItems:'center', overflow:'visible' }}>{child}</div>
     </div>
   );
 
   const section = (title: string) => (
-    <div style={{ fontSize:9, color:'var(--text-dim)', textTransform:'uppercase',
+    <div style={{ fontSize:'var(--fs-value)', color:'var(--text-dim)', textTransform:'uppercase',
                   letterSpacing:0.5, margin:'10px 0 4px', opacity:0.7 }}>{title}</div>
   );
 
@@ -555,13 +555,13 @@ function SettingsPanel ({ s, onChange, onDiscreteChange, onClose, onReset, onCom
             <button onClick={onLoadFile}
               style={{ display:'flex', alignItems:'center', gap:6, background:'var(--surface)',
                        border:'1px solid var(--border)', borderRadius:3, color:'var(--text)',
-                       fontSize:10, padding:'4px 8px', cursor:'pointer', width:'100%' }}>
+                       fontSize:'var(--fs-value)', padding:'4px 8px', cursor:'pointer', width:'100%' }}>
               <FolderOpen size={12} />
               {s.fileName || 'Browse…'}
             </button>
           ))}
           {row ('Loop', (
-            <label style={{ display:'flex', alignItems:'center', gap:4, fontSize:10, color:'var(--text-dim)', cursor:'pointer' }}>
+            <label style={{ display:'flex', alignItems:'center', gap:4, fontSize:'var(--fs-value)', color:'var(--text-dim)', cursor:'pointer' }}>
               <input type="checkbox" checked={s.loop}
                 onChange={e => onDiscreteChange ({ loop: e.target.checked })} />
               Loop playback

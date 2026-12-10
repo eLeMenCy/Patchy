@@ -195,12 +195,12 @@ function BandDisplay({ mode, bandLow, bandHigh, zoomMin, zoomMax, sensitivityDb,
         }} />
         <span style={{
           position: 'absolute', top: `${sensPct}%`, right: 3,
-          transform: 'translateY(-50%)', fontSize: 7, color,
+          transform: 'translateY(-50%)', fontSize: 'var(--fs-label)', color,
           background: '#0a0f18', padding: '0 2px',
         }}>{sensitivityDb >= 0 ? '+' : ''}{sensitivityDb.toFixed(1)}dB</span>
 
-        <span style={{ position: 'absolute', bottom: 1, left: 3, fontSize: 7, color: 'var(--text-muted)' }}>20</span>
-        <span style={{ position: 'absolute', bottom: 1, right: 3, fontSize: 7, color: 'var(--text-muted)' }}>20k</span>
+        <span style={{ position: 'absolute', bottom: 1, left: 3, fontSize: 'var(--fs-label)', color: 'var(--text-muted)' }}>20</span>
+        <span style={{ position: 'absolute', bottom: 1, right: 3, fontSize: 'var(--fs-label)', color: 'var(--text-muted)' }}>20k</span>
 
         {/* Band Low/High values, at the bottom of their own vertical
             boundary lines — same size as 20/20k above, so the chosen
@@ -211,11 +211,11 @@ function BandDisplay({ mode, bandLow, bandHigh, zoomMin, zoomMax, sensitivityDb,
           <>
             <span style={{
               position: 'absolute', bottom: 1, left: `${(bandX1 / BAND_DISPLAY_W) * 100}%`,
-              transform: 'translateX(calc(-100% - 3px))', fontSize: 7, color: hexColor,
+              transform: 'translateX(calc(-100% - 3px))', fontSize: 'var(--fs-label)', color: hexColor,
             }}>{freqLabel(bandLow)}</span>
             <span style={{
               position: 'absolute', bottom: 1, left: `${(bandX2 / BAND_DISPLAY_W) * 100}%`,
-              transform: 'translateX(3px)', fontSize: 7, color: hexColor,
+              transform: 'translateX(3px)', fontSize: 'var(--fs-label)', color: hexColor,
             }}>{freqLabel(bandHigh)}</span>
           </>
         )}
@@ -440,7 +440,7 @@ export default function AudioToDmxNode({ id, data, selected }: NodeProps) {
           {/* Phase 6 in-place rename, 2026-09-25 — pencil on hover */}
           <EditableTitle display={(data as any)?.customName || label} value={(data as any)?.customName ?? ''} placeholder={label}
             onCommit={commitModelName (id)}
-            textStyle={{ fontSize: '11px', fontWeight: 700, color: ACCENT,
+            textStyle={{ fontSize: 'var(--fs-title)', fontWeight: 700, color: ACCENT,
           letterSpacing: '0.1em', fontFamily: "'Syne', sans-serif",
           textTransform: 'uppercase', userSelect: 'none' }} />
         </div>
@@ -449,7 +449,7 @@ export default function AudioToDmxNode({ id, data, selected }: NodeProps) {
             badge exactly (not an outline) */}
         <div className="nodrag" onClick={e => { e.stopPropagation(); applyUpdate({ mode: mode === 0 ? 1 : 0 }); Bridge.commitNodeSettings(id); }}
           style={{
-            fontSize: 8, padding: '2px 5px', borderRadius: 2, cursor: 'pointer',
+            fontSize: 'var(--fs-label)', padding: '2px 5px', borderRadius: 2, cursor: 'pointer',
             background: mode === 1 ? ACCENT : 'var(--surface)',
             color:      mode === 1 ? '#000' : 'var(--text-muted)',
             fontWeight: 700, userSelect: 'none',
@@ -532,7 +532,7 @@ export default function AudioToDmxNode({ id, data, selected }: NodeProps) {
           {/* Band filters — only in Freq Range mode */}
           {mode === 1 && (
             <div style={sectionDividerStyle}>
-              <div style={{ color: 'var(--text-muted)', fontSize: 8, marginBottom: 4 }}>Freq Band</div>
+              <div style={{ color: 'var(--text-muted)', fontSize: 'var(--fs-label)', marginBottom: 4 }}>Freq Band</div>
               <FreqBandDual
                 bandLow={bandLow} bandHigh={bandHigh}
                 zoomMin={zoomMin} zoomMax={zoomMax}

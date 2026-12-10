@@ -208,7 +208,7 @@ export const DmxMonitorNode = memo(function DmxMonitorNode ({ id, data, selected
               onClick={() => commitPatch({ startChannel: Math.max(0, startChannel - visibleCount) })}
               disabled={startChannel === 0}
               style={navBtnStyle(startChannel === 0)}>◀</button>
-            <div style={{ flex: 1, textAlign: 'center', fontSize: 8, color: 'var(--text-muted)' }}>
+            <div style={{ flex: 1, textAlign: 'center', fontSize: 'var(--fs-label)', color: 'var(--text-muted)' }}>
               Ch {startChannel + 1}–{Math.min(startChannel + visibleCount, CHANNELS)}
             </div>
             <button className="nodrag"

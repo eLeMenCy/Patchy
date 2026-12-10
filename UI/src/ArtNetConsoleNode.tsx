@@ -213,7 +213,7 @@ export const ArtNetConsoleNode = memo(function ArtNetConsoleNode ({ id, data, se
             onMouseEnter: () => setHint({ title: 'Blackout', body: 'Set all ArtNet channels to 0. Click again to restore.' }),
             onMouseLeave: () => setHint(null),
           }}>
-          <span style={{ fontSize: 8, fontWeight: 700, letterSpacing: '0.05em' }}>BO</span>
+          <span style={{ fontSize: 'var(--fs-label)', fontWeight: 700, letterSpacing: '0.05em' }}>BO</span>
         </NodeHeaderButton>
       </NodeHeader>
       {showSettings && (
@@ -234,7 +234,7 @@ export const ArtNetConsoleNode = memo(function ArtNetConsoleNode ({ id, data, se
               onClick={() => commitPatch({ startChannel: Math.max(0, startChannel - visibleCount) })}
               disabled={startChannel === 0}
               style={navBtnStyle(startChannel === 0)}>◀</button>
-            <div style={{ flex: 1, textAlign: 'center', fontSize: 8, color: 'var(--text-muted)' }}>
+            <div style={{ flex: 1, textAlign: 'center', fontSize: 'var(--fs-label)', color: 'var(--text-muted)' }}>
               Ch {startChannel + 1}–{Math.min(startChannel + visibleCount, CHANNELS)}
               <span style={{ marginLeft: 4, color: ACCENT, opacity: 0.8 }}>[Uni {universe}]</span>
               {blackout && <span style={{ color: '#ef5350', marginLeft: 4 }}>● BO</span>}
@@ -286,7 +286,7 @@ function ArtNetConsoleSettingsPanel ({ settings, onChange, onCommit, onClose }: 
 }) {
   const row = (label: string, child: React.ReactNode) => (
     <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 6 }}>
-      <div style={{ width: 80, fontSize: 10, color: 'var(--text-dim)', flexShrink: 0 }}>{label}</div>
+      <div style={{ width: 80, fontSize: 'var(--fs-value)', color: 'var(--text-dim)', flexShrink: 0 }}>{label}</div>
       <div style={{ flex: 1, minWidth: 0 }}>{child}</div>
     </div>
   );

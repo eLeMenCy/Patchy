@@ -217,7 +217,7 @@ export const DmxConsoleNode = memo(function DmxConsoleNode ({ id, data, selected
             onMouseEnter: () => setHint({ title: 'Blackout', body: 'Set all DMX channels to 0. Click again to restore.' }),
             onMouseLeave: () => setHint(null),
           }}>
-          <span style={{ fontSize: 8, fontWeight: 700, letterSpacing: '0.05em' }}>BO</span>
+          <span style={{ fontSize: 'var(--fs-label)', fontWeight: 700, letterSpacing: '0.05em' }}>BO</span>
         </NodeHeaderButton>
       </NodeHeader>
       {showSettings && (
@@ -235,7 +235,7 @@ export const DmxConsoleNode = memo(function DmxConsoleNode ({ id, data, selected
               onClick={() => commitPatch({ startChannel: Math.max(0, startChannel - visibleCount) })}
               disabled={startChannel === 0}
               style={navBtnStyle(startChannel === 0)}>◀</button>
-            <div style={{ flex: 1, textAlign: 'center', fontSize: 8, color: 'var(--text-muted)' }}>
+            <div style={{ flex: 1, textAlign: 'center', fontSize: 'var(--fs-label)', color: 'var(--text-muted)' }}>
               Ch {startChannel + 1}–{Math.min(startChannel + visibleCount, CHANNELS)}
               {blackout && <span style={{ color: '#ef5350', marginLeft: 4 }}>● BO</span>}
             </div>

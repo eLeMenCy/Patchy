@@ -187,7 +187,7 @@ export function AudioDeviceSettingsPanel ({ nodeId, nodeType, selectedChannels, 
       />
       {warning && (
         <div style={{
-          fontSize: 9, color: '#ef5350', background: 'rgba(239,83,80,0.1)',
+          fontSize: 'var(--fs-value)', color: '#ef5350', background: 'rgba(239,83,80,0.1)',
           border: '1px solid rgba(239,83,80,0.3)', borderRadius: 3,
           padding: '4px 6px', marginBottom: 6,
         }}>
@@ -195,13 +195,13 @@ export function AudioDeviceSettingsPanel ({ nodeId, nodeType, selectedChannels, 
         </div>
       )}
       {deviceChannelCount <= 0 || !selectedDeviceId ? (
-        <div style={{ fontSize: 10, color: 'var(--text-muted)', marginTop: 8 }}>
+        <div style={{ fontSize: 'var(--fs-value)', color: 'var(--text-muted)', marginTop: 8 }}>
           No device selected
         </div>
       ) : (
         <>
           <div style={{
-            fontSize: 9, color: 'var(--text-muted)', letterSpacing: '0.1em',
+            fontSize: 'var(--fs-value)', color: 'var(--text-muted)', letterSpacing: '0.1em',
             textTransform: 'uppercase', marginTop: 8, marginBottom: 6,
           }}>
             Select channels
@@ -221,7 +221,7 @@ export function AudioDeviceSettingsPanel ({ nodeId, nodeType, selectedChannels, 
                   onMouseLeave={owner ? () => setHint(null) : undefined}
                   style={{
                     display: 'flex', alignItems: 'center', gap: 5,
-                    fontSize: 10, color: 'var(--text-dim)', cursor: 'pointer', opacity: owner ? 0.45 : 1,
+                    fontSize: 'var(--fs-value)', color: 'var(--text-dim)', cursor: 'pointer', opacity: owner ? 0.45 : 1,
                   }}>
                   <Checkbox
                     checked={selectedChannels.includes(i)}
@@ -235,7 +235,7 @@ export function AudioDeviceSettingsPanel ({ nodeId, nodeType, selectedChannels, 
           </div>
           {confirm && (
             <div style={{ marginTop: 8, padding: '6px 8px', borderRadius: 3, border: `1px solid ${accent}`,
-                          background: 'color-mix(in srgb, var(--audio) 10%, transparent)', fontSize: 10, color: 'var(--text)' }}>
+                          background: 'color-mix(in srgb, var(--audio) 10%, transparent)', fontSize: 'var(--fs-value)', color: 'var(--text)' }}>
               Ch {confirm.ch + 1} is used by {confirm.name} — move it here?
               <div style={{ display: 'flex', gap: 6, marginTop: 6, justifyContent: 'flex-end' }}>
                 <span onClick={() => { Bridge.audioMoveChannel(confirm.nodeId, nodeId, confirm.ch); setConfirm(null); }}
@@ -246,7 +246,7 @@ export function AudioDeviceSettingsPanel ({ nodeId, nodeType, selectedChannels, 
             </div>
           )}
           {selectedChannels.length === 0 && (
-            <div style={{ fontSize: 9, color: '#ef5350', marginTop: 6 }}>
+            <div style={{ fontSize: 'var(--fs-value)', color: '#ef5350', marginTop: 6 }}>
               At least one channel required
             </div>
           )}
@@ -258,12 +258,12 @@ export function AudioDeviceSettingsPanel ({ nodeId, nodeType, selectedChannels, 
             <div style={{ marginTop: 10, paddingTop: 8, borderTop: '1px solid var(--border)' }}
               onMouseEnter={() => setHint({ title: 'DC block — speaker safety', body: 'On: a steady level (e.g. Value to Audio in CV mode) is filtered out (5 Hz high-pass), so it can never push your speakers or headphones. Switch off only for CV into a DC-coupled interface (modular gear). Changes fade over 300 ms.' })}
               onMouseLeave={() => setHint(null)}>
-              <label style={{ display: 'flex', alignItems: 'center', gap: 5, fontSize: 10, color: 'var(--text-dim)', cursor: 'pointer' }}>
+              <label style={{ display: 'flex', alignItems: 'center', gap: 5, fontSize: 'var(--fs-value)', color: 'var(--text-dim)', cursor: 'pointer' }}>
                 <Checkbox checked={dcBlock} onChange={() => Bridge.setNodeParam(nodeId, 'audioOutDcBlock', dcBlock ? '0' : '1', nodeType)} accent={accent} />
                 DC block
               </label>
               {!dcBlock && (
-                <div style={{ fontSize: 9, color: '#ef5350', marginTop: 6, lineHeight: 1.4 }}>
+                <div style={{ fontSize: 'var(--fs-value)', color: '#ef5350', marginTop: 6, lineHeight: 1.4 }}>
                   Off: steady levels reach this output — only for DC-coupled CV.
                 </div>
               )}
@@ -274,20 +274,20 @@ export function AudioDeviceSettingsPanel ({ nodeId, nodeType, selectedChannels, 
             <div style={{ marginTop: 10, paddingTop: 8, borderTop: '1px solid var(--border)' }}>
               <label style={{
                 display: 'flex', alignItems: 'center', gap: 5,
-                fontSize: 10, color: 'var(--text-dim)', cursor: 'pointer',
+                fontSize: 'var(--fs-value)', color: 'var(--text-dim)', cursor: 'pointer',
               }}>
                 <Checkbox checked={fadeOn} onChange={toggleFade} accent={accent} />
                 Startup fade
               </label>
               {fadeOn && (
                 <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginTop: 6, marginLeft: 18 }}>
-                  <span style={{ fontSize: 10, color: 'var(--text-muted)' }}>Mute</span>
+                  <span style={{ fontSize: 'var(--fs-value)', color: 'var(--text-muted)' }}>Mute</span>
                   <ValueBox value={parseInt(msDraft, 10)} min={0} max={FADE_MAX_MS} step={50} fineStep={10} accent={accent}
                     onCommit={commitFadeMs} width={64} style={{ color: 'var(--text-dim)' }} />
-                  <span style={{ fontSize: 10, color: 'var(--text-muted)' }}>ms</span>
+                  <span style={{ fontSize: 'var(--fs-value)', color: 'var(--text-muted)' }}>ms</span>
                 </div>
               )}
-              <div style={{ fontSize: 9, color: 'var(--text-muted)', marginTop: 6, lineHeight: 1.4 }}>
+              <div style={{ fontSize: 'var(--fs-value)', color: 'var(--text-muted)', marginTop: 6, lineHeight: 1.4 }}>
                 {fadeOn
                   ? 'Remembered for this device in every graph. Applies from its next open.'
                   : 'Silences this device briefly after it opens, to hide a startup pop.'}
@@ -306,7 +306,7 @@ export function ChannelSummary ({ channels }: { channels: number[] }) {
   const label = channels.map(c => `Ch ${c + 1}`).join(', ');
   return (
     <div style={{
-      fontSize: 9, color: 'var(--text-muted)', textAlign: 'center',
+      fontSize: 'var(--fs-value)', color: 'var(--text-muted)', textAlign: 'center',
       marginBottom: 3, letterSpacing: '0.05em',
     }}>
       {label}

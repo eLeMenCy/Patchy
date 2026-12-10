@@ -46,7 +46,7 @@ export default function GhostNode ({ id, data, selected }: NodeProps) {
   const portLabel = (p: GhostPort, i: number, side: 'left' | 'right') => (
     <span key={p.id} style={{
       position: 'absolute', top: 12 + i * ROW - 6, [side]: 8,
-      fontSize: 9, lineHeight: '12px', color: 'var(--text-muted)', opacity: 0.8, whiteSpace: 'nowrap',
+      fontSize: 'var(--fs-value)', lineHeight: '12px', color: 'var(--text-muted)', opacity: 0.8, whiteSpace: 'nowrap',
     }}>{p.label}</span>
   );
 
@@ -72,7 +72,7 @@ export default function GhostNode ({ id, data, selected }: NodeProps) {
                  display: 'flex', alignItems: 'center', gap: 6 }}>
         <FoldTriangle collapsed={collapsed} colour={accent} />
         <Ghost size={12} color={accent} />
-        <div style={{ flex: 1, minWidth: 0, fontSize: 11, fontWeight: 700, letterSpacing: '0.1em',
+        <div style={{ flex: 1, minWidth: 0, fontSize: 'var(--fs-title)', fontWeight: 700, letterSpacing: '0.1em',
                       fontFamily: "'Syne', sans-serif", color: 'var(--text-muted)',
                       whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
           MISSING: {name.toUpperCase()}
@@ -87,7 +87,7 @@ export default function GhostNode ({ id, data, selected }: NodeProps) {
       {! collapsed && <div ref={bodyRef} style={{ position: 'relative', minHeight: 24 + (rows - 1) * ROW + 8 }}>
         {d.customName && (
           <div style={{ position: 'absolute', left: 0, right: 0, bottom: 4, textAlign: 'center',
-                        fontSize: 9, color: 'var(--text-muted)', opacity: 0.6 }}>{d.customName}</div>
+                        fontSize: 'var(--fs-value)', color: 'var(--text-muted)', opacity: 0.6 }}>{d.customName}</div>
         )}
         {inputs.map  ((p, i) => portLabel (p, i, 'left'))}
         {outputs.map ((p, i) => portLabel (p, i, 'right'))}

@@ -120,7 +120,7 @@ function TransferCurve ({ m, label }: { m: SlotMap; label: string }) {
   const shade = { fill: 'var(--text-muted)', opacity: 0.15 };
   return (
     <div style={{ opacity: m.exists ? 1 : 0.35 }}>
-      <div style={{ fontSize: 9, color: 'var(--text-dim)', marginBottom: 2, whiteSpace: 'nowrap' }}>
+      <div style={{ fontSize: 'var(--fs-value)', color: 'var(--text-dim)', marginBottom: 2, whiteSpace: 'nowrap' }}>
         {label} <span style={{ color: 'var(--text-muted)' }}>← {m.srcHas ? m.srcName : `${m.srcName} (none)`}</span>
       </div>
       <svg width={W} height={H} style={{ display: 'block', background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 3 }}>
@@ -130,7 +130,7 @@ function TransferCurve ({ m, label }: { m: SlotMap; label: string }) {
           ? <circle cx={x (a)} cy={y (out (a))} r={2.5} fill={ACCENT} />
           : <polyline points={pts.join (' ')} fill="none" stroke={ACCENT} strokeWidth={1.5} />}
       </svg>
-      <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 8, color: 'var(--text-muted)', marginTop: 1 }}>
+      <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 'var(--fs-label)', color: 'var(--text-muted)', marginTop: 1 }}>
         <span>IN {a}–{b}</span><span>OUT {out (a)}→{out (b)}</span>
       </div>
     </div>
@@ -141,7 +141,7 @@ function TransferCurve ({ m, label }: { m: SlotMap; label: string }) {
 function ModeSwitch ({ mode, onPick }: { mode: 'basic' | 'advanced'; onPick: (m: 'basic' | 'advanced') => void }) {
   const btn = (m: 'basic' | 'advanced', label: string) => (
     <div onClick={() => mode !== m && onPick (m)}
-      style={{ flex: 1, textAlign: 'center', padding: '3px 0', fontSize: 10, cursor: mode === m ? 'default' : 'pointer',
+      style={{ flex: 1, textAlign: 'center', padding: '3px 0', fontSize: 'var(--fs-value)', cursor: mode === m ? 'default' : 'pointer',
                background: mode === m ? 'color-mix(in srgb, var(--midi) 22%, transparent)' : 'transparent',
                color: mode === m ? ACCENT : 'var(--text-dim)', fontWeight: mode === m ? 700 : 400 }}>{label}</div>
   );
@@ -188,13 +188,13 @@ function BasicPanel ({ rule, onLive, onRelease, onCommit, onClose, onReset, lear
     return (
       <div className="nodrag" onDoubleClick={e => e.stopPropagation()} style={panelStyle}>
         {head}
-        <div style={{ fontSize: 10, color: 'var(--text)', marginBottom: 6 }}>{ruleSummary (rule)}</div>
-        <div style={{ fontSize: 9, color: 'var(--text-muted)', lineHeight: 1.5, marginBottom: 8 }}>
+        <div style={{ fontSize: 'var(--fs-value)', color: 'var(--text)', marginBottom: 6 }}>{ruleSummary (rule)}</div>
+        <div style={{ fontSize: 'var(--fs-value)', color: 'var(--text-muted)', lineHeight: 1.5, marginBottom: 8 }}>
           This rule uses Advanced settings (ranges, swaps…) that Basic can't show. It works as it is;
           edit it in Advanced, or press R to start again from a simple rule.
         </div>
         <div onClick={() => onCommit ({ ...rule, mode: 'advanced' })}
-          style={{ textAlign: 'center', padding: '4px 0', fontSize: 10, cursor: 'pointer', borderRadius: 4,
+          style={{ textAlign: 'center', padding: '4px 0', fontSize: 'var(--fs-value)', cursor: 'pointer', borderRadius: 4,
                    border: `1px solid ${ACCENT}`, color: ACCENT }}>Edit in Advanced</div>
       </div>
     );
@@ -209,7 +209,7 @@ function BasicPanel ({ rule, onLive, onRelease, onCommit, onClose, onReset, lear
   const anyNote = [b.inKind, outType].some (k => k >= 1 && k <= 3);
 
   const section = (title: string, learnFor?: LearnTarget) => (
-    <div style={{ fontSize: 9, color: 'var(--text-muted)', letterSpacing: '0.1em', textTransform: 'uppercase',
+    <div style={{ fontSize: 'var(--fs-value)', color: 'var(--text-muted)', letterSpacing: '0.1em', textTransform: 'uppercase',
                   marginTop: 10, marginBottom: 6, borderTop: '1px solid var(--border)', paddingTop: 6,
                   display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
       <span>{title}</span>
@@ -219,7 +219,7 @@ function BasicPanel ({ rule, onLive, onRelease, onCommit, onClose, onReset, lear
   const row = (children: React.ReactNode) => (
     <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginBottom: 6, flexWrap: 'wrap' }}>{children}</div>
   );
-  const word = (t: string) => <span style={{ fontSize: 10, color: 'var(--text-dim)' }}>{t}</span>;
+  const word = (t: string) => <span style={{ fontSize: 'var(--fs-value)', color: 'var(--text-dim)' }}>{t}</span>;
   const select = (value: string, options: { id: string; name: string }[], onPick: (v: string) => void, width = 150) => (
     <div style={{ width }}>
       <NodeSelect value={value} onChange={onPick} options={options} accent={ACCENT} showEmpty={false} />
@@ -313,7 +313,7 @@ function MorpherPanel ({ rule, onLive, onRelease, onCommit, onClose, onReset, le
   const outType = rule.outMsg === 0 ? rule.inMsg : rule.outMsg;
 
   const section = (title: string, learnFor?: LearnTarget) => (
-    <div style={{ fontSize: 9, color: 'var(--text-muted)', letterSpacing: '0.1em', textTransform: 'uppercase',
+    <div style={{ fontSize: 'var(--fs-value)', color: 'var(--text-muted)', letterSpacing: '0.1em', textTransform: 'uppercase',
                   marginTop: 10, marginBottom: 6, borderTop: '1px solid var(--border)', paddingTop: 6,
                   display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
       <span>{title}</span>
@@ -321,7 +321,7 @@ function MorpherPanel ({ rule, onLive, onRelease, onCommit, onClose, onReset, le
     </div>
   );
   const label = (t: string) => (
-    <div style={{ width: 54, fontSize: 10, color: 'var(--text-dim)', flexShrink: 0 }}>{t}</div>
+    <div style={{ width: 54, fontSize: 'var(--fs-value)', color: 'var(--text-dim)', flexShrink: 0 }}>{t}</div>
   );
   const row = (children: React.ReactNode) => (
     <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginBottom: 6 }}>{children}</div>
@@ -366,7 +366,7 @@ function MorpherPanel ({ rule, onLive, onRelease, onCommit, onClose, onReset, le
       <ModeSwitch mode="advanced" onPick={m => onCommit ({ ...rule, mode: m })} />
 
       {ruleNotes (rule).map ((n, i) => (
-        <div key={i} style={{ fontSize: 9, lineHeight: 1.4, marginBottom: 4, color: n.level === 'warn' ? WARN : 'var(--text-muted)' }}>
+        <div key={i} style={{ fontSize: 'var(--fs-value)', lineHeight: 1.4, marginBottom: 4, color: n.level === 'warn' ? WARN : 'var(--text-muted)' }}>
           {n.level === 'warn' ? '⚠ ' : 'ℹ '}{n.text}
         </div>
       ))}
@@ -388,7 +388,7 @@ function MorpherPanel ({ rule, onLive, onRelease, onCommit, onClose, onReset, le
         <TransferCurve m={slotMap (rule, 1)} label="OUT Data1" />
         <TransferCurve m={slotMap (rule, 2)} label="OUT Data2" />
       </div>
-      <div style={{ fontSize: 8, color: 'var(--text-muted)', marginBottom: 2 }}>
+      <div style={{ fontSize: 'var(--fs-label)', color: 'var(--text-muted)', marginBottom: 2 }}>
         Grey zones = IN values outside the rule (not morphed).
       </div>
 
@@ -396,7 +396,7 @@ function MorpherPanel ({ rule, onLive, onRelease, onCommit, onClose, onReset, le
       {row (<>{label ('Events')}{select (rule.unmatched === 'block' ? 1 : 0, ['Pass through', 'Block'],
                                           v => onCommit ({ ...rule, unmatched: v === 1 ? 'block' : 'pass' }))}</>)}
 
-      <div style={{ fontSize: 9, color: 'var(--text-muted)', lineHeight: 1.5, marginTop: 4 }}>
+      <div style={{ fontSize: 'var(--fs-value)', color: 'var(--text-muted)', lineHeight: 1.5, marginTop: 4 }}>
         ⌥ Option + drag sets a row's low and high together (one single value).
         OUT Min–Max keeps the value. Any other OUT range rescales the IN range onto it
         (high &lt; low inverts, a single IN value gives a fixed one). Pitch uses Data1, 0–16383.
@@ -526,7 +526,7 @@ export default function MidiMorpherNode ({ id, data, selected }: NodeProps) {
                       body: isBasic ? 'The rule in plain words. Click to switch this node to Advanced (Data1/Data2 ranges, Pull…).'
                                     : 'Full MIDI rule editor. Click to switch this node to Basic (plain words).' }),
                     onMouseLeave: () => setHint (null) }}>
-          <span style={{ fontSize: 10, fontWeight: 700, width: 12, textAlign: 'center', color: ACCENT }}>{isBasic ? 'B' : 'A'}</span>
+          <span style={{ fontSize: 'var(--fs-value)', fontWeight: 700, width: 12, textAlign: 'center', color: ACCENT }}>{isBasic ? 'B' : 'A'}</span>
         </NodeHeaderButton>
         <span style={{ borderRadius: 4, transition: 'box-shadow .08s',
                        boxShadow: blockLit ? '0 0 0 1.5px var(--error), 0 0 8px var(--error-glow)'
@@ -544,10 +544,10 @@ export default function MidiMorpherNode ({ id, data, selected }: NodeProps) {
 
       {! collapsed && (
         <div data-port-anchor="table" onDoubleClick={toggleSettings}
-          style={{ padding: '8px 6px 10px', fontSize: 10, cursor: 'pointer' }} title="Double-click to edit the rule">
+          style={{ padding: '8px 6px 10px', fontSize: 'var(--fs-value)', cursor: 'pointer' }} title="Double-click to edit the rule">
           {isBasic ? (
             // Basic: the rule as a sentence — IN part and OUT part flash separately
-            <div style={{ fontSize: 11, lineHeight: 1.6, padding: '2px 4px', color: 'var(--text)', maxWidth: 360 }}>
+            <div style={{ fontSize: 'var(--fs-title)', lineHeight: 1.6, padding: '2px 4px', color: 'var(--text)', maxWidth: 360 }}>
               {sentence ? <>
                 <span style={{ borderRadius: 3, padding: '1px 3px', transition: 'background .08s',
                                background: inLit ? 'color-mix(in srgb, var(--midi) 28%, transparent)' : 'transparent' }}>{sentence.inText}</span>
@@ -556,18 +556,18 @@ export default function MidiMorpherNode ({ id, data, selected }: NodeProps) {
                                background: outLit ? 'color-mix(in srgb, var(--midi) 28%, transparent)' : 'transparent' }}>{sentence.outText}</span>
               </> : <>
                 <span style={{ background: (inLit || outLit) ? 'color-mix(in srgb, var(--midi) 28%, transparent)' : 'transparent', borderRadius: 3 }}>{ruleSummary (rule)}</span>
-                <div style={{ fontSize: 9, color: 'var(--text-muted)' }}>Advanced rule — open the panel to edit it in Advanced</div>
+                <div style={{ fontSize: 'var(--fs-value)', color: 'var(--text-muted)' }}>Advanced rule — open the panel to edit it in Advanced</div>
               </>}
             </div>
           ) : <>
-          <div style={{ display: 'flex', color: 'var(--text-muted)', fontSize: 9, marginBottom: 3 }}>
+          <div style={{ display: 'flex', color: 'var(--text-muted)', fontSize: 'var(--fs-value)', marginBottom: 3 }}>
             <span style={cell (34)} /><span style={cell (40)}>Chn</span><span style={cell (70)}>Msg</span>
             <span style={cell (80)}>Data1</span><span style={cell (80)}>Data2</span>
           </div>
           {rows.map (r => (
             <div key={r.tag} style={{ display: 'flex', marginBottom: 2, borderRadius: 3, transition: 'background .08s',
                                       background: (r.tag === 'IN' ? inLit : outLit) ? 'color-mix(in srgb, var(--midi) 28%, transparent)' : 'transparent' }}>
-              <span style={{ ...cell (34, 'right'), color: 'var(--text-muted)', fontSize: 9 }}>{r.tag}</span>
+              <span style={{ ...cell (34, 'right'), color: 'var(--text-muted)', fontSize: 'var(--fs-value)' }}>{r.tag}</span>
               <span style={{ ...cell (40), color: 'var(--text)' }}>{r.ch}</span>
               <span style={{ ...cell (70), color: 'var(--text)' }}>{r.msg}</span>
               <span style={{ ...cell (80), color: 'var(--text)' }}>{r.d1}</span>
@@ -578,7 +578,7 @@ export default function MidiMorpherNode ({ id, data, selected }: NodeProps) {
 
           {/* Last morph readout (+ ⚠ when part of the rule can't apply) */}
           <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginTop: 6, paddingTop: 5,
-                        borderTop: '1px solid var(--border)', fontSize: 9, minHeight: 12 }}>
+                        borderTop: '1px solid var(--border)', fontSize: 'var(--fs-value)', minHeight: 12 }}>
             {warnings.length > 0 && (
               <span style={{ color: WARN, cursor: 'help' }}
                 onMouseEnter={() => setHint ({ title: 'Rule warning', body: warnings.map (w => w.text).join (' ') })}

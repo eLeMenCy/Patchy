@@ -123,14 +123,14 @@ export function MqttSubscribeSettingsPanel ({ nodeId, host, port, topic, qos, us
   };
 
   const inputStyle: React.CSSProperties = {
-    width: '100%', fontSize: 10, padding: '3px 6px', marginTop: 2,
+    width: '100%', fontSize: 'var(--fs-value)', padding: '3px 6px', marginTop: 2,
     background: 'var(--surface)', border: '1px solid var(--border)',
     borderRadius: 3, color: 'var(--text-dim)',
     fontFamily: "'JetBrains Mono', monospace",
   };
 
   const labelStyle: React.CSSProperties = {
-    fontSize: 9, color: 'var(--text-muted)', letterSpacing: '0.1em',
+    fontSize: 'var(--fs-value)', color: 'var(--text-muted)', letterSpacing: '0.1em',
     textTransform: 'uppercase', marginTop: 8, marginBottom: 4,
   };
 
@@ -170,7 +170,7 @@ export function MqttSubscribeSettingsPanel ({ nodeId, host, port, topic, qos, us
       {/* v0.0.942 (user) — nothing is applied until the host is complete:
           say so, so a port / topic change doesn't look lost */}
       {!isLikelyCompleteHost(localHost) && (
-        <div style={{ fontSize: 9, color: '#fbbf24', marginTop: 4 }}>
+        <div style={{ fontSize: 'var(--fs-value)', color: '#fbbf24', marginTop: 4 }}>
           Set the broker host — nothing is applied until then
         </div>
       )}
@@ -189,7 +189,7 @@ export function MqttSubscribeSettingsPanel ({ nodeId, host, port, topic, qos, us
         onBlur={() => commitOnBlur()}
         style={inputStyle}
       />
-      <div style={{ fontSize: 9, color: accent, marginTop: 4, opacity: 0.7 }}>
+      <div style={{ fontSize: 'var(--fs-value)', color: accent, marginTop: 4, opacity: 0.7 }}>
         Wildcards: + (one level), # (all remaining)
       </div>
 
@@ -227,7 +227,7 @@ export function MqttSubscribeSettingsPanel ({ nodeId, host, port, topic, qos, us
       />
 
       {(!localHost || !localTopic) && (
-        <div style={{ fontSize: 9, color: '#ef5350', marginTop: 6 }}>
+        <div style={{ fontSize: 'var(--fs-value)', color: '#ef5350', marginTop: 6 }}>
           Set broker host and topic to activate
         </div>
       )}
@@ -243,7 +243,7 @@ export function MqttSubscribeSummary ({ host, port, topic, onClick }: {
   onClick: () => void;
 }) {
   const baseStyle: React.CSSProperties = {
-    fontSize: 9, marginBottom: 3, letterSpacing: '0.05em',
+    fontSize: 'var(--fs-value)', marginBottom: 3, letterSpacing: '0.05em',
     cursor: 'pointer', borderRadius: 3, padding: '2px 4px',
     transition: 'background .12s',
     display: 'flex', justifyContent: 'space-between', alignItems: 'center',
@@ -371,14 +371,14 @@ export function MqttPublishSettingsPanel ({ nodeId, host, port, topic, qos, reta
   };
 
   const inputStyle: React.CSSProperties = {
-    width: '100%', fontSize: 10, padding: '3px 6px', marginTop: 2,
+    width: '100%', fontSize: 'var(--fs-value)', padding: '3px 6px', marginTop: 2,
     background: 'var(--surface)', border: '1px solid var(--border)',
     borderRadius: 3, color: 'var(--text-dim)',
     fontFamily: "'JetBrains Mono', monospace",
   };
 
   const labelStyle: React.CSSProperties = {
-    fontSize: 9, color: 'var(--text-muted)', letterSpacing: '0.1em',
+    fontSize: 'var(--fs-value)', color: 'var(--text-muted)', letterSpacing: '0.1em',
     textTransform: 'uppercase', marginTop: 8, marginBottom: 4,
   };
 
@@ -418,7 +418,7 @@ export function MqttPublishSettingsPanel ({ nodeId, host, port, topic, qos, reta
       {/* v0.0.942 (user) — nothing is applied until the host is complete:
           say so, so a port / topic change doesn't look lost */}
       {!isLikelyCompleteHost(localHost) && (
-        <div style={{ fontSize: 9, color: '#fbbf24', marginTop: 4 }}>
+        <div style={{ fontSize: 'var(--fs-value)', color: '#fbbf24', marginTop: 4 }}>
           Set the broker host — nothing is applied until then
         </div>
       )}
@@ -437,7 +437,7 @@ export function MqttPublishSettingsPanel ({ nodeId, host, port, topic, qos, reta
         onBlur={() => commitOnBlur()}
         style={inputStyle}
       />
-      <div style={{ fontSize: 9, color: accent, marginTop: 4, opacity: 0.7 }}>
+      <div style={{ fontSize: 'var(--fs-value)', color: accent, marginTop: 4, opacity: 0.7 }}>
         Overridden per-message if the incoming value carries its own topic
       </div>
 
@@ -479,7 +479,7 @@ export function MqttPublishSettingsPanel ({ nodeId, host, port, topic, qos, reta
       />
 
       {(!localHost || !localTopic) && (
-        <div style={{ fontSize: 9, color: '#ef5350', marginTop: 6 }}>
+        <div style={{ fontSize: 'var(--fs-value)', color: '#ef5350', marginTop: 6 }}>
           Set broker host and topic to activate
         </div>
       )}
@@ -495,7 +495,7 @@ export function MqttPublishSummary ({ host, port, topic, onClick }: {
   onClick: () => void;
 }) {
   const baseStyle: React.CSSProperties = {
-    fontSize: 9, marginBottom: 3, letterSpacing: '0.05em',
+    fontSize: 'var(--fs-value)', marginBottom: 3, letterSpacing: '0.05em',
     cursor: 'pointer', borderRadius: 3, padding: '2px 4px',
     transition: 'background .12s',
     display: 'flex', justifyContent: 'space-between', alignItems: 'center',

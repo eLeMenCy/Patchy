@@ -27,7 +27,7 @@ export function DmxDeviceSettingsPanel ({ nodeId, nodeType, devicePath, serialPo
   const commit = (path: string) => Bridge.setDmxSettings(nodeId, path);
 
   const labelStyle: React.CSSProperties = {
-    fontSize: 9, color: 'var(--text-muted)', letterSpacing: '0.1em',
+    fontSize: 'var(--fs-value)', color: 'var(--text-muted)', letterSpacing: '0.1em',
     textTransform: 'uppercase', marginTop: 8, marginBottom: 4,
   };
 
@@ -57,7 +57,7 @@ export function DmxDeviceSettingsPanel ({ nodeId, nodeType, devicePath, serialPo
       <div style={labelStyle}>Serial Port</div>
 
       {serialPorts.length === 0 ? (
-        <div style={{ fontSize: 9, color: '#ef5350', marginTop: 4 }}>
+        <div style={{ fontSize: 'var(--fs-value)', color: '#ef5350', marginTop: 4 }}>
           No serial ports found.<br />
           Plug in your Enttec Pro and{' '}
           <span
@@ -76,7 +76,7 @@ export function DmxDeviceSettingsPanel ({ nodeId, nodeType, devicePath, serialPo
           accent={accent} />
       )}
 
-      <div style={{ fontSize: 9, color: 'var(--text-muted)', marginTop: 6, opacity: 0.7 }}>
+      <div style={{ fontSize: 'var(--fs-value)', color: 'var(--text-muted)', marginTop: 6, opacity: 0.7 }}>
         Enttec DMX USB Pro · 57600 8N2
       </div>
 
@@ -84,14 +84,14 @@ export function DmxDeviceSettingsPanel ({ nodeId, nodeType, devicePath, serialPo
         onClick={() => Bridge.listSerialPorts()}
         className="nodrag"
         style={{
-          fontSize: 9, color: accent, marginTop: 6,
+          fontSize: 'var(--fs-value)', color: accent, marginTop: 6,
           cursor: 'pointer', opacity: 0.8,
         }}>
         ↺ Refresh port list
       </div>
 
       {!devicePath && (
-        <div style={{ fontSize: 9, color: '#ef5350', marginTop: 6 }}>
+        <div style={{ fontSize: 'var(--fs-value)', color: '#ef5350', marginTop: 6 }}>
           Select a port to activate
         </div>
       )}
@@ -106,7 +106,7 @@ export function DmxPortSummary ({ devicePath, byteRate, onClick }: {
   onClick:    () => void;
 }) {
   const baseStyle: React.CSSProperties = {
-    fontSize: 9, marginBottom: 3, letterSpacing: '0.05em',
+    fontSize: 'var(--fs-value)', marginBottom: 3, letterSpacing: '0.05em',
     cursor: 'pointer', borderRadius: 3, padding: '2px 4px',
     transition: 'background .12s',
     display: 'flex', justifyContent: 'space-between', alignItems: 'center',
@@ -208,7 +208,7 @@ export function DmxSettingsPanel ({ nodeId, nodeType, devicePath, universe, isMk
         onClose={onClose}
       />
 
-      <div style={{ fontSize: 9, color: 'var(--text-muted)', letterSpacing: '0.1em', textTransform: 'uppercase', marginTop: 8, marginBottom: 6 }}>
+      <div style={{ fontSize: 'var(--fs-value)', color: 'var(--text-muted)', letterSpacing: '0.1em', textTransform: 'uppercase', marginTop: 8, marginBottom: 6 }}>
         Universe
       </div>
 
@@ -225,7 +225,7 @@ export function DmxSettingsPanel ({ nodeId, nodeType, devicePath, universe, isMk
               title={noDevice ? 'Select a port first' : disabled ? 'Requires Enttec Pro Mk2' : undefined}
               style={{
                 flex: 1, textAlign: 'center', padding: '4px 0',
-                fontSize: 10, borderRadius: 3,
+                fontSize: 'var(--fs-value)', borderRadius: 3,
                 cursor: disabled ? 'not-allowed' : 'pointer',
                 border: `1px solid ${active ? accent : 'var(--border)'}`,
                 background: active ? `${accentHex}22` : 'transparent',
@@ -239,14 +239,14 @@ export function DmxSettingsPanel ({ nodeId, nodeType, devicePath, universe, isMk
         })}
       </div>
 
-      <div style={{ fontSize: 9, color: 'var(--text-muted)', marginTop: 6, opacity: 0.7 }}>
+      <div style={{ fontSize: 'var(--fs-value)', color: 'var(--text-muted)', marginTop: 6, opacity: 0.7 }}>
         {!devicePath ? 'Select a port to activate'
           : isMk2 ? 'Enttec Pro Mk2 detected ✓'
           : 'Uni 1 requires Pro Mk2'}
       </div>
 
       {!!status && (
-        <div style={{ fontSize: 9, color: '#ef5350', marginTop: 6 }}>
+        <div style={{ fontSize: 'var(--fs-value)', color: '#ef5350', marginTop: 6 }}>
           {dmxStatusText(status, true)}
         </div>
       )}
@@ -254,7 +254,7 @@ export function DmxSettingsPanel ({ nodeId, nodeType, devicePath, universe, isMk
       <div
         onClick={() => Bridge.listSerialPorts()}
         className="nodrag"
-        style={{ fontSize: 9, color: accent, marginTop: 8, cursor: 'pointer', opacity: 0.8 }}>
+        style={{ fontSize: 'var(--fs-value)', color: accent, marginTop: 8, cursor: 'pointer', opacity: 0.8 }}>
         ↺ Refresh port list
       </div>
     </div>
@@ -266,7 +266,7 @@ export function DmxByteRateLabel ({ byteRate }: { byteRate: string }) {
   if (!byteRate) return null;
   return (
     <div style={{
-      fontSize: 9, color: 'var(--dmx)', textAlign: 'right',
+      fontSize: 'var(--fs-value)', color: 'var(--dmx)', textAlign: 'right',
       marginBottom: 2, letterSpacing: '0.05em', opacity: 0.85,
     }}>
       {byteRate}
@@ -293,7 +293,7 @@ export function dmxStatusText (status: number, long = false): string {
 export function DmxStatusLine ({ status }: { status: number }) {
   if (!status) return null;
   return (
-    <div style={{ fontSize: 9, color: '#ef5350', textAlign: 'center', marginTop: 3, letterSpacing: '0.05em' }}>
+    <div style={{ fontSize: 'var(--fs-value)', color: '#ef5350', textAlign: 'center', marginTop: 3, letterSpacing: '0.05em' }}>
       {dmxStatusText(status)}
     </div>
   );

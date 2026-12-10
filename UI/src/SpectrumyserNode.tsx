@@ -253,7 +253,7 @@ export default function SpectrumyserNode({ id, data, selected }: NodeProps) {
           {/* Phase 6 in-place rename, 2026-09-25 — pencil on hover */}
           <EditableTitle display={(data as any)?.customName || label} value={(data as any)?.customName ?? ''} placeholder={label}
             onCommit={commitModelName (id)}
-            textStyle={{ fontSize:'11px', fontWeight:700, color:ACCENT,
+            textStyle={{ fontSize:'var(--fs-title)', fontWeight:700, color:ACCENT,
           letterSpacing:'0.1em', fontFamily:"'Syne', sans-serif",
           whiteSpace:'nowrap', textTransform:'uppercase', userSelect:'none' }} />
         </div>
@@ -312,7 +312,7 @@ export default function SpectrumyserNode({ id, data, selected }: NodeProps) {
                 cursor:'pointer', borderRadius:2,
                 background: n===bandCount ? ACCENT : 'var(--surface)',
                 color: n===bandCount ? '#000' : 'var(--text-muted)',
-                fontWeight: n===bandCount ? 700 : 400, fontSize:10,
+                fontWeight: n===bandCount ? 700 : 400, fontSize:'var(--fs-value)',
               }}>{n}</div>
             ))}
           </div>
@@ -336,7 +336,7 @@ export default function SpectrumyserNode({ id, data, selected }: NodeProps) {
               <ValueBox value={bandLow[b] ?? DEFAULT_LOW[b]} min={20} max={20000} log format={freqLabel} accent={ACCENT}
                 onLive={v => handleParam(1+b*2, v)} onCommit={v => { handleParam(1+b*2, v); Bridge.commitNodeSettings(id); }}
                 width={34} style={readoutBoxStyle(ACCENT)} />
-              <span style={{ color: linked ? '#fbbf24' : 'var(--text-muted)', fontSize: linked ? 11 : 9, transition: 'all 0.1s' }}>{linked ? '⇔' : '→'}</span>
+              <span style={{ color: linked ? '#fbbf24' : 'var(--text-muted)', fontSize: linked ? 'var(--fs-title)' : 'var(--fs-value)', transition: 'all 0.1s' }}>{linked ? '⇔' : '→'}</span>
               <input type="range" min={0} max={1000} step={1}
                 value={toSlider(bandHigh[b] ?? DEFAULT_HIGH[b])}
                 className="nodrag"
@@ -352,7 +352,7 @@ export default function SpectrumyserNode({ id, data, selected }: NodeProps) {
             </div>
           ))}
           {linked && (
-            <div style={{ padding:'2px 0 4px', fontSize:8, color:'#fbbf24', textAlign:'center' }}>
+            <div style={{ padding:'2px 0 4px', fontSize:'var(--fs-label)', color:'#fbbf24', textAlign:'center' }}>
               ⌘/Ctrl held — sliders linked
             </div>
           )}

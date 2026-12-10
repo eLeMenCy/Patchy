@@ -123,7 +123,7 @@ export function RangeDual ({ label, lo, hi, inverted = false, accent, onChange, 
   );
   return (
     <div className="nodrag" onMouseDown={e => e.stopPropagation ()} style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
-      <span style={{ color: 'var(--text-muted)', minWidth: 60, fontSize: 8 }}>{label}</span>
+      <span style={{ color: 'var(--text-muted)', minWidth: 60, fontSize: 'var(--fs-label)' }}>{label}</span>
       {box ('lo')}
       <div className="dual-range" style={{ position: 'relative', flex: 1, minWidth: 0, height: 16 }}>
         {(['lo', 'hi'] as const).map (w => (
@@ -137,7 +137,7 @@ export function RangeDual ({ label, lo, hi, inverted = false, accent, onChange, 
       </div>
       {box ('hi')}
       {onInvert && <div onClick={onInvert} title="Invert: high in → low out"
-        style={{ fontSize: 8, fontWeight: 700, padding: '1px 4px', borderRadius: 2, cursor: 'pointer',
+        style={{ fontSize: 'var(--fs-label)', fontWeight: 700, padding: '1px 4px', borderRadius: 2, cursor: 'pointer',
                  background: inverted ? accent : 'var(--bg)', color: inverted ? '#000' : 'var(--text-muted)',
                  border: `1px solid ${inverted ? accent : 'var(--border)'}` }}>INV</div>}
     </div>
@@ -166,7 +166,7 @@ export function ChannelButtons ({ mask, accent, onPick, label = 'Channel' }: { m
   const all = (mask & CH_ALL) === CH_ALL;
   const cell = (key: number, text: string, on: boolean, click: () => void, extra: React.CSSProperties = {}) => (
     <div key={key} onClick={click}
-      style={{ fontSize: 8, textAlign: 'center', padding: '2px 0', borderRadius: 2, cursor: 'pointer', display: 'flex',
+      style={{ fontSize: 'var(--fs-label)', textAlign: 'center', padding: '2px 0', borderRadius: 2, cursor: 'pointer', display: 'flex',
                alignItems: 'center', justifyContent: 'center',
                background: on ? accent : 'var(--bg)', color: on ? '#000' : 'var(--text-muted)', border: `1px solid ${on ? accent : 'var(--border)'}`, ...extra }}>
       {text}
@@ -179,7 +179,7 @@ export function ChannelButtons ({ mask, accent, onPick, label = 'Channel' }: { m
   };
   return (
     <div className="nodrag" onMouseDown={e => e.stopPropagation ()} style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
-      <span style={{ color: 'var(--text-muted)', minWidth: 60, fontSize: 8 }}>{label}</span>
+      <span style={{ color: 'var(--text-muted)', minWidth: 60, fontSize: 'var(--fs-label)' }}>{label}</span>
       <div style={{ flex: 1, display: 'grid', gridTemplateColumns: '1.4fr repeat(8, 1fr)', gap: 2 }}>
         {cell (0, 'Any', all, () => onPick (CH_ALL), { gridRow: '1 / span 2', gridColumn: 1 })}
         {Array.from ({ length: 16 }, (_, k) => cell (k + 1, String (k + 1), ! all && !! ((mask >> k) & 1), () => toggle (k + 1),
@@ -206,7 +206,7 @@ export function TextParamRow ({ label, value, placeholder, accent, onCommit, onH
   const done = () => { editing.current = false; if (draft !== value) onCommit (draft.trim ()); };
   return (
     <div className="nodrag" onMouseDown={e => e.stopPropagation ()} style={{ display: 'flex', alignItems: 'center', gap: 6 }} {...onHint}>
-      {labelNode ?? <span style={{ color: 'var(--text-muted)', minWidth: 60, fontSize: 8 }}>{label}</span>}
+      {labelNode ?? <span style={{ color: 'var(--text-muted)', minWidth: 60, fontSize: 'var(--fs-label)' }}>{label}</span>}
       <input value={draft} placeholder={placeholder} spellCheck={false} autoCapitalize="off" autoCorrect="off"
         onFocus={() => { editing.current = true; }}
         onChange={e => setDraft (e.target.value)}
@@ -214,7 +214,7 @@ export function TextParamRow ({ label, value, placeholder, accent, onCommit, onH
         onKeyDown={e => { e.stopPropagation ();
                           if (e.key === 'Enter') (e.target as HTMLInputElement).blur ();
                           if (e.key === 'Escape') { setDraft (value); editing.current = false; (e.target as HTMLInputElement).blur (); } }}
-        style={{ flex: 1, minWidth: 0, fontSize: 9, fontFamily: "'JetBrains Mono', monospace", padding: '2px 5px',
+        style={{ flex: 1, minWidth: 0, fontSize: 'var(--fs-value)', fontFamily: "'JetBrains Mono', monospace", padding: '2px 5px',
                  background: 'var(--bg)', color: 'var(--text)', border: `1px solid color-mix(in srgb, ${accent} 45%, var(--border))`, borderRadius: 3, outline: 'none' }} />
     </div>
   );
@@ -657,7 +657,7 @@ export default function ValueHubNode ({ id, data, selected }: NodeProps) {
         <div style={{ flex: 1, minWidth: 0 }}>
           <EditableTitle display={customName || spec.title} value={customName} placeholder={spec.title}
             onCommit={commitModelName (id)}
-            textStyle={{ fontSize: '11px', fontWeight: 700, color: accent, letterSpacing: '0.1em', fontFamily: "'Syne', sans-serif",
+            textStyle={{ fontSize: 'var(--fs-title)', fontWeight: 700, color: accent, letterSpacing: '0.1em', fontFamily: "'Syne', sans-serif",
                          whiteSpace: 'nowrap', textTransform: 'uppercase', userSelect: 'none' }} />
         </div>
         {/* message selector — click: next, ⇧-click: previous. None for a fixed input (OSC / MQTT to Value): the title says it (user, v0.0.998) */}
@@ -668,7 +668,7 @@ export default function ValueHubNode ({ id, data, selected }: NodeProps) {
           onMouseEnter={() => setHint ({ title: `Message: ${spec.msgNames[msg]}`,
                                          body: `${spec.msgHints[msg]}. Click: next type, ⇧-click: previous (${spec.msgNames.join (' · ')}).` })}
           onMouseLeave={() => setHint (null)}
-          style={{ fontSize: 9, fontWeight: 700, padding: '1px 6px', borderRadius: 3, minWidth: 30, textAlign: 'center',
+          style={{ fontSize: 'var(--fs-value)', fontWeight: 700, padding: '1px 6px', borderRadius: 3, minWidth: 30, textAlign: 'center',
                    userSelect: 'none', cursor: 'pointer', background: accent, color: '#000' }}>
           {spec.msgNames[msg]}
         </div>}
@@ -700,10 +700,10 @@ export default function ValueHubNode ({ id, data, selected }: NodeProps) {
             <div data-port-anchor="label" style={{ width: '100%', minWidth: 140 }}>
               <VuMeter nodeId={id} l={spec.meter.l} r={spec.meter.r} bars={msg === 0 ? 2 : 1} />
             </div>
-            <div style={{ fontSize: 8, color: 'var(--text-muted)', whiteSpace: 'nowrap' }}>{spec.summary (vals, texts)}</div>
+            <div style={{ fontSize: 'var(--fs-label)', color: 'var(--text-muted)', whiteSpace: 'nowrap' }}>{spec.summary (vals, texts)}</div>
           </>) : (<>
-          <div data-port-anchor="label" style={{ fontSize: 9, color: 'var(--text-dim)', whiteSpace: 'nowrap' }}>{spec.summary (vals, texts)}</div>
-          <div style={{ fontSize: 8, color: 'var(--text-muted)' }}>
+          <div data-port-anchor="label" style={{ fontSize: 'var(--fs-value)', color: 'var(--text-dim)', whiteSpace: 'nowrap' }}>{spec.summary (vals, texts)}</div>
+          <div style={{ fontSize: 'var(--fs-label)', color: 'var(--text-muted)' }}>
             {spec.roLabel}: <span ref={el => { roEl.current = el; paintRo (); }} style={{ color: accent }} />
           </div>
           </>)}
@@ -723,7 +723,7 @@ export default function ValueHubNode ({ id, data, selected }: NodeProps) {
             )),
             ...spec.params.filter (p => ! p.shown || p.shown (msg, vals)).map (p => p.band !== undefined ? (
               <div key={p.idx} className="nodrag" onMouseDown={e => e.stopPropagation ()}>
-                <div style={{ color: 'var(--text-muted)', fontSize: 8, marginBottom: 2 }}>
+                <div style={{ color: 'var(--text-muted)', fontSize: 'var(--fs-label)', marginBottom: 2 }}>
                   {p.label} <span style={{ color: accent }}>{Math.round (vals[p.idx] ?? spec.defaults[p.idx])}–{Math.round (vals[p.band] ?? spec.defaults[p.band])} Hz</span>
                 </div>
                 <FreqBandDual bandLow={vals[p.idx] ?? spec.defaults[p.idx]} bandHigh={vals[p.band] ?? spec.defaults[p.band]} zoomMin={20} zoomMax={20000} log color={accent}
@@ -740,7 +740,7 @@ export default function ValueHubNode ({ id, data, selected }: NodeProps) {
                 onPick={m => setParam (p.idx, m, true)} />
             ) : p.numbox ? (
               <div key={p.idx} className="nodrag" style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-                <span style={{ color: 'var(--text-muted)', minWidth: 60, fontSize: 8 }}>{p.label}</span>
+                <span style={{ color: 'var(--text-muted)', minWidth: 60, fontSize: 'var(--fs-label)' }}>{p.label}</span>
                 <ValueBox value={vals[p.idx] ?? spec.defaults[p.idx]} min={p.min} max={p.max} step={1} accent={accent}
                   format={p.fmt ?? num} onLive={v => setParam (p.idx, Math.round (v), false)}
                   onCommit={v => { setParam (p.idx, Math.round (v), false); Bridge.commitNodeSettings (id); }}
@@ -752,13 +752,13 @@ export default function ValueHubNode ({ id, data, selected }: NodeProps) {
               </div>
             ) : p.choices ? (
               <div key={p.idx} className="nodrag" style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-                <span style={{ color: 'var(--text-muted)', minWidth: 60, fontSize: 8 }}>{p.label}</span>
+                <span style={{ color: 'var(--text-muted)', minWidth: 60, fontSize: 'var(--fs-label)' }}>{p.label}</span>
                 <div style={{ display: 'flex', gap: 3 }}>
                   {p.choices.map ((c, ci) => {
                     const on = Math.round (vals[p.idx] ?? spec.defaults[p.idx]) === ci;
                     return (
                       <div key={ci} onClick={() => setParam (p.idx, ci, true)}
-                        style={{ fontSize: 9, padding: '1px 6px', borderRadius: 3, cursor: 'pointer',
+                        style={{ fontSize: 'var(--fs-value)', padding: '1px 6px', borderRadius: 3, cursor: 'pointer',
                                  background: on ? accent : 'var(--surface)', color: on ? '#000' : 'var(--text-muted)', border: `1px solid ${accent}` }}>
                         {c}
                       </div>
@@ -768,9 +768,9 @@ export default function ValueHubNode ({ id, data, selected }: NodeProps) {
               </div>
             ) : p.toggle ? (
               <div key={p.idx} className="nodrag" style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-                <span style={{ color: 'var(--text-muted)', minWidth: 60, fontSize: 8 }}>{p.label}</span>
+                <span style={{ color: 'var(--text-muted)', minWidth: 60, fontSize: 'var(--fs-label)' }}>{p.label}</span>
                 <div onClick={() => setParam (p.idx, (vals[p.idx] ?? 0) >= 0.5 ? 0 : 1, true)}
-                  style={{ fontSize: 9, padding: '1px 8px', borderRadius: 3, cursor: 'pointer',
+                  style={{ fontSize: 'var(--fs-value)', padding: '1px 8px', borderRadius: 3, cursor: 'pointer',
                            background: (vals[p.idx] ?? 0) >= 0.5 ? accent : 'var(--surface)',
                            color: (vals[p.idx] ?? 0) >= 0.5 ? '#000' : 'var(--text-muted)', border: `1px solid ${accent}` }}>
                   {(vals[p.idx] ?? 0) >= 0.5 ? (p.labels?.[1] ?? 'ON') : (p.labels?.[0] ?? 'OFF')}

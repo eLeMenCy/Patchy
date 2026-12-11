@@ -15,7 +15,7 @@ import ValueBox from './ValueBox';
 import { NodeProps } from '@xyflow/react';
 import { Bridge } from './Bridge';
 import { FreqBandDual, NodeHandle, useNodeCollapsed, useNodeDisabled, NodeHeaderButton, NodeCollapseArrow, settingsPanelStyle,
-         EditableTitle, commitModelName, SettingsPanelHeader, SliderRow, _paxInfoMap, detectPaxTheme, readoutBoxStyle, portColour } from './NodeUtils';
+         EditableTitle, commitModelName, SettingsPanelHeader, SliderRow, _paxInfoMap, detectPaxTheme, readoutBoxStyle, portColour , HEADER_ICON, headerBarStyle, headerTitleStyle } from './NodeUtils';
 import { HintContext } from './HintPanel';
 import { LearnButton } from './LearnButton';
 import { useMidiLearn, LearnedEvent } from './Learn';
@@ -650,15 +650,13 @@ export default function ValueHubNode ({ id, data, selected }: NodeProps) {
       {ins.map ((p, i)  => <NodeHandle key={p.id} nodeId={id} portId={p.id} label={p.label} direction="in"  colour={colourOf (p)} index={i} total={ins.length}  anchor="label" />)}
       {outs.map ((p, i) => <NodeHandle key={p.id} nodeId={id} portId={p.id} label={p.label} direction="out" colour={colourOf (p)} index={i} total={outs.length} anchor="label" />)}
 
-      <div style={{ display: 'flex', alignItems: 'center', padding: '4px 8px', gap: 4, cursor: 'pointer',
-                    borderBottom: collapsed ? 'none' : `1px solid color-mix(in srgb, ${accent} 27%, transparent)` }}
+      <div style={headerBarStyle (collapsed, accent)}   /* v0.1.10 — shared header look (was 4/8, accent-tinted line) */
            onDoubleClick={toggleCollapsed}>
         <NodeCollapseArrow collapsed={collapsed} accent={accent} />
         <div style={{ flex: 1, minWidth: 0 }}>
           <EditableTitle display={customName || spec.title} value={customName} placeholder={spec.title}
             onCommit={commitModelName (id)}
-            textStyle={{ fontSize: 'var(--fs-title)', fontWeight: 700, color: accent, letterSpacing: '0.1em', fontFamily: "'Syne', sans-serif",
-                         whiteSpace: 'nowrap', textTransform: 'uppercase', userSelect: 'none' }} />
+            textStyle={headerTitleStyle (accent)} />
         </div>
         {/* message selector — click: next, ⇧-click: previous. None for a fixed input (OSC / MQTT to Value): the title says it (user, v0.0.998) */}
         {spec.msgIdx >= 0 && <div className="nodrag" onDoubleClick={e => e.stopPropagation ()}
@@ -675,20 +673,20 @@ export default function ValueHubNode ({ id, data, selected }: NodeProps) {
         <div onDoubleClick={e => e.stopPropagation ()}>
           <NodeHeaderButton onClick={toggleDisabled} active={! disabled} activeAccent={accent}
             onHint={{ onMouseEnter: () => setHint ({ title: 'Disable / Enable Node', body: 'A disabled converter sends nothing.' }), onMouseLeave: () => setHint (null) }}>
-            <Power size={11} />
+            <Power size={HEADER_ICON} />
           </NodeHeaderButton>
         </div>
         <div onDoubleClick={e => e.stopPropagation ()}>
           <NodeHeaderButton onClick={() => setShowSettings (v => { const next = ! v; _settingsOpen.set (id, next); return next; })}
             active={showSettings} activeAccent={accent}
             onHint={{ onMouseEnter: () => setHint ({ title: 'Settings', body: spec.meter ? 'Sensitivity and Damping (the RMS window).' : `${spec.title}: ${spec.title.includes ('OSC') ? 'address, ' : spec.title.includes ('MQTT') ? 'topic, ' : 'number, channel, '}ranges${spec.title.startsWith ('Value') ? ', rate' : ''}.` }), onMouseLeave: () => setHint (null) }}>
-            <Settings size={11} />
+            <Settings size={HEADER_ICON} />
           </NodeHeaderButton>
         </div>
         <div onDoubleClick={e => e.stopPropagation ()}>
           <NodeHeaderButton onClick={() => Bridge.removeNode (id)}
             onHint={{ onMouseEnter: () => setHint ({ title: 'Delete node', body: 'Remove this node.' }), onMouseLeave: () => setHint (null) }}>
-            <X size={12} color="var(--text-muted)" />
+            <X size={HEADER_ICON} color="var(--text-muted)" />
           </NodeHeaderButton>
         </div>
       </div>

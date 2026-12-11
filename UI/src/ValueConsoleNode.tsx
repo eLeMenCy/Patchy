@@ -16,7 +16,7 @@ import { NodeProps, useEdges } from '@xyflow/react';
 import { Bridge } from './Bridge';
 import ValueBox from './ValueBox';
 import { NodeHandle, useNodeCollapsed, useNodeDisabled, NodeHeaderButton, NodeCollapseArrow, settingsPanelStyle,
-         EditableTitle, commitModelName, SettingsPanelHeader, SliderRow, _paxInfoMap, detectPaxTheme, readoutBoxStyle } from './NodeUtils';
+         EditableTitle, commitModelName, SettingsPanelHeader, SliderRow, _paxInfoMap, detectPaxTheme, readoutBoxStyle , HEADER_ICON, headerBarStyle, headerTitleStyle } from './NodeUtils';
 import { HintContext } from './HintPanel';
 import { RangeDual } from './ValueHubNode';
 import { Settings, X, Power } from 'lucide-react';
@@ -101,33 +101,31 @@ export default function ValueConsoleNode ({ id, data, selected }: NodeProps) {
           colour="var(--value)" index={0} total={1} anchor={`f${k}`} />
       ))}
 
-      <div style={{ display: 'flex', alignItems: 'center', padding: '4px 8px', gap: 4, cursor: 'pointer',
-                    borderBottom: collapsed ? 'none' : `1px solid color-mix(in srgb, ${accent} 27%, transparent)` }}
+      <div style={headerBarStyle (collapsed, accent)}   /* v0.1.10 — shared header look (was 4/8, accent-tinted line) */
            onDoubleClick={toggleCollapsed}>
         <NodeCollapseArrow collapsed={collapsed} accent={accent} />
         <div style={{ flex: 1, minWidth: 0 }}>
           <EditableTitle display={customName || 'Value Console'} value={customName} placeholder="Value Console"
             onCommit={commitModelName (id)}
-            textStyle={{ fontSize: 'var(--fs-title)', fontWeight: 700, color: accent, letterSpacing: '0.1em', fontFamily: "'Syne', sans-serif",
-                         whiteSpace: 'nowrap', textTransform: 'uppercase', userSelect: 'none' }} />
+            textStyle={headerTitleStyle (accent)} />
         </div>
         <div onDoubleClick={e => e.stopPropagation ()}>
           <NodeHeaderButton onClick={toggleDisabled} active={! disabled} activeAccent={accent}
             onHint={{ onMouseEnter: () => setHint ({ title: 'Disable / Enable Node', body: 'A disabled console sends nothing.' }), onMouseLeave: () => setHint (null) }}>
-            <Power size={11} />
+            <Power size={HEADER_ICON} />
           </NodeHeaderButton>
         </div>
         <div onDoubleClick={e => e.stopPropagation ()}>
           <NodeHeaderButton onClick={() => setShowSettings (v => { const next = ! v; _settingsOpen.set (id, next); return next; })}
             active={showSettings} activeAccent={accent}
             onHint={{ onMouseEnter: () => setHint ({ title: 'Settings', body: 'Each fader\'s Low / High range and its ramp period.' }), onMouseLeave: () => setHint (null) }}>
-            <Settings size={11} />
+            <Settings size={HEADER_ICON} />
           </NodeHeaderButton>
         </div>
         <div onDoubleClick={e => e.stopPropagation ()}>
           <NodeHeaderButton onClick={() => Bridge.removeNode (id)}
             onHint={{ onMouseEnter: () => setHint ({ title: 'Delete node', body: 'Remove this node.' }), onMouseLeave: () => setHint (null) }}>
-            <X size={12} color="var(--text-muted)" />
+            <X size={HEADER_ICON} color="var(--text-muted)" />
           </NodeHeaderButton>
         </div>
       </div>

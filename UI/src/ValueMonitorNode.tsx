@@ -11,7 +11,7 @@ import { useState, useEffect, useRef, useContext } from 'react';
 import { NodeProps } from '@xyflow/react';
 import { Bridge } from './Bridge';
 import { NodeHandle, useNodeCollapsed, NodeHeaderButton, NodeCollapseArrow,
-         EditableTitle, commitModelName, _paxInfoMap, detectPaxTheme } from './NodeUtils';
+         EditableTitle, commitModelName, _paxInfoMap, detectPaxTheme , HEADER_ICON, headerBarStyle, headerTitleStyle } from './NodeUtils';
 import { HintContext } from './HintPanel';
 import { X, Pause, Play, RotateCcw } from 'lucide-react';
 import { perfCount } from './Perf';   // v0.0.994
@@ -137,32 +137,30 @@ export default function ValueMonitorNode ({ id, data, selected }: NodeProps) {
     }}>
       {port && <NodeHandle nodeId={id} portId={port.id} label={port.label} direction="in" colour="var(--value)" index={0} total={1} anchor="value" />}
 
-      <div style={{ display: 'flex', alignItems: 'center', padding: '4px 8px', gap: 4, cursor: 'pointer',
-                    borderBottom: collapsed ? 'none' : `1px solid color-mix(in srgb, ${accent} 27%, transparent)` }}
+      <div style={headerBarStyle (collapsed, accent)}   /* v0.1.10 — shared header look (was 4/8, accent-tinted line) */
            onDoubleClick={toggleCollapsed}>
         <NodeCollapseArrow collapsed={collapsed} accent={accent} />
         <div style={{ flex: 1, minWidth: 0 }}>
           <EditableTitle display={customName || 'Value Monitor'} value={customName} placeholder="Value Monitor"
             onCommit={commitModelName (id)}
-            textStyle={{ fontSize: 'var(--fs-title)', fontWeight: 700, color: accent, letterSpacing: '0.1em', fontFamily: "'Syne', sans-serif",
-                         whiteSpace: 'nowrap', textTransform: 'uppercase', userSelect: 'none' }} />
+            textStyle={headerTitleStyle (accent)} />
         </div>
         <div onDoubleClick={e => e.stopPropagation ()}>
           <NodeHeaderButton onClick={() => setPaused (p => ! p)} active={paused} activeAccent={accent}
             onHint={{ onMouseEnter: () => setHint ({ title: paused ? 'Resume' : 'Pause', body: 'Freezes the display (the values keep flowing through the graph).' }), onMouseLeave: () => setHint (null) }}>
-            {paused ? <Play size={11} /> : <Pause size={11} />}
+            {paused ? <Play size={HEADER_ICON} /> : <Pause size={HEADER_ICON} />}
           </NodeHeaderButton>
         </div>
         <div onDoubleClick={e => e.stopPropagation ()}>
           <NodeHeaderButton onClick={reset}
             onHint={{ onMouseEnter: () => setHint ({ title: 'Clear', body: 'Clears min / max / count and the graph.' }), onMouseLeave: () => setHint (null) }}>
-            <RotateCcw size={11} />
+            <RotateCcw size={HEADER_ICON} />
           </NodeHeaderButton>
         </div>
         <div onDoubleClick={e => e.stopPropagation ()}>
           <NodeHeaderButton onClick={() => Bridge.removeNode (id)}
             onHint={{ onMouseEnter: () => setHint ({ title: 'Delete node', body: 'Remove this node.' }), onMouseLeave: () => setHint (null) }}>
-            <X size={12} color="var(--text-muted)" />
+            <X size={HEADER_ICON} color="var(--text-muted)" />
           </NodeHeaderButton>
         </div>
       </div>

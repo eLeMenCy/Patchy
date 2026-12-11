@@ -9,7 +9,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { NodeProps } from '@xyflow/react';
 import { Bridge } from './Bridge';
 import type { RawPort } from './Bridge';
-import { NodeHandle, useNodeDisabled, useNodeCollapsed, NodeHeaderButton, NodeCollapseArrow, EditableTitle, commitModelName } from './NodeUtils';
+import { NodeHandle, useNodeDisabled, useNodeCollapsed, NodeHeaderButton, NodeCollapseArrow, EditableTitle, commitModelName , HEADER_ICON, headerBarStyle, headerTitleStyle } from './NodeUtils';
 import { Power, X, Funnel, FunnelX } from 'lucide-react';
 
 export interface MidiChMatrixNodeData {
@@ -167,12 +167,8 @@ export default function MidiChMatrixNode ({ id, data, selected }: NodeProps) {
       <NodeHandle nodeId={id} label="MIDI Out" direction="out" colour={ACCENT} index={0} total={1} offset={0} />
 
       {/* Header */}
-      <div style={{
-        display: 'flex', alignItems: 'center', padding: '4px 8px', gap: 4,
-        background: 'color-mix(in srgb, var(--midi) 10%, transparent)',
-        borderBottom: collapsed ? 'none' : `1px solid color-mix(in srgb, var(--midi) 27%, transparent)`,
-        cursor: 'pointer',
-      }} onDoubleClick={toggleCollapsed}>
+      <div style={headerBarStyle (collapsed, ACCENT)}   /* v0.1.10 — shared header look (was 4/8, tinted) */
+        onDoubleClick={toggleCollapsed}>
 
         {/* Fold arrow + title + stepper, grouped together with no flex
             growth between them — kept visually anchored to the name
@@ -183,9 +179,7 @@ export default function MidiChMatrixNode ({ id, data, selected }: NodeProps) {
           {/* Phase 6 in-place rename, 2026-09-25 — pencil on hover */}
           <EditableTitle display={customName || 'MIDI CH. MATRIX'} value={customName} placeholder="MIDI CH. Matrix"
             onCommit={commitModelName (id)}
-            textStyle={{ fontSize: 'var(--fs-title)', fontWeight: 700, color: ACCENT,
-                         letterSpacing: '0.1em', fontFamily: "'Syne', sans-serif",
-                         textTransform: 'uppercase', userSelect: 'none', whiteSpace: 'nowrap' }} />
+            textStyle={headerTitleStyle (ACCENT)} />
 
           {/* Stepper — deliberately inline (not a settings-panel slider), so
               the node itself visibly grows/shrinks with the grid */}
@@ -218,7 +212,7 @@ export default function MidiChMatrixNode ({ id, data, selected }: NodeProps) {
 
         <div onDoubleClick={e => e.stopPropagation()}>
           <NodeHeaderButton onClick={toggleDisabled} active={! disabled} activeAccent={ACCENT}>
-            <Power size={11} />
+            <Power size={HEADER_ICON} />
           </NodeHeaderButton>
         </div>
 
@@ -226,7 +220,7 @@ export default function MidiChMatrixNode ({ id, data, selected }: NodeProps) {
         <div onDoubleClick={e => e.stopPropagation()}>
           <NodeHeaderButton onClick={handleToggleMode} active={dropUnmapped} activeAccent={ACCENT}
             title={dropUnmapped ? 'Unmapped channels: dropped (click to pass through)' : 'Unmapped channels: pass through (click to drop)'}>
-            {dropUnmapped ? <Funnel size={11} /> : <FunnelX size={11} />}
+            {dropUnmapped ? <Funnel size={HEADER_ICON} /> : <FunnelX size={HEADER_ICON} />}
           </NodeHeaderButton>
         </div>
 
@@ -240,7 +234,7 @@ export default function MidiChMatrixNode ({ id, data, selected }: NodeProps) {
 
         <div onDoubleClick={e => e.stopPropagation()}>
           <NodeHeaderButton onClick={() => Bridge.removeNode (id)}>
-            <X size={12} color="var(--text-muted)" />
+            <X size={HEADER_ICON} color="var(--text-muted)" />
           </NodeHeaderButton>
         </div>
       </div>

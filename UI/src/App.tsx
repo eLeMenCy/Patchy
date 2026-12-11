@@ -64,6 +64,7 @@ import { _paxInfoMap, detectPaxTheme, setPaxColourMode, isSettingsOpen, setResta
 
 // ── Node type registry ────────────────────────────────────────────────────────
 const edgeTypes = { wrapRoute: WrapRouteEdge };   // v0.0.934 — a wire drawn through open-wrap frame ports
+const FRONT_WRAP_EDGE_Z = 9550;   // v0.1.10 — a front open wrap's wires: above its frame (9500), below its nodes (9600)
 const nodeTypes = { custom: GenericNode, midiMonitor: MidiMonitorNode, audioMonitor: AudioMonitorNode, audioPlayer: AudioPlayerNode, midiFilePlayer: MidiFilePlayerNode, midiChMatrix: MidiChMatrixNode, midiMorpher: MidiMorpherNode, midiKeyboard: MidiKeyboardNode, spectrumyser: SpectrumyserNode, channelFilterPax: ChannelFilterPaxNode, envelope: EnvelopeNode, audioToDmx: AudioToDmxNode, valueHub: ValueHubNode, valueConsole: ValueConsoleNode, valueMonitor: ValueMonitorNode, dmxMonitor: DmxMonitorNode, dmxConsole: DmxConsoleNode, artNetMonitor: ArtNetMonitorNode, artNetConsole: ArtNetConsoleNode, oscMonitor: OscMonitorNode, udpMonitor: UdpMonitorNode, mqttMonitor: MqttMonitorNode, mqttConsole: MqttConsoleNode, wrap: WrapNode, wrapFrame: WrapFrame, wrapRail: WrapRail, ghost: GhostNode };
 
 // ── Conversion helpers ────────────────────────────────────────────────────────
@@ -1984,6 +1985,11 @@ function FlowCanvas() {
         if (vi) vias.push(vi);
         if (vias.length) out = { ...out, type: 'wrapRoute', data: { ...(out.data ?? {}), vias } };
       }
+      // v0.1.10 — an open wrap brought to the front puts its nearly opaque frame
+      // at 9500 (members 9600); its wires stayed at 0, under the frame (user: a
+      // member's inner wire vanished after folding it, back only once the wrap
+      // went to the back). Its wires now sit between the frame and its nodes.
+      if (frontFrame && (so === frontFrame || to === frontFrame)) out = { ...out, zIndex: FRONT_WRAP_EDGE_Z };
       viewEdges.push(out);
     }
     // v0.0.934 — a frame port with no wire crossing right now (it stays on the
@@ -1997,6 +2003,7 @@ function FlowCanvas() {
         const cls = edgeClassForHandle(q.handleId), node = realNodeOfHandle(q.handleId);
         viewEdges.push({
           id: `stub~in:${wrapId}:${q.handleId}`, className: cls,
+          ...(wrapId === frontFrame ? { zIndex: FRONT_WRAP_EDGE_Z } : {}),   // v0.1.10 — above its front frame
           style: { strokeWidth: 2, stroke: EDGE_REST_COLOUR[cls], opacity: 0.55 },
           selectable: false, deletable: false, reconnectable: false, focusable: false,
           ...(q.dir === 'in'

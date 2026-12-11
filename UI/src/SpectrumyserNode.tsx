@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState, useCallback, useContext } from 'react';
 import { NodeProps } from '@xyflow/react';
 import { Bridge, SpectrumSnapshot } from './Bridge';
-import { NodeHandle, useNodeCollapsed, useNodeDisabled, NodeHeaderButton, NodeCollapseArrow, nodeContainerStyle, settingsPanelStyle, sectionDividerStyle, resolveCssColor, EditableTitle, commitModelName, readoutBoxStyle , SettingsPanelHeader, useFillWidth } from './NodeUtils';
+import { NodeHandle, useNodeCollapsed, useNodeDisabled, NodeHeaderButton, NodeCollapseArrow, nodeContainerStyle, settingsPanelStyle, sectionDividerStyle, resolveCssColor, EditableTitle, commitModelName, readoutBoxStyle , SettingsPanelHeader, useFillWidth , HEADER_ICON, headerBarStyle, headerTitleStyle } from './NodeUtils';
 import ValueBox from './ValueBox';   // v0.0.943
 import { HintContext } from './HintPanel';
 import { Settings, X, Power } from 'lucide-react';
@@ -235,34 +235,23 @@ export default function SpectrumyserNode({ id, data, selected }: NodeProps) {
       ))}
 
       {/* Header — stopPropagation on buttons prevents double-click fold */}
-      <div style={{
-        display: 'flex', alignItems: 'center',
-        padding: '4px 8px', gap: 4,
-        background: `${accentHex}18`,
-        borderBottom: collapsed ? 'none' : `1px solid ${accentHex}44`,
-        cursor: 'pointer',
-      }}
+      <div style={headerBarStyle (collapsed, ACCENT)}   /* v0.1.10 — shared header look (was 4/8, tinted) */
         onDoubleClick={toggleCollapsed}
       >
-        <NodeHeaderButton onClick={toggleCollapsed}
-          onHint={{ onMouseEnter: ()=>{}, onMouseLeave: ()=>{} }}>
-          <NodeCollapseArrow collapsed={collapsed} accent={ACCENT} />
-        </NodeHeaderButton>
+        <NodeCollapseArrow collapsed={collapsed} accent={ACCENT} />
 
         <div style={{ flex: 1, minWidth: 0 }}>
           {/* Phase 6 in-place rename, 2026-09-25 — pencil on hover */}
           <EditableTitle display={(data as any)?.customName || label} value={(data as any)?.customName ?? ''} placeholder={label}
             onCommit={commitModelName (id)}
-            textStyle={{ fontSize:'var(--fs-title)', fontWeight:700, color:ACCENT,
-          letterSpacing:'0.1em', fontFamily:"'Syne', sans-serif",
-          whiteSpace:'nowrap', textTransform:'uppercase', userSelect:'none' }} />
+            textStyle={headerTitleStyle (ACCENT)} />
         </div>
 
         <div onDoubleClick={e => e.stopPropagation()}>
           <NodeHeaderButton onClick={toggleDisabled}
             active={! disabled} activeAccent={ACCENT}
             onHint={{ onMouseEnter: () => setHint({title:'Disable / Enable Node',body:'Disables or re-enables this node. A disabled node stops processing.'}), onMouseLeave: () => setHint(null) }}>
-            <Power size={11} />
+            <Power size={HEADER_ICON} />
           </NodeHeaderButton>
         </div>
 
@@ -275,7 +264,7 @@ export default function SpectrumyserNode({ id, data, selected }: NodeProps) {
               border: showSettings ? `1px solid ${ACCENT}` : '1px solid transparent',
               borderRadius:3, padding:'1px',
             }}>
-              <Settings size={11} color={showSettings ? ACCENT : 'var(--text-muted)'} />
+              <Settings size={HEADER_ICON} color={showSettings ? ACCENT : 'var(--text-muted)'} />
             </span>
           </NodeHeaderButton>
         </div>
@@ -284,7 +273,7 @@ export default function SpectrumyserNode({ id, data, selected }: NodeProps) {
           <NodeHeaderButton
             onClick={() => Bridge.removeNode(id)}
             onHint={{ onMouseEnter: () => setHint({title:'Delete node',body:'Remove this node.'}), onMouseLeave: () => setHint(null) }}>
-            <X size={12} color="var(--text-muted)" />
+            <X size={HEADER_ICON} color="var(--text-muted)" />
           </NodeHeaderButton>
         </div>
       </div>

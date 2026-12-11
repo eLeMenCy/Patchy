@@ -24,7 +24,7 @@ import { Bridge } from './Bridge';
 import type { RawWrap, RawWrapPin, PaxParamInfo } from './Bridge';
 import { HintContext } from './HintPanel';
 import { VuMeter } from './VuMeter';
-import { NodeHandle, NodeHeaderButton, EditableTitle, freqLabel, niceStep, readoutBoxStyle, restColour } from './NodeUtils';
+import { NodeHandle, NodeHeaderButton, EditableTitle, freqLabel, niceStep, readoutBoxStyle, restColour, HEADER_ICON, HEADER_TINT, headerTitleStyle } from './NodeUtils';
 import ValueBox from './ValueBox';   // v0.0.943
 import { DeviceName, MiniWave, MiniMidi, MqttSend, NetStatus, MiniLog, MiniLevels, matrixText } from './WrapLive';   // v0.0.986 / 987
 import { parseRule, ruleSummary } from './MorpherCore';
@@ -432,10 +432,7 @@ function WrapParamControl ({ x, p, i, live, actions, labelNode, big = false }: {
   );
 }
 
-const titleStyle: React.CSSProperties = {
-  fontSize: 'var(--fs-title)', fontWeight: 700, color: 'var(--text)', letterSpacing: '0.1em',
-  fontFamily: "'Syne', sans-serif",
-};
+const titleStyle: React.CSSProperties = headerTitleStyle ('var(--text)');   // v0.1.10 — shared header title (UPPERCASE)
 
 // ── v0.0.951 — a node's ⏻ in the wrap (its title in the panel, or pinned) ───
 function PowerToggle ({ disabled, name, onToggle, size = 10 }: {
@@ -855,7 +852,8 @@ export function WrapNode ({ id, data, selected }: NodeProps) {
       {/* Header — double-click folds it to the header (v0.0.941); the body's
           double-click still opens the wrap in place */}
       <div style={{ display: 'flex', alignItems: 'center', gap: 4, padding: '6px 8px', cursor: 'pointer',
-                    borderBottom: collapsed ? 'none' : '1px solid var(--border)', userSelect: 'none' }}
+                    borderBottom: collapsed ? 'none' : '1px solid var(--border)', userSelect: 'none',
+                    background: `color-mix(in srgb, ${WRAP_ACCENT} ${HEADER_TINT}%, transparent)` }}   /* v0.1.10 — tinted like every header */
         onDoubleClick={e => { e.stopPropagation(); toggleHeader(); }}
         onMouseEnter={e => { if (! e.currentTarget.contains (e.relatedTarget as Node))
           setHint ({ title: 'Wrap', body: 'Several nodes shown as one box. Its ports are the connections that cross its border. Double-click (or ⤢) to open it in place. Nothing changes in the processing: wrapping only tidies the canvas.' }); }}
@@ -870,35 +868,35 @@ export function WrapNode ({ id, data, selected }: NodeProps) {
           {(pax.length > 0 || builtins.length > 0) && ! collapsed && (
             <NodeHeaderButton onClick={() => setShowSettings (v => ! v)} active={showSettings} activeAccent={WRAP_ACCENT}
               onHint={hint ('Wrap settings', 'Every Pax parameter inside this wrap, grouped by node — the same controls as on the nodes themselves (one undo step per change).')}>
-              <Settings size={11} color={showSettings ? WRAP_ACCENT : 'var(--text-muted)'} />
+              <Settings size={HEADER_ICON} color={showSettings ? WRAP_ACCENT : 'var(--text-muted)'} />
             </NodeHeaderButton>
           )}
           <NodeHeaderButton onClick={() => actions.open (wrap.id)}
             onHint={hint ('Open in place', 'Shows the nodes inside this wrap, where they are, in a frame. Fold it back with the frame\'s ⤡ button.')}>
-            <Maximize2 size={13} />
+            <Maximize2 size={HEADER_ICON} />
           </NodeHeaderButton>
           <NodeHeaderButton onClick={() => actions.saveToLibrary (wrap.id)}
             onHint={hint ('Save to library', 'Saves this wrap (its nodes, inner wires, settings, pins) to your wrap library under its name — then drag it from the sidebar\'s Wraps section into any project. Asks before replacing one of the same name.')}>
-            <BookmarkPlus size={13} />
+            <BookmarkPlus size={HEADER_ICON} />
           </NodeHeaderButton>
           <NodeHeaderButton onClick={() => actions.enter (wrap.id)}
             onHint={hint ('Enter', 'Shows only this wrap\'s nodes, its outside connections on rails at the sides (⌘↑). Back with "Main" at the top, ⌘↓ or Esc.')}>
-            <LogIn size={13} />
+            <LogIn size={HEADER_ICON} />
           </NodeHeaderButton>
           {power && power.count > 0 && (   // v0.0.951 — the wrap's ⏻
             <NodeHeaderButton onClick={() => actions.wrapPower (wrap.id)} active={power.anyOn} activeAccent={WRAP_ACCENT}
               onHint={hint (power.anyOn ? 'Switch the wrap off' : 'Switch the wrap on',
                 `${power.anyOn ? 'Switches off' : 'Switches back on'} every node inside that has a ⏻ (${power.count}) — each as its own ⏻ does (cut or pass-through). One undo step.`)}>
-              <Power size={11} />
+              <Power size={HEADER_ICON} />
             </NodeHeaderButton>
           )}
           <NodeHeaderButton onClick={() => actions.unwrap (wrap.id)}
             onHint={hint ('Unwrap', 'Removes the wrap and puts its nodes back on the canvas as they are (⌘⇧G). Undoable.')}>
-            <Ungroup size={13} />
+            <Ungroup size={HEADER_ICON} />
           </NodeHeaderButton>
           <NodeHeaderButton onClick={() => actions.remove (wrap.id)} danger
             onHint={hint ('Delete wrap', 'Deletes the wrap AND the nodes inside it. Undoable (⌘Z).')}>
-            <X size={13} />
+            <X size={HEADER_ICON} />
           </NodeHeaderButton>
         </div>
       </div>
@@ -1281,7 +1279,7 @@ export function WrapFrame ({ id, data, height }: NodeProps) {
         {hasControls && (   // v0.0.989 — straight to the folded box's ⚙ panel
           <NodeHeaderButton onClick={() => { setHint (null); panelOnMount.add (wrap.id); actions.close (wrap.id); }}
             onHint={{ onMouseEnter: () => setHint ({ title: 'Wrap settings', body: 'Folds the wrap and opens its ⚙ panel: the controls of every node inside.' }), onMouseLeave: () => setHint (null) }}>
-            <Settings size={11} color="var(--text-muted)" />
+            <Settings size={HEADER_ICON} color="var(--text-muted)" />
           </NodeHeaderButton>
         )}
         <NodeHeaderButton onClick={() => actions.close (wrap.id)}
@@ -1290,27 +1288,27 @@ export function WrapFrame ({ id, data, height }: NodeProps) {
         </NodeHeaderButton>
         <NodeHeaderButton onClick={() => actions.saveToLibrary (wrap.id)}
           onHint={{ onMouseEnter: () => setHint ({ title: 'Save to library', body: 'Saves this wrap to your wrap library under its name (sidebar → Wraps).' }), onMouseLeave: () => setHint (null) }}>
-          <BookmarkPlus size={13} />
+          <BookmarkPlus size={HEADER_ICON} />
         </NodeHeaderButton>
         <NodeHeaderButton onClick={() => actions.enter (wrap.id)}
           onHint={{ onMouseEnter: () => setHint ({ title: 'Enter', body: 'Shows only this wrap\'s nodes (⌘↑). Back with "Main" at the top, ⌘↓ or Esc.' }), onMouseLeave: () => setHint (null) }}>
-          <LogIn size={13} />
+          <LogIn size={HEADER_ICON} />
         </NodeHeaderButton>
         {power && power.count > 0 && (   // v0.0.951 — the wrap's ⏻
           <NodeHeaderButton onClick={() => actions.wrapPower (wrap.id)} active={power.anyOn} activeAccent={WRAP_ACCENT}
             onHint={{ onMouseEnter: () => setHint ({ title: power.anyOn ? 'Switch the wrap off' : 'Switch the wrap on',
               body: `${power.anyOn ? 'Switches off' : 'Switches back on'} every node inside that has a ⏻ (${power.count}). One undo step.` }), onMouseLeave: () => setHint (null) }}>
-            <Power size={11} />
+            <Power size={HEADER_ICON} />
           </NodeHeaderButton>
         )}
         <NodeHeaderButton onClick={() => actions.unwrap (wrap.id)}
           onHint={{ onMouseEnter: () => setHint ({ title: 'Unwrap', body: 'Removes the wrap; its nodes stay where they are. Undoable.' }), onMouseLeave: () => setHint (null) }}>
-          <Ungroup size={13} />
+          <Ungroup size={HEADER_ICON} />
         </NodeHeaderButton>
         {/* v0.0.940 — same ✕ as the folded box (user, 2026-10-17) */}
         <NodeHeaderButton onClick={() => actions.remove (wrap.id)} danger
           onHint={{ onMouseEnter: () => setHint ({ title: 'Delete wrap', body: 'Deletes the wrap AND the nodes inside it. Undoable (⌘Z).' }), onMouseLeave: () => setHint (null) }}>
-          <X size={13} />
+          <X size={HEADER_ICON} />
         </NodeHeaderButton>
       </div>
       {ins.map  ((q, k) => <FramePort key={q.handleId} q={q} top={topIn (k)}  wrapId={wrap.id} actions={actions} />)}

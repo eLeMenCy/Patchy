@@ -13,7 +13,7 @@
 import { useState, useEffect, useCallback, useContext } from 'react';
 import { NodeProps } from '@xyflow/react';
 import { Bridge } from './Bridge';
-import { NodeHandle, useNodeCollapsed, useNodeDisabled, NodeHeaderButton, NodeCollapseArrow, settingsPanelStyle, EditableTitle, commitModelName , SettingsPanelHeader } from './NodeUtils';
+import { NodeHandle, useNodeCollapsed, useNodeDisabled, NodeHeaderButton, NodeCollapseArrow, settingsPanelStyle, EditableTitle, commitModelName , SettingsPanelHeader , HEADER_ICON, headerBarStyle, headerTitleStyle } from './NodeUtils';
 import { LearnButton } from './LearnButton';   // v0.0.947
 import { useMidiLearn } from './Learn';
 import { HintContext } from './HintPanel';
@@ -97,12 +97,7 @@ export default function ChannelFilterPaxNode ({ id, data, selected }: NodeProps)
       <NodeHandle nodeId={id} label="MIDI Out" direction="out" colour={ACCENT} index={0} total={1} anchor="label" />
 
       {/* Header — same structure as SpectrumyserNode.tsx's own */}
-      <div style={{
-        display: 'flex', alignItems: 'center', padding: '4px 8px', gap: 4,
-        background: 'transparent',
-        borderBottom: collapsed ? 'none' : '1px solid color-mix(in srgb, var(--midi) 27%, transparent)',
-        cursor: 'pointer',
-      }} onDoubleClick={toggleCollapsed}>
+      <div style={headerBarStyle (collapsed, ACCENT)}   /* v0.1.10 — shared header look (was 4/8, tinted) */ onDoubleClick={toggleCollapsed}>
 
         <NodeCollapseArrow collapsed={collapsed} accent={ACCENT} />
 
@@ -110,16 +105,14 @@ export default function ChannelFilterPaxNode ({ id, data, selected }: NodeProps)
           {/* Phase 6 in-place rename, 2026-09-25 — pencil on hover */}
           <EditableTitle display={customName || 'Channel Filter'} value={customName} placeholder={'Channel Filter'}
             onCommit={commitModelName (id)}
-            textStyle={{ fontSize: 'var(--fs-title)', fontWeight: 700, color: ACCENT,
-          letterSpacing: '0.1em', fontFamily: "'Syne', sans-serif",
-          whiteSpace: 'nowrap', textTransform: 'uppercase', userSelect: 'none' }} />
+            textStyle={headerTitleStyle (ACCENT)} />
         </div>
 
 
         <div onDoubleClick={e => e.stopPropagation()}>
           <NodeHeaderButton onClick={toggleDisabled} active={! disabled} activeAccent={ACCENT}
             onHint={{ onMouseEnter: () => setHint ({ title: 'Disable / Enable Node', body: 'Disables or re-enables this node. A disabled node passes every channel through unchanged.' }), onMouseLeave: () => setHint (null) }}>
-            <Power size={11} />
+            <Power size={HEADER_ICON} />
           </NodeHeaderButton>
         </div>
 
@@ -128,14 +121,14 @@ export default function ChannelFilterPaxNode ({ id, data, selected }: NodeProps)
             onClick={() => setShowSettings (v => { const next = ! v; _settingsOpen.set (id, next); return next; })}
             active={showSettings} activeAccent={ACCENT}
             onHint={{ onMouseEnter: () => setHint ({ title: 'Channel Settings', body: 'Choose which channel to keep, and Filter/Force mode.' }), onMouseLeave: () => setHint (null) }}>
-            <Settings size={11} />
+            <Settings size={HEADER_ICON} />
           </NodeHeaderButton>
         </div>
 
         <div onDoubleClick={e => e.stopPropagation()}>
           <NodeHeaderButton onClick={() => Bridge.removeNode (id)}
             onHint={{ onMouseEnter: () => setHint ({ title: 'Delete node', body: 'Remove this node.' }), onMouseLeave: () => setHint (null) }}>
-            <X size={12} color="var(--text-muted)" />
+            <X size={HEADER_ICON} color="var(--text-muted)" />
           </NodeHeaderButton>
         </div>
       </div>

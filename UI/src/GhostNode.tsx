@@ -9,7 +9,7 @@ import { useContext, useRef } from 'react';
 import { NodeProps } from '@xyflow/react';
 import { X, Ghost } from 'lucide-react';
 import { HintContext } from './HintPanel';
-import { useNodeDelete, useNodeCollapsed, NodeHeaderButton, NodeHandle, nodeContainerStyle, portColour } from './NodeUtils';
+import { useNodeDelete, useNodeCollapsed, NodeHeaderButton, NodeHandle, nodeContainerStyle, portColour, HEADER_TINT } from './NodeUtils';
 import { FoldTriangle } from './WrapNode';
 
 interface GhostPort { id: string; label: string; type: string; direction: 'input' | 'output' }
@@ -68,8 +68,9 @@ export default function GhostNode ({ id, data, selected }: NodeProps) {
       <div
         onMouseEnter={() => setHint (hint)} onMouseLeave={() => setHint (null)}
         onDoubleClick={toggleCollapsed}
-        style={{ padding: '8px 10px 6px', borderBottom: collapsed ? 'none' : '1px dashed var(--border)', cursor: 'pointer',
-                 display: 'flex', alignItems: 'center', gap: 6 }}>
+        style={{ padding: '6px 8px', borderBottom: collapsed ? 'none' : '1px dashed var(--border)', cursor: 'pointer',
+                 background: `color-mix(in srgb, ${accent} ${HEADER_TINT}%, transparent)`,   // v0.1.10 — tinted like every header (muted grey here)   // v0.1.10 — shared header padding (was 8/10/6, gap 6)
+                 display: 'flex', alignItems: 'center', gap: 4 }}>
         <FoldTriangle collapsed={collapsed} colour={accent} />
         <Ghost size={12} color={accent} />
         <div style={{ flex: 1, minWidth: 0, fontSize: 'var(--fs-title)', fontWeight: 700, letterSpacing: '0.1em',

@@ -546,7 +546,7 @@ export function useNodeCollapsed (id: string, forceCollapsed?: boolean) {
   const toggleCollapsed = useCallback(() => {
     setCollapsed(c => {
       const next = !c;
-      updateNode(id, { style: { height: next ? 'auto' : undefined } });
+      updateNode(id, n => ({ style: { ...n.style, height: next ? 'auto' : undefined } }));   // v0.1.10 — merge, like the global fold above: replacing the style dropped its zIndex (user: a folded ghost sank behind, nearly invisible, until clicked)
       setTimeout(() => updateNodeInternals(id), 1);
       return next;
     });
@@ -680,6 +680,30 @@ export function NodeCollapseArrow ({ collapsed, accent }: { collapsed: boolean; 
   );
 }
 
+// ── Header look, shared by every node header (v0.1.10) ───────────────────────
+// User, 2026-12-11: one header for all — padding 6/8, icons 14 px in the 22 px
+// buttons, neutral separator, UPPERCASE titles. NodeHeader, GenericNode, the
+// Value hubs / Console / Monitor, the custom Pax nodes and wraps all use these,
+// so a future change happens here only.
+export const HEADER_ICON = 14;
+// v0.1.10 — header tinted with the node's accent (user: the tint the custom Pax
+// nodes had is "very slick", for every node). 9 % = their old `${hex}18`.
+export const HEADER_TINT = 9;
+export function headerBarStyle (collapsed: boolean, accent?: string): React.CSSProperties {
+  return {
+    display: 'flex', alignItems: 'center', gap: 4, padding: '6px 8px',
+    background: accent ? `color-mix(in srgb, ${accent} ${HEADER_TINT}%, transparent)` : undefined,
+    borderBottom: collapsed ? 'none' : '1px solid var(--border)',
+    cursor: 'pointer', userSelect: 'none',
+  };
+}
+export function headerTitleStyle (colour: string): React.CSSProperties {
+  return {
+    fontSize: 'var(--fs-title)', fontWeight: 700, color: colour, letterSpacing: '0.1em',
+    fontFamily: "'Syne', sans-serif", whiteSpace: 'nowrap', textTransform: 'uppercase',
+  };
+}
+
 // ── NodeHeader ────────────────────────────────────────────────────────────────
 /**
  * Standard node header bar: title on the left, action buttons on the right.
@@ -731,14 +755,9 @@ export function NodeHeader ({
           setHint(null);
       }}
       style={{
-        padding:        '6px 8px',
-        borderBottom:   collapsed ? 'none' : '1px solid var(--border)',
-        display:        'flex',
-        alignItems:     'center',
+        ...headerBarStyle (!! collapsed, accent),
         justifyContent: 'space-between',
-        gap:            4,
         cursor:         onToggleCollapsed ? 'pointer' : 'default',
-        userSelect:     'none',
       }}>
       {/* Collapse indicator + Title */}
       <div style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
@@ -747,7 +766,6 @@ export function NodeHeader ({
             onMouseEnter={() => setHint(BUTTON_HINTS.fold)}
             onMouseLeave={() => setHint(null)}
             style={{
-              fontSize:   14,
               color:      accent,
               opacity:    0.7,
               transition: 'transform 0.2s',
@@ -762,16 +780,9 @@ export function NodeHeader ({
         {rename ? (
           <EditableTitle display={title} value={rename.value} placeholder={rename.placeholder}
             onCommit={rename.onCommit}
-            textStyle={{ fontSize: 'var(--fs-title)', fontWeight: 700, color: accent, letterSpacing: '0.1em',
-                         fontFamily: "'Syne', sans-serif" }} />
+            textStyle={headerTitleStyle (accent)} />
         ) : (
-          <div style={{
-            fontSize:     'var(--fs-title)',
-            fontWeight:   700,
-            color:        accent,
-            letterSpacing:'0.1em',
-            fontFamily:   "'Syne', sans-serif",
-          }}>
+          <div style={headerTitleStyle (accent)}>
             {title}
           </div>
         )}
@@ -794,7 +805,7 @@ export function NodeHeader ({
             activeAccent={accent}
             onHint={{ onMouseEnter: () => setHint(BUTTON_HINTS.toggleDisabled), onMouseLeave: () => setHint(null) }}
           >
-            <Power size={14} />
+            <Power size={HEADER_ICON} />
           </NodeHeaderButton>
         )}
 
@@ -809,7 +820,7 @@ export function NodeHeader ({
             activeAccent={accent}
             onHint={{ onMouseEnter: () => setHint(BUTTON_HINTS.settings), onMouseLeave: () => setHint(null) }}
           >
-            <Settings size={14} />
+            <Settings size={HEADER_ICON} />
           </NodeHeaderButton>
         )}
 
@@ -817,7 +828,7 @@ export function NodeHeader ({
         <NodeHeaderButton onClick={onDelete} danger
           onHint={{ onMouseEnter: () => setHint(BUTTON_HINTS.deleteNode), onMouseLeave: () => setHint(null) }}
         >
-          <X size={14} />
+          <X size={HEADER_ICON} />
         </NodeHeaderButton>
       </div>
     </div>

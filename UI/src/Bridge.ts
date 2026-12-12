@@ -78,6 +78,7 @@ export interface RawConnection {
 export interface PortActivityEntry {
   id:      string;    // nodeId
   midi:    number;    // event count (0 = inactive)
+  sent?:   number;    // v0.1.11 — MIDI Out device: events that passed its channel filter (header flash)
   l:       number;    // audio RMS left  ×1000
   r:       number;    // audio RMS right ×1000
   portRms: number[];  // per-output-port RMS ×1000 for multi-port nodes

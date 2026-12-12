@@ -63,6 +63,7 @@ struct PortActivity
 {
     juce::String      nodeId;
     int               midiOutEvents = 0;   // MIDI events since last push
+    int               deviceSent    = 0;   // v0.1.11 — MIDI Out device: events that passed its channel filter (header flash)
     float             audioRmsL     = 0.f;
     float             audioRmsR     = 0.f;
     std::vector<float> portRms;           // per-output-port RMS for multi-port nodes

@@ -1259,6 +1259,8 @@ public:
                 a.inputChannelActivity  = matrix->drainInputChannelActivity();
                 a.outputChannelActivity = matrix->drainOutputChannelActivity();
             }
+            else if (auto* midiOut = dynamic_cast<MidiOutDeviceNode*> (node.get()))   // v0.1.11 — header flash
+                a.deviceSent = midiOut->drainSentEvents();
             else if (auto* morpher = dynamic_cast<MidiMorpherNode*> (node.get()))   // v0.0.926
             {
                 const auto f   = morpher->drainFeedback();
@@ -1564,7 +1566,7 @@ public:
             else
                 portInUseChanged = portInUseReported.erase (node->id) > 0;
 
-            if (a.midiOutEvents > 0 || a.audioRmsL > 0.f || a.audioRmsR > 0.f
+            if (a.midiOutEvents > 0 || a.deviceSent > 0 || a.audioRmsL > 0.f || a.audioRmsR > 0.f
                 || ! a.incomingNotes.empty() || ! a.paxReadOnlyValues.empty()
                 || ! a.genericValuePortValues.empty() || portInUseChanged
                 || bytesChanged

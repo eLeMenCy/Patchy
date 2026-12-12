@@ -81,6 +81,8 @@ const PAX_PORT_OFFSET_OVERRIDES: Record<string, { in?: number; out?: number; anc
   // aligned with the slider rail (user's request, 2026-09-25).
   'Splitter':    { anchor: 'rail' },
 };
+const MIDI_SENT_FLASH = '#B2EBF2';   // v0.1.11 — App's MIDI_FLASH (wire flash colour)
+
 function GenericNode({ id, data, selected }: NodeProps) {
   perfCount ('render GenericNode');   // v0.0.994 — overlay: how often it re-renders
   const nodeData = data as NodeData;
@@ -207,6 +209,24 @@ function GenericNode({ id, data, selected }: NodeProps) {
       setUdpMulticastAddr(parsed?.udpMulticastAddr ?? '');
     } catch {}
   }, [nodeData.settingsJson, isUdpDevice]);
+
+  // v0.1.11 — MIDI Out device: its header's top strip flashes on each event
+  // that passes its channel filter (every event in omni). User, 2026-12-12.
+  // DOM writes only (30 Hz), no re-render.
+  const sentFlashRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (nodeData.nodeType !== 2) return;
+    return Bridge.onPortActivity((entries) => {
+      const e = entries.find(x => x.id === id);
+      const el = sentFlashRef.current;
+      if (! e || ! (e.sent && e.sent > 0) || ! el) return;
+      el.style.transition = 'none';
+      el.style.opacity    = '1';
+      void el.offsetWidth;                          // restart the fade
+      el.style.transition = 'opacity 300ms ease-out';
+      el.style.opacity    = '0';
+    });
+  }, [id, nodeData.nodeType]);
 
   // Byte-rate label for UDP In nodes — subscribe to 30Hz port activity, compute B/s
   const [udpByteRate, setUdpByteRate] = useState<string>('');
@@ -562,6 +582,13 @@ function GenericNode({ id, data, selected }: NodeProps) {
         ...nodeContainerStyle(theme.accent, !!selected, { bg: 'var(--surface)', glow: theme.glow, disabled }),
       }}
     >
+      {isMidiOutDevice && (   /* v0.1.11 — flash over the 3 px top strip (see sentFlashRef) */
+        <div ref={sentFlashRef} style={{
+          position: 'absolute', top: -3, left: -1, right: -1, height: 3, opacity: 0, pointerEvents: 'none',
+          background: MIDI_SENT_FLASH, borderRadius: 'var(--radius) var(--radius) 0 0',
+          boxShadow: `0 0 6px ${MIDI_SENT_FLASH}`,
+        }} />
+      )}
       {/* Header */}
       <div
         onDoubleClick={toggleCollapsed}

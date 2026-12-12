@@ -170,6 +170,17 @@ public:
         // matching MIDI CH. MATRIX's own established convention: it was
         // never addressable by a per-channel filter in the first place.
         const std::uint16_t mask = channelFilter.load (std::memory_order_relaxed);
+        // v0.1.11 — header flash (user, 2026-12-12): events that pass the
+        // channel filter (all of them in omni; channel-less always pass)
+        {
+            int passed = 0;
+            for (const auto& meta : inputMidi)
+            {
+                const int ch = meta.getMessage().getChannel();
+                if (mask == 0 || ch == 0 || (mask & static_cast<std::uint16_t> (1u << (ch - 1))) != 0) ++passed;
+            }
+            if (passed > 0) sentEvents.fetch_add (passed, std::memory_order_relaxed);
+        }
         // v0.0.960 — a virtual port: the other apps get it
         if (auto* vp = virtualOut.load (std::memory_order_relaxed))
             for (const auto& meta : inputMidi)
@@ -195,6 +206,8 @@ public:
     // (see this project's own established "commit alone doesn't reach a
     // running node" lesson) — bypasses the rebuild requirement entirely.
     void setChannelFilter (std::uint16_t mask) { channelFilter.store (mask, std::memory_order_relaxed); }
+    /** v0.1.11 — events that passed the channel filter since the last poll (header flash) */
+    int  drainSentEvents()                      { return sentEvents.exchange (0, std::memory_order_relaxed); }
 
     /** v0.0.948 — Panic (audio thread, called by the graph before process):
         a Note Off for every note this node sent and hasn't released, then
@@ -230,6 +243,7 @@ private:
     std::atomic<bool>                 dawOutput { false };   // v0.0.919 — see isDawOutput()
     juce::SpinLock outputLock;   // protects output from the message-thread/audio-thread race above
     std::atomic<std::uint16_t> channelFilter { 0 }; // one bit per channel (1-16); 0 = omni
+    std::atomic<int>           sentEvents { 0 };    // v0.1.11 — see drainSentEvents()
     std::array<std::bitset<128>, 16> held {};        // v0.0.948 — audio thread only (see process / addPanic)
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (MidiOutDeviceNode)
 };

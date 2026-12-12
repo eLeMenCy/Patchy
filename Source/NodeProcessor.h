@@ -22,6 +22,13 @@ public:
     void recordMidiActivity (int count) { midiEventsSinceLastPoll.fetch_add (count, std::memory_order_relaxed); }
     int  drainMidiActivity()            { return midiEventsSinceLastPoll.exchange (0, std::memory_order_relaxed); }
 
+    // v0.1.11 / v0.1.12 — Out devices: what really left (MIDI Out: passed its
+    // channel filter; UDP / OSC Out: socket write succeeded; MQTT Publish:
+    // published while connected). Drives the header-strip flash ("sent").
+    std::atomic<int> deviceSentSinceLastPoll { 0 };
+    void recordDeviceSent (int count)   { deviceSentSinceLastPoll.fetch_add (count, std::memory_order_relaxed); }
+    virtual int drainDeviceSent()       { return deviceSentSinceLastPoll.exchange (0, std::memory_order_relaxed); }
+
     // ── Generic MIDI Learn (v0.0.929) ────────────────────────────────────
     // Any node can offer Learn: the UI arms it (WebBridge key "learnArm"),
     // the node calls captureLearn() at the top of its process(), the first

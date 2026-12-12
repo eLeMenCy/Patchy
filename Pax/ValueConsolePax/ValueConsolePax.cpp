@@ -14,9 +14,15 @@
  * Parameters: 0 Count (faders shown, 1–16), then 6 per fader from index 1:
  *   1 + 6k + { 0 Value, 1 Low, 2 High, 3 Ramp, 4 Period, 5 Out (ro) }.
  *
- * Sends on change only (a fader at rest sends nothing), once on load so what's
- * downstream starts from the console's state, and every block while ramping.
- * Only the faders shown send.
+ * Sends on change only (a fader at rest sends nothing), once on file / session
+ * open so what's downstream starts from the console's state, and every block
+ * while ramping. Only the faders shown send.
+ * v0.1.12 — not on a graph rebuild (user: every node dropped anywhere made the
+ * console re-send all its faders — downstream ports and wires flashed, and
+ * Value to UDP / MQTT … re-sent): the host restores Out (what was last sent)
+ * on a rebuild, which marks it sent; on file open the host sets Out to
+ * 1e9 ("unknown"), so it differs and is sent once. A fresh console sends nothing
+ * until a fader moves.
  */
 
 #include "../PaxAPI.h"
@@ -27,7 +33,7 @@
 static constexpr int kFaders = 16;
 static constexpr int kPer    = 6;
 
-struct Fader { float value = 0.f, low = 0.f, high = 1.f, ramp = 0.f, period = 4.f, out = 0.f; double phase = 0.0; bool sent = false; float lastSent = 0.f; };
+struct Fader { float value = 0.f, low = 0.f, high = 1.f, ramp = 0.f, period = 4.f, out = 0.f; double phase = 0.0; bool sent = true; float lastSent = 0.f; };   // v0.1.12 — sent: a fresh fader (0) has nothing new to say
 
 struct ValueConsolePax
 {
@@ -144,7 +150,7 @@ void PAX_setParameter (PAX_Instance* i, int index, float v)
                   if (on && f.ramp < 0.5f) f.phase = f.value * 0.5;   // start the sweep from where the fader is
                   f.ramp = on ? 1.f : 0.f; break; }
         case 4: f.period = std::clamp (v, 0.1f, 60.f);         break;
-        case 5: f.out    = v;                                   break;   // restored on rebuild
+        case 5: f.out    = v; f.lastSent = v; f.sent = true;   break;   // restored on rebuild: already sent (v0.1.12); file open passes 1e9 → differs → sent once
         default: break;
     }
 }

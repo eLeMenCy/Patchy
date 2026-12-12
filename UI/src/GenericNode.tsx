@@ -81,7 +81,14 @@ const PAX_PORT_OFFSET_OVERRIDES: Record<string, { in?: number; out?: number; anc
   // aligned with the slider rail (user's request, 2026-09-25).
   'Splitter':    { anchor: 'rail' },
 };
-const MIDI_SENT_FLASH = '#B2EBF2';   // v0.1.11 — App's MIDI_FLASH (wire flash colour)
+// v0.1.11 / v0.1.12 — Out devices whose header strip flashes on what they
+// really send, by nodeType, in their wire-flash colour (App's *_FLASH)
+const SENT_FLASH: Record<number, string> = {
+  2:  '#B2EBF2',   // MIDI Out      — MIDI_FLASH
+  9:  '#93c5fd',   // UDP Out       — UDP_FLASH
+  11: '#67e8f9',   // OSC Out       — OSC_FLASH
+  23: '#fb7185',   // MQTT Publish  — MQTT_FLASH
+};
 
 function GenericNode({ id, data, selected }: NodeProps) {
   perfCount ('render GenericNode');   // v0.0.994 — overlay: how often it re-renders
@@ -212,10 +219,13 @@ function GenericNode({ id, data, selected }: NodeProps) {
 
   // v0.1.11 — MIDI Out device: its header's top strip flashes on each event
   // that passes its channel filter (every event in omni). User, 2026-12-12.
-  // DOM writes only (30 Hz), no re-render.
+  // v0.1.12 — also UDP Out, OSC Out (socket write succeeded) and MQTT Publish
+  // (published while connected): a flashing wire under a dark header = check
+  // the node's settings. DOM writes only (30 Hz), no re-render.
   const sentFlashRef = useRef<HTMLDivElement>(null);
+  const sentFlashColour = SENT_FLASH[nodeData.nodeType as number];
   useEffect(() => {
-    if (nodeData.nodeType !== 2) return;
+    if (! SENT_FLASH[nodeData.nodeType as number]) return;
     return Bridge.onPortActivity((entries) => {
       const e = entries.find(x => x.id === id);
       const el = sentFlashRef.current;
@@ -582,11 +592,11 @@ function GenericNode({ id, data, selected }: NodeProps) {
         ...nodeContainerStyle(theme.accent, !!selected, { bg: 'var(--surface)', glow: theme.glow, disabled }),
       }}
     >
-      {isMidiOutDevice && (   /* v0.1.11 — flash over the 3 px top strip (see sentFlashRef) */
+      {sentFlashColour && (   /* v0.1.11 — flash over the 3 px top strip (see sentFlashRef) */
         <div ref={sentFlashRef} style={{
           position: 'absolute', top: -3, left: -1, right: -1, height: 3, opacity: 0, pointerEvents: 'none',
-          background: MIDI_SENT_FLASH, borderRadius: 'var(--radius) var(--radius) 0 0',
-          boxShadow: `0 0 6px ${MIDI_SENT_FLASH}`,
+          background: sentFlashColour, borderRadius: 'var(--radius) var(--radius) 0 0',
+          boxShadow: `0 0 6px ${sentFlashColour}`,
         }} />
       )}
       {/* Header */}

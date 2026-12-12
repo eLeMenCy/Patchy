@@ -426,7 +426,8 @@ private:
                                : targetHost;
             if (dest.isEmpty()) continue;
 
-            socket->write (dest, port, pkt.data.data(), pkt.size);
+            if (socket->write (dest, port, pkt.data.data(), pkt.size) > 0)
+                recordDeviceSent (1);   // v0.1.12 — header flash: it really left
         }
     }
 

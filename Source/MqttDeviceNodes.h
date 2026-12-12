@@ -654,6 +654,14 @@ public:
         return conn != nullptr && conn->connected.load();
     }
 
+    /** v0.1.12 — messages really published since the last poll (header flash) */
+    int drainDeviceSent() override
+    {
+        std::shared_ptr<PublishConnection> conn;
+        { const juce::SpinLock::ScopedLockType sl (connectionLock); conn = connection; }
+        return NodeProcessor::drainDeviceSent() + (conn != nullptr ? conn->published.exchange (0, std::memory_order_relaxed) : 0);
+    }
+
 private:
     /** Everything mosquitto-related for one connection attempt plus its
      *  ongoing send loop, owned jointly by this node and (for as long as
@@ -751,8 +759,13 @@ private:
                 const juce::String payload = mqttPayloadText (v);   // v0.0.996
                 auto payloadUtf8 = payload.toRawUTF8();
 
-                mosquitto_publish (mosq, nullptr, pubTopic.toRawUTF8(),
+                const int prc = mosquitto_publish (mosq, nullptr, pubTopic.toRawUTF8(),
                                    (int) strlen (payloadUtf8), payloadUtf8, qos, retain);
+                // v0.1.12 — header flash: only when it really went out (QoS > 0
+                // can be queued by libmosquitto while disconnected and still
+                // return success, hence `connected` too)
+                if (prc == MOSQ_ERR_SUCCESS && connected.load())
+                    published.fetch_add (1, std::memory_order_relaxed);
             }
         }
 
@@ -812,6 +825,7 @@ private:
         juce::String      hostForLog;   // set alongside topic/qos/retain, used only for the
         int               portForLog = 0;   // onConnectTrampoline log line
         std::atomic<bool> connected  { false };
+        std::atomic<int>  published  { 0 };   // v0.1.12 — drained by MqttPublishNode::drainDeviceSent()
         std::atomic<bool> shouldStop { false };
     };
 

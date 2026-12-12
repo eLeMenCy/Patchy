@@ -620,8 +620,8 @@ private:
                                    : oscAddress.toRawUTF8();
 
             int msgLen = OscCodec::serialise (addr, v, buf.data(), kBufCap);
-            if (msgLen > 0)
-                socket->write (targetHost, port, buf.data(), msgLen);
+            if (msgLen > 0 && socket->write (targetHost, port, buf.data(), msgLen) > 0)
+                recordDeviceSent (1);   // v0.1.12 — header flash: it really left
         }
     }
 

@@ -1081,6 +1081,15 @@ void PatchyProcessor::setStateInformation (const void* data, int sizeInBytes)
                         if (4 + 6 * k < a->size() && ! (*a)[4 + 6 * k].isObject()) a->set (4 + 6 * k, 0.0);
                     restoredNode.settingsJson = juce::JSON::toString (arr, true);
                 }
+            // v0.1.12 — Out (6 + 6k) = "unknown" on file / session open, so each
+            // fader sends once (a rebuild restores the real Out: nothing re-sent)
+            arr = juce::JSON::parse (restoredNode.settingsJson);
+            if (auto* a = arr.getArray())
+            {
+                for (int k = 0; k < 16; ++k)
+                    if (6 + 6 * k < a->size() && ! (*a)[6 + 6 * k].isObject()) a->set (6 + 6 * k, 1.0e9);
+                restoredNode.settingsJson = juce::JSON::toString (arr, true);
+            }
         }
         restoredNode.disabled         = (bool) nd->getProperty ("disabled");
         // Phase 6 rename fix, 2026-09-25 — this is the file-open / plugin-

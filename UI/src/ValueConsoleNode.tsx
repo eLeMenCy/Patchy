@@ -92,7 +92,7 @@ export default function ValueConsoleNode ({ id, data, selected }: NodeProps) {
   return (
     <div style={{
       display: 'inline-block', minWidth: 250, background: 'var(--surface)',
-      border: `1px solid ${selected ? accent : 'var(--border)'}`, borderTop: `3px solid ${accent}`,
+      border: `1px solid ${selected ? accent : 'var(--border)'}`,
       borderRadius: 'var(--radius)', fontFamily: "'JetBrains Mono', monospace",
       filter: disabled ? 'grayscale(0.8) opacity(0.55)' : 'none', transition: 'filter .15s', position: 'relative',
     }}>

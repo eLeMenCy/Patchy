@@ -426,7 +426,6 @@ function AudioMonitorNode ({ id, data, selected }: NodeProps) {
       minWidth: W,   // was width — grows with a long title (in-place rename, 2026-09-25)
       background: 'var(--surface)',
       border: `1px solid ${selected ? 'var(--audio)' : 'var(--border)'}`,
-      borderTop: '3px solid var(--audio)',
       borderRadius: 'var(--radius)',
       boxShadow: selected
         ? '0 0 0 1px var(--audio), 0 8px 32px var(--audio-glow)'

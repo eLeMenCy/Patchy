@@ -86,7 +86,6 @@ export default function ChannelFilterPaxNode ({ id, data, selected }: NodeProps)
       display: 'inline-block', width: 'fit-content',
       background: 'var(--surface)',
       border: `1px solid ${selected ? ACCENT : 'var(--border)'}`,
-      borderTop: `3px solid ${ACCENT}`,
       borderRadius: 'var(--radius)',
       fontFamily: "'JetBrains Mono', monospace",
       filter: disabled ? 'grayscale(0.8) opacity(0.55)' : 'none',

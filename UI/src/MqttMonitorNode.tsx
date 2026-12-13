@@ -233,7 +233,6 @@ export const MqttMonitorNode = memo(function MqttMonitorNode({ id, data, selecte
         minWidth: displayW + 2,   // was width — grows with a long title (in-place rename, 2026-09-25)
         background: 'var(--surface)',
         border: `1px solid ${selected ? 'var(--mqtt)' : 'var(--border)'}`,
-        borderTop: '3px solid var(--mqtt)',
         borderRadius: 'var(--radius)',
         boxShadow: selected ? '0 0 0 1px var(--mqtt), 0 8px 32px var(--mqtt-glow)' : '0 4px 16px rgba(0,0,0,.5)',
         position: 'relative',

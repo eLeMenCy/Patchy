@@ -132,7 +132,7 @@ export default function ValueMonitorNode ({ id, data, selected }: NodeProps) {
   return (
     <div style={{
       display: 'inline-block', width: 220, background: 'var(--surface)',   // fixed: a canvas sized from its own width grew the node (user: "huge")
-      border: `1px solid ${selected ? accent : 'var(--border)'}`, borderTop: `3px solid ${accent}`,
+      border: `1px solid ${selected ? accent : 'var(--border)'}`,
       borderRadius: 'var(--radius)', fontFamily: "'JetBrains Mono', monospace", position: 'relative',
     }}>
       {port && <NodeHandle nodeId={id} portId={port.id} label={port.label} direction="in" colour="var(--value)" index={0} total={1} anchor="value" />}

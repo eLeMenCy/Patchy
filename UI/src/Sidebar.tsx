@@ -120,7 +120,7 @@ function paxInfoToPorts (p: PaxInfo): { type: string; label: string; direction: 
 // v0.0.938 — a saved wrap: drag it onto the canvas (lands folded there)
 // v0.0.939 — hover: ✎ rename (inline, Enter keeps, Esc cancels), 🗑 delete
 // (asks, moves the file to the Trash)
-function WrapItem({ item }: { item: WrapLibraryItem }) {
+function WrapItem({ item, accent = 'var(--generic)', dim }: { item: WrapLibraryItem; accent?: string; dim?: string }) {   // v0.1.13 — accent: a built-in wrap takes its section's colour
   const { setHint } = useContext(HintContext);
   const [hover, setHover]     = useState(false);
   const [editing, setEditing] = useState(false);
@@ -134,13 +134,13 @@ function WrapItem({ item }: { item: WrapLibraryItem }) {
   return (
     <div draggable={!editing && !usePointerDrag}
       onDragStart={e => { e.dataTransfer.setData('text/plain', JSON.stringify({ wrapFile: item.file })); e.dataTransfer.effectAllowed = 'copy'; }}
-      onPointerDown={e => { if (!editing) startPointerDrag(e, JSON.stringify({ wrapFile: item.file }), item.name, 'var(--generic)'); }}
+      onPointerDown={e => { if (!editing) startPointerDrag(e, JSON.stringify({ wrapFile: item.file }), item.name, accent); }}
       onMouseEnter={e => {
         const el = e.currentTarget as HTMLDivElement;
-        el.style.borderColor = 'var(--generic)';
+        el.style.borderColor = accent;
         setHover(true);
         setHint(item.factory
-          ? { title: item.name, body: `A ready-made converter, built into Patchy: ${item.name.replace(' → ', ' to Value → Value to ')}. Drag it onto the canvas: a copy lands there, folded, with the essentials on the box (what it listens to, what it sends, the Output range). Open it for everything else; 🔖 Save to library keeps your edited version.` }
+          ? { title: item.name, body: `A built-in wrap — a converter that comes with Patchy: ${item.name.replace(' → ', ' to Value → Value to ')}. Drag it onto the canvas: a copy lands there, folded, with the essentials on the box (what it listens to, what it sends, the Output range). Open it for everything else; 🔖 Save to library keeps your edited version.` }
           : { title: item.name, body: `A saved wrap${item.nodes ? ` (${item.nodes} nodes)` : ''}. Drag it onto the canvas: an independent copy lands there, folded — its nodes, inner wires, settings and pins. ✎ renames it, 🗑 moves it to the Trash.` });
       }}
       onMouseLeave={e => { (e.currentTarget as HTMLDivElement).style.borderColor = 'var(--border)'; setHover(false); setHint(null); }}
@@ -149,7 +149,12 @@ function WrapItem({ item }: { item: WrapLibraryItem }) {
         border: '1px solid var(--border)', background: 'var(--surface)', cursor: 'grab', userSelect: 'none',
         transition: 'border-color .15s',
       }}>
-      <span style={{ color: 'var(--generic)', fontSize: 12, width: 14, textAlign: 'center' }}>▣</span>
+      {item.factory ? (   /* v0.1.13 — a built-in wrap: the Pax / built-ins' 28 px icon box (user) */
+        <div style={{ width: 28, height: 28, borderRadius: 4, flexShrink: 0, background: dim ?? 'transparent', border: `1px solid ${accent}`,
+                      display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 14, color: accent }}>▣</div>
+      ) : (
+        <span style={{ color: accent, fontSize: 12, width: 14, textAlign: 'center' }}>▣</span>
+      )}
       <div style={{ minWidth: 0, flex: 1 }}>
         {editing ? (
           <input autoFocus value={draft} spellCheck={false} autoComplete="off"
@@ -162,9 +167,12 @@ function WrapItem({ item }: { item: WrapLibraryItem }) {
             style={{ width: '100%', fontSize: 11, background: 'var(--surface2)', color: 'var(--text)',
                      border: '1px solid var(--border-hi)', borderRadius: 3, padding: '1px 4px', outline: 'none' }} />
         ) : (
-          <div style={{ fontSize: 11, color: 'var(--text)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{item.name}</div>
+          <div style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis',
+                        ...(item.factory   // v0.1.13 — a built-in wrap's name looks like its section's Pax names (user)
+                          ? { fontFamily: "'Syne', sans-serif", fontWeight: 600, fontSize: 10, color: accent, letterSpacing: '0.06em' }
+                          : { fontSize: 11, color: 'var(--text)' }) }}>{item.name}</div>
         )}
-        <div style={{ fontSize: 9, color: 'var(--text-muted)' }}>{item.factory ? 'Converter' : item.nodes ? `${item.nodes} nodes` : 'Wrap'}</div>
+        <div style={{ fontSize: 9, color: 'var(--text-muted)' }}>{item.factory ? 'Built-in wrap' : item.nodes ? `${item.nodes} nodes` : 'Wrap'}</div>
       </div>
       {hover && !editing && !item.factory && (
         <div style={{ display: 'flex', gap: 2, flexShrink: 0 }}>
@@ -455,6 +463,8 @@ export default function Sidebar() {
       {BUILTIN_GROUPS.map(group => {
         const proto = PROTOCOL_OF_GROUP[group.label];
         const pax = paxItems.filter(p => paxSource(p) === proto).sort((a, b) => a.name.localeCompare(b.name));
+        // v0.1.13 — built-in wraps sit in their source's section, after its Pax (user: like the Pax)
+        const builtIn = factoryLib.filter(w => w.name.split(' → ')[0] === group.label).sort((a, b) => a.name.localeCompare(b.name));
         return (
           <Section key={group.label} label={group.label} accent={group.accent}>
             {group.nodes.map(n => (
@@ -469,6 +479,7 @@ export default function Sidebar() {
                   icon="⬡" paxName={p.name} paxInfo={p} />
               );
             })}
+            {builtIn.map(w => <WrapItem key={w.file} item={w} accent={group.accent} dim={group.dim} />)}
           </Section>
         );
       })}
@@ -509,14 +520,10 @@ export default function Sidebar() {
           Wraps
         </div>
       </div>
-      {/* v0.1.5 — ready-made converter wraps, built into Patchy (read-only) */}
-      {factoryLib.length > 0 && (
-        <Section label="Factory" accent="var(--generic)">
-          {factoryLib.map(w => <WrapItem key={w.file} item={w} />)}
-        </Section>
-      )}
+      {/* v0.1.5 — ready-made converter wraps, built into Patchy (read-only).
+          v0.1.13 — moved to their source's section above, named Built-in (user) */}
       {wrapLib.length > 0 ? (
-        <Section label="Library" accent="var(--generic)">
+        <Section label="My Library" accent="var(--generic)">   {/* v0.1.13 — was "Library" (user) */}
           {wrapLib.map(w => <WrapItem key={w.file} item={w} />)}
         </Section>
       ) : (

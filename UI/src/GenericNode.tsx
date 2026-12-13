@@ -364,6 +364,19 @@ function GenericNode({ id, data, selected }: NodeProps) {
     return unsub;
   }, [id, nodeData.nodeType]);
 
+  // v0.1.13 — the selected MIDI / Audio device's name, while it's in the
+  // device list (cached by Bridge, replayed on subscribe); '' otherwise
+  const [deviceTitle, setDeviceTitle] = useState('');
+  useEffect(() => {
+    const t = nodeData.nodeType as number, sel = (nodeData.selectedDeviceId as string | undefined) ?? '';
+    if (t < 1 || t > 4 || ! sel || sel.startsWith ('virtual')) { setDeviceTitle (''); return; }
+    const pick = (devs: Array<{ id: string; name: string; unavailable?: boolean }> | undefined) =>
+      setDeviceTitle ((devs ?? []).find (d => d.id === sel && ! d.unavailable)?.name ?? '');
+    return t <= 2
+      ? Bridge.onMidiDevices (l => pick (t === 2 ? l.midiOutDevices : l.midiInDevices))
+      : Bridge.onAudioDevices (l => pick (t === 4 ? l.audioOutDevices : l.audioInDevices));
+  }, [nodeData.nodeType, nodeData.selectedDeviceId]);
+
   // DMX state
   const [dmxDevicePath, setDmxDevicePath] = useState('');
   const [dmxUniverse,   setDmxUniverse]   = useState(0);
@@ -583,18 +596,26 @@ function GenericNode({ id, data, selected }: NodeProps) {
   const vPort = (nodeData.nodeType === 1 || nodeData.nodeType === 2) ? virtualPortNumber (nodeData.selectedDeviceId as string | undefined) : 0;
   const vTag  = nodeData.nodeType === 1 ? 'MIDI VIN' : 'MIDI VOUT';
   const vTitle = `${customName || vTag} (${vPort})`;
+  // v0.1.13 — MIDI / Audio / DMX In / Out: the selected device's name is the
+  // title (user). Only while the device is really there — none selected, or
+  // missing when a file opens → the default title. A name typed by the user
+  // always wins (customName), device or not.
+  const dmxPortTitle = isDmxDevice && dmxDevicePath && serialPorts.includes (dmxDevicePath)
+    ? dmxDevicePath.replace ('/dev/cu.', '').replace ('/dev/', '') : '';
+  const autoTitle  = deviceTitle || dmxPortTitle;
+  const shownTitle = customName || autoTitle || theme.tag;
 
   return (
     <div
       style={{
-        minWidth:   (isUdpDevice || isOscDevice || isMqttSubscribeDevice || isMqttPublishDevice || isArtNetDevice || isDmxDevice) ? 310 : Math.max((vPort > 0 ? vTitle : theme.tag).length * 10 + 80, 220),   // v0.0.960 — room for a virtual port's (renamed) title + its pencil
+        minWidth:   (isUdpDevice || isOscDevice || isMqttSubscribeDevice || isMqttPublishDevice || isArtNetDevice || isDmxDevice) ? 310 : Math.max((vPort > 0 ? vTitle : shownTitle).length * 10 + 80, 220),   // v0.0.960 — room for a virtual port's (renamed) title + its pencil
         userSelect: 'none',
         ...nodeContainerStyle(theme.accent, !!selected, { bg: 'var(--surface)', glow: theme.glow, disabled }),
       }}
     >
       {sentFlashColour && (   /* v0.1.11 — flash over the 3 px top strip (see sentFlashRef) */
         <div ref={sentFlashRef} style={{
-          position: 'absolute', top: -3, left: -1, right: -1, height: 3, opacity: 0, pointerEvents: 'none',
+          position: 'absolute', top: -1, left: -1, right: -1, height: 3, opacity: 0, pointerEvents: 'none',   // v0.1.13 — over the 1 px top border + 2 px (no 3 px top line any more)
           background: sentFlashColour, borderRadius: 'var(--radius) var(--radius) 0 0',
           boxShadow: `0 0 6px ${sentFlashColour}`,
         }} />
@@ -635,7 +656,7 @@ function GenericNode({ id, data, selected }: NodeProps) {
           ) : (
             // v0.0.963 — every node renamable, device nodes too (user, 2026-11-03:
             // several Audio Outs on one interface, IAC buses… a name tells them apart)
-            <EditableTitle display={customName || theme.tag} value={customName} placeholder={theme.tag}
+            <EditableTitle display={shownTitle} value={customName} placeholder={autoTitle || theme.tag}
               onCommit={commitModelName (id)}
               textStyle={headerTitleStyle (theme.accent)} />
           )}

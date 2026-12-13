@@ -183,7 +183,6 @@ export const DmxMonitorNode = memo(function DmxMonitorNode ({ id, data, selected
     <div style={{
       background: 'var(--surface)',
       border: `1px solid ${selected ? ACCENT : 'var(--border)'}`,
-      borderTop: `3px solid ${ACCENT}`,
       borderRadius: 'var(--radius)',
       boxShadow: selected ? `0 0 0 1px ${ACCENT}, 0 8px 32px var(--dmx-glow)` : '0 4px 16px rgba(0,0,0,.5)',
       minWidth: nodeW, fontFamily: "'JetBrains Mono', monospace", position: 'relative',

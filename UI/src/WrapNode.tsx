@@ -838,7 +838,7 @@ export function WrapNode ({ id, data, selected }: NodeProps) {
   return (
     <div onDoubleClick={() => actions.open (wrap.id)} style={{
       minWidth: 220, background: 'var(--surface)',
-      border: `1px solid ${selected ? WRAP_ACCENT : 'var(--border-hi)'}`, borderTop: `3px solid ${WRAP_ACCENT}`,
+      border: `1px solid ${selected ? WRAP_ACCENT : 'var(--border-hi)'}`,
       borderRadius: 'var(--radius)', position: 'relative', fontFamily: "'JetBrains Mono', monospace",
       boxShadow: selected ? `0 0 0 1px ${WRAP_ACCENT}, 0 8px 32px var(--generic-glow)`
                           : '0 4px 16px rgba(0,0,0,.5), 4px 4px 0 -1px var(--surface2), 4px 4px 0 0 var(--border)',

@@ -45,6 +45,8 @@ function parseSettings (json: string | undefined): MidiChMatrixSettings {
   } catch { return fallback; }
 }
 
+const CELL_FLASH = '#B2EBF2';   // v0.1.13 — the MIDI wire-flash colour (App's MIDI_FLASH)
+
 export default function MidiChMatrixNode ({ id, data, selected }: NodeProps) {
   const { disabled, toggleDisabled }    = useNodeDisabled (id, (data as any).disabled);
   const { collapsed, toggleCollapsed }  = useNodeCollapsed (id, (data as any)._forceCollapsed);
@@ -154,7 +156,6 @@ export default function MidiChMatrixNode ({ id, data, selected }: NodeProps) {
       width: 'fit-content',
       background: 'var(--surface)',
       border: `1px solid ${selected ? ACCENT : 'var(--border)'}`,
-      borderTop: `3px solid ${ACCENT}`,
       borderRadius: 'var(--radius)',
       boxShadow: selected ? `0 0 0 1px ${ACCENT}, 0 8px 32px var(--midi-glow)` : '0 4px 16px rgba(0,0,0,.5)',
       fontFamily: "'JetBrains Mono', monospace",
@@ -255,7 +256,7 @@ export default function MidiChMatrixNode ({ id, data, selected }: NodeProps) {
                 <div key={`rl${r}`} style={{
                   gridColumn: 1, gridRow: r + 1,
                   fontSize: 'var(--fs-label)', lineHeight: '22px', userSelect: 'none', whiteSpace: 'nowrap',
-                  color: isFlashing ? ACCENT : isHoverAligned ? 'color-mix(in srgb, var(--midi) 75%, var(--text-muted))' : 'var(--text-muted)',
+                  color: isFlashing ? CELL_FLASH : isHoverAligned ? 'color-mix(in srgb, var(--midi) 75%, var(--text-muted))' : 'var(--text-muted)',
                   fontWeight: isFlashing ? 700 : 400,
                 }}>Ch. {r + 1}</div>
               );
@@ -265,6 +266,11 @@ export default function MidiChMatrixNode ({ id, data, selected }: NodeProps) {
             {Array.from ({ length: gridSize }, (_, r) =>
               Array.from ({ length: gridSize }, (_, c) => {
                 const isOn           = settings.cells.some (([cr, cc]) => cr === r && cc === c);
+                // v0.1.13 — a mapped cell flashes when its input channel had an
+                // event: every mapped cell of that row really emitted on its
+                // column (MidiChMatrixNode.h), so no extra backend data. Not
+                // while disabled (identity pass-through, the matrix isn't used).
+                const isCellFlash    = isOn && ! disabled && (flashRef.current.in.get (r) ?? 0) > Date.now();
                 const isIntersection = !! hoveredCell && hoveredCell.r === r && hoveredCell.c === c;
                 const isInBand       = !! hoveredCell && ! isIntersection && (hoveredCell.r === r || hoveredCell.c === c);
                 return (
@@ -275,12 +281,16 @@ export default function MidiChMatrixNode ({ id, data, selected }: NodeProps) {
                     style={{
                       gridColumn: c + 2, gridRow: r + 1,
                       width: 22, height: 22, borderRadius: 2, cursor: 'pointer',
-                      background: isOn
+                      background: isCellFlash
+                        ? CELL_FLASH
+                        : isOn
                         ? ACCENT
                         : isIntersection
                           ? 'color-mix(in srgb, var(--midi) 25%, var(--surface2))'
                           : 'var(--surface2)',
-                      boxShadow: isIntersection
+                      boxShadow: isCellFlash
+                        ? `0 0 6px ${CELL_FLASH}`
+                        : isIntersection
                         ? 'inset 0 0 0 1.5px color-mix(in srgb, var(--midi) 45%, var(--border-hi))'
                         : isInBand
                           ? 'inset 0 0 0 1px var(--border-hi)'
@@ -300,7 +310,7 @@ export default function MidiChMatrixNode ({ id, data, selected }: NodeProps) {
                   fontSize: 'var(--fs-label)', textAlign: 'center', userSelect: 'none',
                   writingMode: 'vertical-rl', transform: 'rotate(180deg)', whiteSpace: 'nowrap',
                   marginLeft: 6,
-                  color: isFlashing ? ACCENT : isHoverAligned ? 'color-mix(in srgb, var(--midi) 75%, var(--text-muted))' : 'var(--text-muted)',
+                  color: isFlashing ? CELL_FLASH : isHoverAligned ? 'color-mix(in srgb, var(--midi) 75%, var(--text-muted))' : 'var(--text-muted)',
                   fontWeight: isFlashing ? 700 : 400,
                 }}>Ch. {c + 1}</div>
               );

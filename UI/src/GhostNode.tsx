@@ -60,7 +60,6 @@ export default function GhostNode ({ id, data, selected }: NodeProps) {
       // 2px dashes, readable; selection = an outline set off from the border
       // (the usual 1px ring right against it filled the gaps and the dashes faded)
       border:    `2px dashed ${selected ? 'var(--text-dim)' : 'var(--text-muted)'}`,
-      borderTop: `3px dashed ${selected ? 'var(--text-dim)' : 'var(--text-muted)'}`,
       boxShadow: '0 4px 16px rgba(0,0,0,.5)',
       outline:   selected ? '1px solid var(--text-dim)' : 'none', outlineOffset: 3,
       opacity: 0.85,

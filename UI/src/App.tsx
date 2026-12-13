@@ -51,7 +51,6 @@ import Sidebar from './Sidebar';
 import SpectrumyserNode from './SpectrumyserNode';
 import ChannelFilterPaxNode from './ChannelFilterPaxNode';
 import EnvelopeNode     from './EnvelopeNode';
-import AudioToDmxNode from './AudioToDmxNode';
 import ValueHubNode, { HUB_SPECS } from './ValueHubNode';   // v0.0.992
 import ValueConsoleNode, { setValueFaderPrefs } from './ValueConsoleNode';
 import ValueMonitorNode from './ValueMonitorNode';
@@ -65,7 +64,7 @@ import { _paxInfoMap, detectPaxTheme, setPaxColourMode, isSettingsOpen, setResta
 // ── Node type registry ────────────────────────────────────────────────────────
 const edgeTypes = { wrapRoute: WrapRouteEdge };   // v0.0.934 — a wire drawn through open-wrap frame ports
 const FRONT_WRAP_EDGE_Z = 9550;   // v0.1.10 — a front open wrap's wires: above its frame (9500), below its nodes (9600)
-const nodeTypes = { custom: GenericNode, midiMonitor: MidiMonitorNode, audioMonitor: AudioMonitorNode, audioPlayer: AudioPlayerNode, midiFilePlayer: MidiFilePlayerNode, midiChMatrix: MidiChMatrixNode, midiMorpher: MidiMorpherNode, midiKeyboard: MidiKeyboardNode, spectrumyser: SpectrumyserNode, channelFilterPax: ChannelFilterPaxNode, envelope: EnvelopeNode, audioToDmx: AudioToDmxNode, valueHub: ValueHubNode, valueConsole: ValueConsoleNode, valueMonitor: ValueMonitorNode, dmxMonitor: DmxMonitorNode, dmxConsole: DmxConsoleNode, artNetMonitor: ArtNetMonitorNode, artNetConsole: ArtNetConsoleNode, oscMonitor: OscMonitorNode, udpMonitor: UdpMonitorNode, mqttMonitor: MqttMonitorNode, mqttConsole: MqttConsoleNode, wrap: WrapNode, wrapFrame: WrapFrame, wrapRail: WrapRail, ghost: GhostNode };
+const nodeTypes = { custom: GenericNode, midiMonitor: MidiMonitorNode, audioMonitor: AudioMonitorNode, audioPlayer: AudioPlayerNode, midiFilePlayer: MidiFilePlayerNode, midiChMatrix: MidiChMatrixNode, midiMorpher: MidiMorpherNode, midiKeyboard: MidiKeyboardNode, spectrumyser: SpectrumyserNode, channelFilterPax: ChannelFilterPaxNode, envelope: EnvelopeNode, valueHub: ValueHubNode, valueConsole: ValueConsoleNode, valueMonitor: ValueMonitorNode, dmxMonitor: DmxMonitorNode, dmxConsole: DmxConsoleNode, artNetMonitor: ArtNetMonitorNode, artNetConsole: ArtNetConsoleNode, oscMonitor: OscMonitorNode, udpMonitor: UdpMonitorNode, mqttMonitor: MqttMonitorNode, mqttConsole: MqttConsoleNode, wrap: WrapNode, wrapFrame: WrapFrame, wrapRail: WrapRail, ghost: GhostNode };
 
 // ── Conversion helpers ────────────────────────────────────────────────────────
 // _paxInfoMap lives in NodeUtils.tsx (not declared here) — GenericNode.tsx
@@ -117,7 +116,6 @@ function rawToFlowNode(raw: RawNode, paxInfoMap?: Map<string, PaxInfo>): Node<No
             : raw.paxName === 'Spectrumyser' ? 'spectrumyser'
             : raw.paxName === 'Channel Filter' ? 'channelFilterPax'
             : raw.paxName === 'Envelope'     ? 'envelope'
-            : raw.paxName === 'Audio to DMX' ? 'audioToDmx'
             : raw.paxName && HUB_SPECS[raw.paxName] ? 'valueHub'   // v0.0.992 — the Value hub converters
             : raw.paxName === 'Value Console' ? 'valueConsole' : raw.paxName === 'Value Monitor' ? 'valueMonitor'
             : 'custom',
@@ -342,10 +340,7 @@ interface PaxLayout {
 const PAX_LAYOUTS: Record<string, PaxLayout> = {
   // v0.1.8 — VU Meter: its level rows are the meter (Level R folded into it)
   'VU Meter':          { slot: i => i, choices: { 0: ['Stereo', 'Left', 'Right'] }, meter: { l: 3, r: 4, mode: 0 }, shown: i => i !== 4 },
-  // AudioToDmxNode: params 0-4 at 0-4, Damping (param 5) at 7; 5-6 = zoom
-  'Audio to DMX':      { slot: i => i === 5 ? 7 : i, extras: { 5: 20, 6: 20000 }, zoom: [5, 6],
-                         choices: { 0: ['RMS', 'Freq'] }, pairs: () => [[2, 3]],
-                         shown: (i, v) => (i !== 2 && i !== 3) || Math.round(v[0]) === 1 },
+  // (v0.1.13 — Audio to DMX retired: Audio to Value + Value to DMX, the "Audio → DMX" Factory wrap; its graphic is Audio to Value's BandGraph)
   // (v0.1.8 — Audio Peak to OSC retired: VU Meter → Audio to Value → Value to OSC, the "Audio → OSC" Factory wrap)
   // SpectrumyserNode: [bandCount, lo0, hi0, lo1, hi1, …] — only active bands
   'Spectrumyser':      { slot: i => i, shown: (i, v) => i === 0 || Math.floor((i - 1) / 2) < Math.round(v[0] ?? 0),

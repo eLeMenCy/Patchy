@@ -636,7 +636,11 @@ export function nodeContainerStyle (
   return {
     background:   bg,
     border:       `1px solid ${selected ? accent : 'var(--border)'}`,
-    borderTop:    `3px solid ${accent}`,
+    // v0.1.13 — no 3 px accent top line any more (user, 2026-12-13): React
+    // updates only changed style keys, so toggling `border` on select wiped
+    // `borderTop` — nodes showed it until clicked, then lost it. The user
+    // preferred it gone: the tinted header carries the colour, and the Out
+    // nodes' sent-flash strip becomes the only line that ever lights.
     borderRadius: 'var(--radius)',
     fontFamily:   "'JetBrains Mono', monospace",
     boxShadow:    selected

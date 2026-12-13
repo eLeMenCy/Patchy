@@ -173,7 +173,7 @@ function MidiFilePlayerNode ({ id, data, selected }: NodeProps) {
   return (
     <div style={{
       minWidth: W, background: 'var(--surface)',
-      border: `1px solid ${selected ? ACCENT : 'var(--border)'}`, borderTop: `3px solid ${ACCENT}`,
+      border: `1px solid ${selected ? ACCENT : 'var(--border)'}`,
       borderRadius: 'var(--radius)',
       boxShadow: selected ? `0 0 0 1px ${ACCENT}, 0 8px 32px var(--midi-glow)` : '0 4px 16px rgba(0,0,0,.5)',
       position: 'relative', zIndex: showSettings ? 9999 : undefined,

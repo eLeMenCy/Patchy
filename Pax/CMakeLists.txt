@@ -45,7 +45,6 @@ add_pax(SpectrumyserPax  SpectrumyserPax/SpectrumyserPax.cpp)
 add_pax(MqttToValuePax   MqttToValuePax/MqttToValuePax.cpp)
 add_pax(OscToValuePax    OscToValuePax/OscToValuePax.cpp)
 add_pax(ValueToDMXPax    ValueToDMXPax/ValueToDMXPax.cpp)
-add_pax(AudioToDmxPax AudioToDmxPax/AudioToDmxPax.cpp)
 add_pax(MidiToDmxPax     MidiToDmxPax/MidiToDmxPax.cpp)
 add_pax(MidiToValuePax   MidiToValuePax/MidiToValuePax.cpp)    # v0.0.992 — the Value hub, MIDI side
 add_pax(ValueToMidiPax   ValueToMidiPax/ValueToMidiPax.cpp)
@@ -74,11 +73,11 @@ else()
     set(PAX_INSTALL_DIR "$ENV{HOME}/.patchy/pax")
 endif()
 
-set(PAX_TARGETS LevelPax TransposePax ChannelFilterPax AmpPax EnvelopePax StereoSplitterPax SpectrumyserPax MqttToValuePax OscToValuePax ValueToDMXPax AudioToDmxPax MidiToDmxPax MidiToValuePax ValueToMidiPax ValueConsolePax ValueMonitorPax ValueToOscPax ValueToMqttPax AudioToValuePax ValueToAudioPax UdpToValuePax ValueToUdpPax DmxToValuePax ArtNetToValuePax ValueToArtNetPax DmxToArtNetPax ArtNetToDmxPax VuMeterPax)
+set(PAX_TARGETS LevelPax TransposePax ChannelFilterPax AmpPax EnvelopePax StereoSplitterPax SpectrumyserPax MqttToValuePax OscToValuePax ValueToDMXPax MidiToDmxPax MidiToValuePax ValueToMidiPax ValueConsolePax ValueMonitorPax ValueToOscPax ValueToMqttPax AudioToValuePax ValueToAudioPax UdpToValuePax ValueToUdpPax DmxToValuePax ArtNetToValuePax ValueToArtNetPax DmxToArtNetPax ArtNetToDmxPax VuMeterPax)
 
 # v0.1.8 — retired Pax: removed from the Pax folder too, or the old binary
 # would keep loading (and showing in the sidebar) after the source is gone
-set(PAX_RETIRED UdpValueToMidiCCPax AudioPeakToOscPax)
+set(PAX_RETIRED UdpValueToMidiCCPax AudioPeakToOscPax AudioToDmxPax)   # v0.1.13 — + Audio to DMX
 set(_pax_retired_files "")
 foreach(_r IN LISTS PAX_RETIRED)
     foreach(_ext .dylib .so .dll)

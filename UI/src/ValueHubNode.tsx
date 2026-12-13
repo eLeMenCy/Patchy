@@ -10,6 +10,7 @@
 // Channel Filter, so undo / redo / wraps work the generic way.
 
 import { VuMeter } from './VuMeter';
+import { BandGraph } from './BandGraph';   // v0.1.13
 import { useState, useEffect, useCallback, useContext, useRef } from 'react';
 import ValueBox from './ValueBox';
 import { NodeProps } from '@xyflow/react';
@@ -65,6 +66,8 @@ export interface HubSpec {
   transient?: number[];
   onMsg?:     (from: number, to: number, v: number[]) => [number, number][];
   meter?:     { l: number; r: number };   // v0.1.8 — the body is a VU meter (two bars when the header is 0)
+  // v0.1.13 — the body shows BandGraph (Audio to DMX's graphic): the parameter indices it reads
+  bandGraph?: { level: number; band: number; lo: number; hi: number; sens: number };
 }
 
 // v0.1.2 — raw DMX ranges follow the resolution: × 257 to 16-bit, ÷ 257 back
@@ -393,6 +396,7 @@ export const HUB_SPECS: Record<string, HubSpec> = {
       { idx: 8, label: 'Hold', min: 0, max: 2000, step: 0, fmt: v => `${Math.round (v)} ms`, shown: m => m === 1 },
     ],
     defaults: [0, 0, 0, 0, 40, 150, 30, 0.3, 50, 0, 1, 0, 0], roIdx: 12, roLabel: 'Level',
+    bandGraph: { level: 12, band: 3, lo: 4, hi: 5, sens: 2 },   // v0.1.13 — Audio to DMX's graphic (Pax retired)
     ranges: [{ lo: 9, hi: 10, inv: 11, label: 'Output' }],
     summary: v => `${Math.round (v[1]) === 1 ? 'peak' : 'rms'}${(v[3] ?? 0) >= 0.5 ? ` ${Math.round (v[4])}–${Math.round (v[5])} Hz` : ''}${Math.round (v[0]) === 1 ? ` ≥ ${(v[7] ?? 0.3).toFixed (2)}` : ''} → ${num (v[9])}…${num (v[10])}`,
     roFmt: v => v.toFixed (2),
@@ -643,7 +647,7 @@ export default function ValueHubNode ({ id, data, selected }: NodeProps) {
   return (
     <div style={{
       display: 'inline-block', minWidth: 220, background: 'var(--surface)',
-      border: `1px solid ${selected ? accent : 'var(--border)'}`, borderTop: `3px solid ${accent}`,
+      border: `1px solid ${selected ? accent : 'var(--border)'}`,
       borderRadius: 'var(--radius)', fontFamily: "'JetBrains Mono', monospace",
       filter: disabled ? 'grayscale(0.8) opacity(0.55)' : 'none', transition: 'filter .15s', position: 'relative',
     }}>
@@ -699,6 +703,16 @@ export default function ValueHubNode ({ id, data, selected }: NodeProps) {
               <VuMeter nodeId={id} l={spec.meter.l} r={spec.meter.r} bars={msg === 0 ? 2 : 1} />
             </div>
             <div style={{ fontSize: 'var(--fs-label)', color: 'var(--text-muted)', whiteSpace: 'nowrap' }}>{spec.summary (vals, texts)}</div>
+          </>) : spec.bandGraph ? (<>
+            {/* v0.1.13 — Audio to Value: Audio to DMX's graphic (user), always visible; ports level with it */}
+            <div data-port-anchor="label" style={{ width: '100%' }}>
+              <BandGraph nodeId={id} levelIdx={spec.bandGraph.level} band={(vals[spec.bandGraph.band] ?? 0) >= 0.5}
+                bandLow={vals[spec.bandGraph.lo] ?? 40} bandHigh={vals[spec.bandGraph.hi] ?? 150}
+                sensitivityDb={vals[spec.bandGraph.sens] ?? 0} color={accent} />
+            </div>
+            <div style={{ fontSize: 'var(--fs-label)', color: 'var(--text-muted)', whiteSpace: 'nowrap' }}>
+              {spec.summary (vals, texts)} · {spec.roLabel}: <span ref={el => { roEl.current = el; paintRo (); }} style={{ color: accent }} />
+            </div>
           </>) : (<>
           <div data-port-anchor="label" style={{ fontSize: 'var(--fs-value)', color: 'var(--text-dim)', whiteSpace: 'nowrap' }}>{spec.summary (vals, texts)}</div>
           <div style={{ fontSize: 'var(--fs-label)', color: 'var(--text-muted)' }}>

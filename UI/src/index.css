@@ -7,8 +7,8 @@
      readouts / labels + hints. One place to change; a Small / Large text
      preference (roadmap possibility) would only swap these three. */
   --fs-title: 11px;
-  --fs-value: 9px;
-  --fs-label: 8px;
+  --fs-value: 10px;   /* v0.1.13 — was 9 (user: too small, even on a 34" screen) */
+  --fs-label: 9px;    /* v0.1.13 — was 8 */
 
   --bg:          #0d0f14;
   --surface:     rgba(20, 23, 32, 0.88);

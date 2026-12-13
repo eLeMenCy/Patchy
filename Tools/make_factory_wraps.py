@@ -71,12 +71,17 @@ def node(name, x, y):
     }
 
 
+# v0.1.13 — node step 280 → 440 px (user: unfolded, the nodes overlapped by
+# about a third — they grew with 0.1.9–0.1.13's headers / text / graphics)
+STEP = 440
+
+
 def wrap(a, b):
     s, d = SRC[a], DST[b]
     pre = s.get("pre")
-    x0 = 250 if pre else 20
+    x0 = 20 + STEP if pre else 20
     sid, sn = node(s["pax"], x0, 50)
-    did, dn = node(d["pax"], x0 + 280, 50)
+    did, dn = node(d["pax"], x0 + STEP, 50)
     conns = [{"id": uuid.uuid4().hex, "sourceNodeId": sid, "sourcePortId": f"{sid}_Value Out_out",
               "targetNodeId": did, "targetPortId": f"{did}_Value In_in"}]
     nodes, pins, inPort = [sn, dn], [], f"{sid}_{s['port']}_in"
@@ -95,7 +100,7 @@ def wrap(a, b):
     name = f"{a} → {b}"
     w = {"id": uuid.uuid4().hex, "name": name, "nodeIds": [n["id"] for n in nodes],
          "ports": [inPort, f"{did}_{d['port']}_out"], "x": 0, "y": 0, "open": False, "pins": pins}
-    return name, {"nodes": nodes, "connections": conns, "wraps": [w], "width": 720 if pre else 440, "height": 160}
+    return name, {"nodes": nodes, "connections": conns, "wraps": [w], "width": (3 if pre else 2) * STEP + 40, "height": 160}
 
 
 def main():

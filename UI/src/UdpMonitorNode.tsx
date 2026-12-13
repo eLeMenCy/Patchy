@@ -258,7 +258,6 @@ export const UdpMonitorNode = memo(function UdpMonitorNode({ id, data, selected 
         minWidth: displayW + 2,   // was width — grows with a long title (in-place rename, 2026-09-25)
         background: 'var(--surface)',
         border: `1px solid ${selected ? 'var(--udp)' : 'var(--border)'}`,
-        borderTop: '3px solid var(--udp)',
         borderRadius: 'var(--radius)',
         boxShadow: selected ? '0 0 0 1px var(--udp), 0 8px 32px var(--udp-glow)' : '0 4px 16px rgba(0,0,0,.5)',
         position: 'relative',

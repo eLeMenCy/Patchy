@@ -4,7 +4,7 @@
 
 **Patchy** is a JUCE 8 VST3 / AU / Standalone node-graph audio/MIDI plugin with a React/ReactFlow UI served via `WebBrowserComponent`. It lets you build and connect audio and MIDI processing chains visually — in real time, inside your DAW or as a standalone application — and extend it with custom node types compiled as dynamic libraries (`.dylib` / `.so` / `.dll`) without recompiling the host.
 
-> Version 0.1.12
+> Version 0.1.13
 
 [![Build](https://github.com/eLeMenCy/Patchy/actions/workflows/build.yml/badge.svg?branch=dev)](https://github.com/eLeMenCy/Patchy/actions/workflows/build.yml)
 
@@ -204,7 +204,6 @@ Patchy/
 │   ├── DmxToArtNetPax/            DMX → Art-Net bridge (whole universe, + Universe)
 │   ├── ArtNetToDmxPax/            Art-Net → DMX bridge (DmxToArtNetPax's source)
 │   ├── SpectrumyserPax/           FFT spectrum analyser with band outputs
-│   ├── AudioToDmxPax/             Audio (RMS or isolated frequency band) → DMX channel, first Pax hosted inside a DAW
 │   ├── MidiToDmxPax/              MIDI CC → DMX channel adapter
 │   ├── MidiToValuePax/            MIDI → Value (the Value hub's MIDI way in)
 │   ├── ValueToMidiPax/            Value → MIDI (CC, note gate / pitch, bend, program; rate-limited)
@@ -250,7 +249,6 @@ Patchy/
 │       ├── SpectrumyserNode.tsx     Spectrumyser custom node with FFT canvas
 │       ├── EnvelopeNode.tsx         Envelope custom node with live canvas
 │       ├── ChannelFilterPaxNode.tsx Channel Filter Pax custom node (channel buttons)
-│       ├── AudioToDmxNode.tsx       Audio to DMX Pax custom node
 │       ├── VuMeter.tsx             VU meter bar graph (the VU Meter node, and pinned on wrap boxes)
 │       ├── ValueHubNode.tsx         One node UI for the Value hub converters (header message selector)
 │       ├── ValueConsoleNode.tsx     Value Console Pax node (faders, Step, Ramp, + fader)
@@ -410,7 +408,7 @@ Pax are shared libraries implementing the `PAX_Descriptor` C API in `Pax/PaxAPI.
 | Splitter | Audio | 1in/2out | — (L→out1, R→out2) |
 | Spectrumyser | Audio | 1in/1-5out | Band count (1-5), per-band frequency range |
 | MQTT to Value | Converter | 1 MQTT in / 1 Value out | (v0.0.996, the Value hub's MQTT side) Topic filter (text: empty = all, MQTT wildcards `+` one level, `#` everything below), Input range → Output range (two heads each, linear, not clamped — defaults pass the number through) + INV, Last (read-only). Payloads: numbers; ON / true = 1, OFF / false = 0. **JSON key** (text, v0.0.998): one field of a JSON payload — e.g. `temperature`, `sensor.temp` (Zigbee2MQTT, Tasmota, Shelly…); empty = plain payloads only |
-| Audio to Value | Converter | 1 audio in (passed through) / 1 Value out | (v0.1.0, the Value hub's Audio side) LEVEL / GATE in the header; Measure RMS / PEAK; Sensitivity (dB); WHOLE signal or a BAND (low–high Hz, log rail); Damping (ms, one knob as Audio to DMX); GATE: Threshold + Hold; Output range (two heads) + INV; Level (read-only). Sends on change only |
+| Audio to Value | Converter | 1 audio in (passed through) / 1 Value out | (v0.1.0, the Value hub's Audio side) LEVEL / GATE in the header; Measure RMS / PEAK; Sensitivity (dB); WHOLE signal or a BAND (low–high Hz, log rail); Damping (ms, one knob); GATE: Threshold + Hold; Output range (two heads) + INV; Level (read-only). Body: a band graphic (live level wave, band, Sensitivity line — v0.1.13, from the retired Audio to DMX). Sends on change only |
 | Value to Audio | Converter | 1 Value in + 1 audio in / 1 audio out | (v0.1.0) A VCA: the audio in, its gain set by the value (0 silent, 1 unchanged, 2 = +6 dB); Input range + INV, Gain range, Slew (ms), Gain (read-only). Starts closed |
 | Value to MQTT | Converter | 1 Value in / 1 MQTT out | (v0.0.996) Topic (text: empty = the MQTT Publish node's), FLOAT / INT / ON/OFF in the header (ON/OFF: input mapped to 0–1 against Threshold — Home Assistant style switches), Input range → Output range + INV, On change only, Max rate, Last sent (read-only). QoS / retain stay on the Publish node |
 | UDP to Value | Converter | 1 UDP in / 1 Value out | (v0.1.1, the Value hub's UDP side) TEXT / FLOAT / INT in the header. TEXT: ASCII numbers (`0.5`, `knob1 0.5;`, `x=0.3 y=0.4` — Max / Pd netsend, Arduino, Python), Field = the nth number, **Prefix** filter (text: `cc7` takes `cc7 0.5`, not `cc70 …`). FLOAT: 32-bit, big / little endian. INT: 8 / 16 / 32-bit, signed or not, big / little endian. Byte offset for both. Input range → Output range + INV, Last (read-only). Replaces UDP Value to MIDI CC (with Value to MIDI) |
@@ -423,13 +421,12 @@ Pax are shared libraries implementing the `PAX_Descriptor` C API in `Pax/PaxAPI.
 | Value to Art-Net | Converter | 1 Value in / 1 Art-Net out | (v0.1.3) Value to DMX for Art-Net — same source, same controls, + **Universe** (tags the frame: sources feeding one Art-Net Out merge only within one universe; Art-Net Out sends on its own) |
 | DMX to Art-Net | Bridge | 1 DMX in / 1 Art-Net out | (v0.1.4) The whole universe as-is, channel n → channel n — DMX and Art-Net ports can't be wired together directly. Universe (the frame's merge tag, as Value to Art-Net); Active readout (channels above 0, x / 512) |
 | Art-Net to DMX | Bridge | 1 Art-Net in / 1 DMX out | (v0.1.4) The same, the other way round (same source); no universe filter — the Art-Net In decides |
-| Audio to DMX | Converter | 1 Audio in / 1 DMX out | Mode (RMS/Freq Range), Sensitivity (dB), Damping (0-500ms), DMX Channel (1-512); first Pax hosted inside a DAW, not just standalone |
 | MIDI to DMX | Converter | 1 MIDI in / 1 DMX out | MIDI CC (0-127), DMX Channel (1-512), Current Value (read-only live display) |
 | Value Console | Value | 16 Value outs (one per fader shown) | 1 fader to start, + / − fader (up to Preferences → Value Console, default 4); per fader: value, Low / High range (⚙), STEP (jumps Low ↔ High), RAMP (sweeps Low → High → Low on its own; period in ⚙); sends on change, once on load, continuously while ramping; **Ramps on open** (⚙, default Off: a file or session opens with every ramp stopped — v0.0.996) |
 | Value Monitor | Value | 1 Value in | Current value (large), min / max / count (⟲ clears), scrolling graph of the last ~6 s, ⏸ |
 | MIDI to Value | Converter | 1 MIDI in (passed through) / 1 Value out | Message in the header (click to step, ⇧-click back): CC · Vel (note velocity, note off = 0) · Note (number) · Bend · AT (channel aftertouch) · Prog; Number (box, Any or a CC / note) + **Learn** (the next event sets message, number, channel), Channel (16 buttons + Any, several at once — click toggles, Any clears the rest), Output range (two heads that don't cross, ⌘ drags both) + INV, Last (read-only) |
 | Value to MIDI | Converter | 1 Value in / 1 MIDI out | Message in the header: CC · Gate (crossing Threshold plays note #Number at Velocity, back under releases it) · Note (the value picks the note) · Bend · Prog; Number (box) + Learn (from a controller wired into its MIDI In), Channel (16 buttons + Any, several at once: each message goes out on every channel selected — Any = all 16, omni), Input range (two heads) + INV, Threshold, Velocity, On change only, Max rate (per second, 0 = no limit — a value held back is sent as soon as allowed, so the last one always lands), Last sent (read-only) |
-| VU Meter | Meter | 1 Audio in / 1 Audio out | (v0.1.8) Small and light: audio straight through; STEREO (two bars) / LEFT / RIGHT in the header (one bar — e.g. a Stereo Splitter's outputs into two meters); RMS; Sensitivity (dB), Damping (ms, the RMS window); green → red bar graph (−60 … +3 dBFS) with a peak line that falls back after a second. Pinned on a wrap box, its level shows as the meter. Replaces Audio Peak to OSC (retired) — the *Audio → OSC* Factory wrap is VU Meter → Audio to Value → Value to OSC |
+| VU Meter | Meter | 1 Audio in / 1 Audio out | (v0.1.8) Small and light: audio straight through; STEREO (two bars) / LEFT / RIGHT in the header (one bar — e.g. a Stereo Splitter's outputs into two meters); RMS; Sensitivity (dB), Damping (ms, the RMS window); green → red bar graph (−60 … +3 dBFS) with a peak line that falls back after a second. Pinned on a wrap box, its level shows as the meter. Replaces Audio Peak to OSC (retired) — the *Audio → OSC* built-in wrap is VU Meter → Audio to Value → Value to OSC |
 
 ### Parameter persistence
 
@@ -584,7 +581,7 @@ Several nodes shown as one box, to tidy a busy canvas. A wrap is display and pro
 - **Add / take out nodes** — hold **⌥ Option** while dragging: drop a node inside an open wrap's frame to add it (the frame lights up, "drop to add"), drop a member outside its frame to take it out (red, "drop to take out"). Its wires stay as they are. ⌥-drop a **folded wrap** into an open one to merge them: its nodes (and their pins) join, it goes. One undo step per drop — ⌘Z puts everything back where the drag began. Without ⌥, dragging works as usual (the frame just grows with its nodes).
 - A node belongs to one wrap at most; wraps don't nest. Wrapping nodes from an open wrap, or ⌥-dropping them into another, moves them to the new one.
 - **Wrap library** — the 🔖 button on a wrap (folded box or open frame) saves it to `~/Documents/Patchy/Wraps` under its name (asks before replacing one of the same name): its nodes, inner wires, settings, pins and pin labels — not its outside wires. The sidebar's **Wraps** section lists the library; drag one onto the canvas and an independent copy lands there, folded. Hover an item for ✎ rename and 🗑 delete (asks, moves the file to the Trash; wraps already placed aren't affected). The library folder can be changed in **Preferences → Wrap library** (e.g. a shared or synced folder; *Default* goes back to Documents › Patchy › Wraps). If it uses a Pax that isn't installed, that node is placed as a **ghost** (see below) and a warning names what's missing. Device nodes keep their device (pick another if it's busy or absent).
-- **Factory wraps** (v0.1.5) — ready-made converters, built into Patchy, in the sidebar's **Wraps → Factory** group (read-only): MIDI ↔ OSC, MIDI ↔ DMX, OSC ↔ DMX, MIDI ↔ MQTT, OSC ↔ MQTT, Audio → DMX / MIDI / MQTT / OSC. Each is *X to Value → Value to Y* (Audio ones start with a VU Meter, its level shown on the box) (the Value hub) in a folded wrap whose box shows the essentials — what it listens to (MIDI type / number / channel, OSC address, MQTT topic, DMX channel, Audio mode), what it sends, the Output range; open it for everything else, 🔖 to keep your edited version in your own library. Generated by `Tools/make_factory_wraps.py` → `Source/FactoryWraps.h`.
+- **Built-in wraps** (v0.1.5; named Factory until v0.1.13) — ready-made converters that come with Patchy, read-only, listed in their source's sidebar section (MIDI → OSC under MIDI…) after its Pax: MIDI ↔ OSC, MIDI ↔ DMX, OSC ↔ DMX, MIDI ↔ MQTT, OSC ↔ MQTT, Audio → DMX / MIDI / MQTT / OSC. Each is *X to Value → Value to Y* (Audio ones start with a VU Meter, its level shown on the box) (the Value hub) in a folded wrap whose box shows the essentials — what it listens to (MIDI type / number / channel, OSC address, MQTT topic, DMX channel, Audio mode), what it sends, the Output range; open it for everything else, 🔖 to keep your edited version in your own library. Generated by `Tools/make_factory_wraps.py` → `Source/FactoryWraps.h`.
 - **Ghost nodes** — a node whose Pax isn't installed (a project, fragment or library wrap made on another machine) shows as a greyed, dashed **MISSING: NAME** node. It keeps its place, ports and wires and passes nothing; its settings are kept and saved with the project. Copy the Pax into the Pax folder and the real node comes back by itself (or Preferences → Pax folder → Rescan Pax now in manual mode). Wraps and ghosts fold to their header like any node (double-click the header, or the global fold button); an open wrap folds straight to its header, and unfolding it opens it again. A warning lists the missing Pax when the project opens or the fragment / wrap is dropped.
 - Export… of a selected folded wrap exports its nodes — and any wrap whose nodes are all exported goes into the file with them; Import… brings it back as a wrap.
 
@@ -907,7 +904,7 @@ typedef struct {
     // full 512-channel universe. Always 512 bytes when non-NULL. Host
     // zero-fills dmxFrameOut and clears *dmxFrameOutValid before each
     // block, so a Pax only needs to touch the channel(s) it actually
-    // writes, not all 512. See `AudioToDmxPax` for a worked example.
+    // writes, not all 512. See `ValueToDMXPax` for a worked example.
     const uint8_t* dmxFrameIn;
     bool           dmxFrameInValid;
     uint8_t*       dmxFrameOut;
@@ -966,4 +963,4 @@ Pax developers are free to license their Pax under any terms — proprietary, MI
 
 ---
 
-*Patchy v0.1.12 — JUCE 8 · React 19 · ReactFlow · Vite · TypeScript · Lucide*
+*Patchy v0.1.13 — JUCE 8 · React 19 · ReactFlow · Vite · TypeScript · Lucide*

@@ -25,6 +25,12 @@ public:
     // v0.1.11 / v0.1.12 — Out devices: what really left (MIDI Out: passed its
     // channel filter; UDP / OSC Out: socket write succeeded; MQTT Publish:
     // published while connected). Drives the header-strip flash ("sent").
+    // v0.1.14 — a Pax's own MIDI output events (its activity counter also
+    // counts value events, so a Pax writing DMX every block lit its MIDI
+    // port constantly — user, MIDI to DMX). Drained as PortActivity::paxMidiOut.
+    std::atomic<int> paxMidiOutSinceLastPoll { 0 };
+    void recordPaxMidiOut (int count) { paxMidiOutSinceLastPoll.fetch_add (count, std::memory_order_relaxed); }
+    int  drainPaxMidiOut()            { return paxMidiOutSinceLastPoll.exchange (0, std::memory_order_relaxed); }
     std::atomic<int> deviceSentSinceLastPoll { 0 };
     void recordDeviceSent (int count)   { deviceSentSinceLastPoll.fetch_add (count, std::memory_order_relaxed); }
     virtual int drainDeviceSent()       { return deviceSentSinceLastPoll.exchange (0, std::memory_order_relaxed); }

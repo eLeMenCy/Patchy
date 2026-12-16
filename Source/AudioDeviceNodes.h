@@ -1,4 +1,5 @@
 #pragma once
+#include <map>
 #include <juce_audio_devices/juce_audio_devices.h>
 #include "NodeProcessor.h"
 #include "GraphModel.h"
@@ -775,6 +776,38 @@ private:
     // left a short window where the UI's activity poll (message thread)
     // read real audio from it. Sized in prepare(), never on the audio thread.
     juce::AudioBuffer<float>  disabledDrain;
+
+    // v0.1.14 — declick (user, 2026-12-14: FCA1616 clicks back — a loud one
+    // on file open, random ones just BEFORE the fade). Patchy itself made
+    // two kinds of step: (1) a dropout — the fifo runs dry and the output
+    // fell straight to zero; the dropout fade only starts when the audio
+    // comes back, so the cut itself was heard ("click, then the fade");
+    // (2) the clock-drift trim (FCA in, FANTOM out: two clocks) drops
+    // samples — a jump in the waveform. Now: a starved block continues
+    // from the last output value down to zero over kDeclickSeconds (no
+    // step), and the first block after a gap or a trim crossfades from the
+    // held value into the new audio over the same time. Audio thread only;
+    // sized in prepare().
+    static constexpr double   kDeclickSeconds = 0.005;
+    std::vector<float>        lastOut, heldOut, lastRaw;
+    int                       tailPos = 0;     // samples into the dropout tail
+    int                       xfPos   = -1;    // samples into the crossfade, -1 = none
+
+    // v0.1.14 — diagnostics back (user): the audio thread queues events,
+    // the message thread (refreshStartupFadeListing, 30 Hz) writes them to
+    // the log (~/Library/Logs/Patchy/Patchy.log) with the node's stream
+    // time. Kinds: see AudioInDiag in the .cpp. Lock-free, no allocation.
+    struct DiagEvent { int kind = 0; juce::int64 pos = 0; float a = 0.0f; int b = 0; };
+    static constexpr int      kDiagCap = 256;
+    std::array<DiagEvent, kDiagCap> diagEvents {};
+    juce::AbstractFifo        diagFifo { kDiagCap };
+    juce::int64               streamPos = 0;            // samples processed (audio thread)
+    juce::int64               lastRawClickPos = -1000000, lastOutClickPos = -1000000;
+    void pushDiag (int kind, float a = 0.0f, int b = 0) noexcept;
+    // v0.1.14 — when each input device was last freshly opened (message
+    // thread), so a node joining it right after shares the startup fade
+    static std::map<juce::String, juce::uint32>& freshOpenMs() { static std::map<juce::String, juce::uint32> m; return m; }
+    void drainDiag();
     // Arms (listed device) or clears (unlisted) the fade for deviceName.
     // Message thread. Used by openDevice() and, v0.0.915, syncDeviceConfig().
     void armStartupFade (const juce::String& deviceName);

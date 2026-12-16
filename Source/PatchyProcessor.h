@@ -1249,7 +1249,8 @@ public:
             a.nodeId        = node->id;
             a.midiOutEvents = node->drainMidiActivity();
             a.learned       = node->drainLearned();   // v0.0.929 — generic MIDI Learn
-            a.deviceSent    = node->drainDeviceSent();   // v0.1.11 / v0.1.12 — Out devices' header flash
+            a.deviceSent    = node->drainDeviceSent();
+            a.paxMidiOut    = node->drainPaxMidiOut();   // v0.1.14   // v0.1.11 / v0.1.12 — Out devices' header flash
 
             // Channel-flash feature, 2026-09-20 — per-channel activity,
             // MidiChMatrixNode only. See MidiChMatrixNode.h's own

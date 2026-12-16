@@ -31,6 +31,8 @@ export interface GraphPreferences {
   portMenu: boolean;          // v0.0.989 — right-click a port: its wires, each with a ✕
   perfOverlay?: boolean;      // v0.0.994 — frame-time overlay (⇧⌘P / Ctrl+Shift+P)
   paxColoursByKind?: boolean; // v0.0.999 — canvas Pax colours: classic (by kind) instead of by source
+  textSize?:  'normal' | 'large';     // v0.1.14 — node text: Large = values 12 / labels 11 (titles stay 11)
+  sentFlash?: 'line' | 'outline';     // v0.1.14 — Out nodes' sent flash: the top line or the whole outline (default: outline)
 }
 
 export const GRID_SIZES = [6, 12, 24, 48];   // the canvas dots are 24 apart: every size lines up with them
@@ -398,6 +400,19 @@ function GraphTab ({ prefs, onChange }: {
         desc="On the canvas, colour Pax nodes by kind, as before 0.0.999: orange for those mixing types (e.g. Envelope), fuchsia for converters. Off: by source protocol, the same colour as in the sidebar (which always sorts and colours by source)."
         value={prefs.paxColoursByKind ?? false}
         onChange={v => patch({ paxColoursByKind: v })}
+      />
+      {/* v0.1.14 — user: text still a bit small on a 34" screen; the sent flash as an outline */}
+      <ToggleRow
+        label="Node text (Normal / Large)"
+        desc="Values and readouts 12 px, labels 11 px (normal: 10 / 9). Titles stay 11 px."
+        value={prefs.textSize === 'large'}
+        onChange={v => patch({ textSize: v ? 'large' : 'normal' })}
+      />
+      <ToggleRow
+        label="Flash on Event (Top / Outline)"
+        desc="MIDI / UDP / OSC Out and MQTT Publish flash on what they really send — off: the node's top edge; on: the whole outline."
+        value={(prefs.sentFlash ?? 'outline') === 'outline'}
+        onChange={v => patch({ sentFlash: v ? 'outline' : 'line' })}
       />
       {/* v0.0.994 — user: measure the UI's load on macOS and Garuda alike */}
       <ToggleRow

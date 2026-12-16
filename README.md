@@ -4,7 +4,7 @@
 
 **Patchy** is a JUCE 8 VST3 / AU / Standalone node-graph audio/MIDI plugin with a React/ReactFlow UI served via `WebBrowserComponent`. It lets you build and connect audio and MIDI processing chains visually — in real time, inside your DAW or as a standalone application — and extend it with custom node types compiled as dynamic libraries (`.dylib` / `.so` / `.dll`) without recompiling the host.
 
-> Version 0.1.13
+> Version 0.1.14
 
 [![Build](https://github.com/eLeMenCy/Patchy/actions/workflows/build.yml/badge.svg?branch=dev)](https://github.com/eLeMenCy/Patchy/actions/workflows/build.yml)
 
@@ -413,6 +413,8 @@ Pax are shared libraries implementing the `PAX_Descriptor` C API in `Pax/PaxAPI.
 | Value to MQTT | Converter | 1 Value in / 1 MQTT out | (v0.0.996) Topic (text: empty = the MQTT Publish node's), FLOAT / INT / ON/OFF in the header (ON/OFF: input mapped to 0–1 against Threshold — Home Assistant style switches), Input range → Output range + INV, On change only, Max rate, Last sent (read-only). QoS / retain stay on the Publish node |
 | UDP to Value | Converter | 1 UDP in / 1 Value out | (v0.1.1, the Value hub's UDP side) TEXT / FLOAT / INT in the header. TEXT: ASCII numbers (`0.5`, `knob1 0.5;`, `x=0.3 y=0.4` — Max / Pd netsend, Arduino, Python), Field = the nth number, **Prefix** filter (text: `cc7` takes `cc7 0.5`, not `cc70 …`). FLOAT: 32-bit, big / little endian. INT: 8 / 16 / 32-bit, signed or not, big / little endian. Byte offset for both. Input range → Output range + INV, Last (read-only). Replaces UDP Value to MIDI CC (with Value to MIDI) |
 | Value to UDP | Converter | 1 Value in / 1 UDP out | (v0.1.1) TEXT / FLOAT / INT in the header. TEXT: Prefix + number (Decimals) + Terminator (none, `\n`, `;`, `;\n` = Pd / Max FUDI). FLOAT: 32-bit, big / little endian. INT: rounded, 8 / 16 / 32-bit, big / little endian. Input range → Output range + INV, On change only, Max rate, Last sent (read-only) |
+| UDP to MIDI | Converter | 1 UDP in (+ MIDI merge) / 1 MIDI out | (v0.1.14, the UDP ↔ MIDI bridge) MIDI carried raw in UDP packets — several messages per packet, running status accepted. Format: Raw bytes / Hex text ("90 3C 64"). Messages (read-only). SysEx skipped (Pax MIDI events are 3 bytes) |
+| MIDI to UDP | Converter | 1 MIDI in / 1 UDP out (+ MIDI thru) | (v0.1.14) Every MIDI message out in a UDP packet. Format: Raw / Hex; Packing: one message per packet, or one packet per block (56 bytes max, continues in the next). Sent (read-only). SysEx skipped |
 | OSC to Value | Converter | 1 OSC in / 1 Value out | (v0.0.995, the Value hub's OSC side) Address filter (text: empty = all, `*` / `?` wildcards, e.g. `/fader*`), Input range → Output range (two heads each, linear, not clamped — the defaults pass the number through unchanged) + INV, Last (read-only) |
 | Value to OSC | Converter | 1 Value in / 1 OSC out | (v0.0.995) Address (text: empty = the OSC Out Device's), FLOAT / INT in the header (int = rounded, type tag `i` — for receivers that expect one, e.g. X32 / M32 switches), Input range → Output range (two heads each) + INV, On change only, Max rate, Last sent (read-only) |
 | DMX to Value | Converter | 1 DMX in / 1 Value out | (v0.1.2, the Value hub's DMX side) 8-BIT / 16-BIT in the header (16-bit: Channel = coarse, Channel + 1 = fine — moving heads' pan / tilt); Channel (1–512) + **Learn** (move a fader on your console: the channel that moves is picked); Input range in raw steps (0–255 / 0–65535, rescaled when switching) → Output range (default 0–1) + INV; Last (read-only). Sends on change only. One node per channel |
@@ -963,4 +965,4 @@ Pax developers are free to license their Pax under any terms — proprietary, MI
 
 ---
 
-*Patchy v0.1.13 — JUCE 8 · React 19 · ReactFlow · Vite · TypeScript · Lucide*
+*Patchy v0.1.14 — JUCE 8 · React 19 · ReactFlow · Vite · TypeScript · Lucide*

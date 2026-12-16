@@ -116,7 +116,7 @@ public:
 
     // ── Called on the audio thread ────────────────────────────────────────
 
-    void process (int /*numSamples*/) override
+    void process (int numSamples) override
     {
         outputMidi.clear();
 
@@ -143,6 +143,7 @@ public:
                 inputChannelActivity.fetch_or  (mask, std::memory_order_relaxed);
                 outputChannelActivity.fetch_or (mask, std::memory_order_relaxed);
             }
+            injectTestNote (numSamples);   // v0.1.14
             if (! outputMidi.isEmpty())
                 recordMidiActivity (outputMidi.getNumEvents());
             return;
@@ -197,8 +198,44 @@ public:
 
         if (inputMask  != 0) inputChannelActivity.fetch_or  (inputMask,  std::memory_order_relaxed);
         if (outputMask != 0) outputChannelActivity.fetch_or (outputMask, std::memory_order_relaxed);
+        injectTestNote (numSamples);   // v0.1.14
         if (! outputMidi.isEmpty())
             recordMidiActivity (outputMidi.getNumEvents());
+    }
+
+    /** v0.1.14 — ⌥-click on a lit cell (user, 2026-12-15): a test note out on
+     *  that cell's output channel — C4, velocity 100, off 300 ms later — to
+     *  check a route without playing. Message thread; the audio thread
+     *  injects it (injectTestNote). A new test ends the previous one first. */
+    void requestTestNote (int column) { if (column >= 0 && column < kMaxGrid) testRequest.store (column, std::memory_order_relaxed); }
+
+private:
+    std::atomic<int> testRequest { -1 };   // v0.1.14 — column (0-15) to test, -1 = none
+    int              testOffChannel = 0;   // audio thread: channel of the sounding test note, 0 = none
+    juce::int64      testOffIn      = 0;   // audio thread: samples until its note off
+    static constexpr int kTestNote = 60, kTestVelocity = 100;
+
+    void injectTestNote (int numSamples)
+    {
+        const int col = testRequest.exchange (-1, std::memory_order_relaxed);
+        if (col >= 0)
+        {
+            if (testOffChannel > 0) outputMidi.addEvent (juce::MidiMessage::noteOff (testOffChannel, kTestNote), 0);
+            testOffChannel = col + 1;
+            testOffIn      = (juce::int64) (currentSampleRate * 0.3);
+            outputMidi.addEvent (juce::MidiMessage::noteOn (testOffChannel, kTestNote, (juce::uint8) kTestVelocity), 0);
+            outputChannelActivity.fetch_or (static_cast<std::uint16_t> (1u << col), std::memory_order_relaxed);
+            return;
+        }
+        if (testOffChannel > 0)
+        {
+            if (testOffIn < numSamples)
+            {
+                outputMidi.addEvent (juce::MidiMessage::noteOff (testOffChannel, kTestNote), (int) testOffIn);
+                testOffChannel = 0;
+            }
+            else testOffIn -= numSamples;
+        }
     }
 
 private:

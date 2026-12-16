@@ -587,6 +587,7 @@ void WebBridge::handleSetNodeParam (const juce::DynamicObject* obj)
     if (key != "dmxConsoleChannel" && key != "artNetConsoleChannel"
         && key != "dmxBlackout"    && key != "artNetBlackout"
         && key != "audioInStartupFade"   // app-wide device list, not graph state — never undoable
+        && key != "midiChMatrixTest"     // v0.1.14 — a test note, nothing changes
         && ! key.startsWith ("audioPlayer")
         && ! key.startsWith ("midiFilePlayer"))   // transport / live controls; settings come via commitSettingsChange
     {
@@ -670,6 +671,11 @@ void WebBridge::handleSetNodeParam (const juce::DynamicObject* obj)
     {
         onSetMidiChMatrixDropUnmapped (nodeId, value == "1" || value == "true");
         pushGraphToUI();   // v0.0.987
+        return;
+    }
+    else if (key == "midiChMatrixTest" && onMidiChMatrixTest)   // v0.1.14 — ⌥-click: test note, no undo / no save
+    {
+        onMidiChMatrixTest (nodeId, value.getIntValue());
         return;
     }
     else if (key == "midiChMatrixReset" && onMidiChMatrixReset)

@@ -532,6 +532,7 @@ function usePortActivityStyles (edges: any[], nodes: any[]) {
   const dmxTimers     = useRef<Map<string, number>>(new Map());
   const mqttTimers    = useRef<Map<string, number>>(new Map());
   const paxValueTimers = useRef<Map<string, number>>(new Map());
+  const paxMidiTimers = useRef<Map<string, number>>(new Map());   // v0.1.14 — a Pax's own MIDI out
   // v0.0.992 — per-port flash for a Pax's generic Value outs: a port flashes
   // when its own value changes (user: moving one Value Console fader flashed
   // all 16 ports). Last values seen + expiry per generic port, in order.
@@ -596,6 +597,7 @@ function usePortActivityStyles (edges: any[], nodes: any[]) {
             // fixed colour, since a Pax can have several differently
             // typed value ports on the same node.
             paxValueTimers.current.set(entry.id, now + 80);
+            if (entry.paxMidi && entry.paxMidi > 0) paxMidiTimers.current.set(entry.id, now + 80);   // v0.1.14
             const gv = entry.genericValuePortValues;
             if (gv && gv.length > 0) {
               const last = gvPrev;
@@ -753,7 +755,11 @@ function usePortActivityStyles (edges: any[], nodes: any[]) {
             !((p.id as string).toLowerCase().includes('dmx') && !(p.id as string).toLowerCase().includes('artdmx')));
           const genTimers = paxGenericTimers.current.get(id);
           let genIdx = -1;
+          const paxMidiOn = (paxMidiTimers.current.get(id) ?? 0) > now;   // v0.1.14
           valuePorts.forEach(p => {
+            // v0.1.14 — a MIDI port only on the Pax's own MIDI events (user: MIDI to DMX's
+            // MIDI out stayed lit — its DMX output, written every block, kept the node active)
+            if (p.type === 'midi' && ! paxMidiOn) return;
             if (p.type === 'value') {   // generic Value out: only when its own value changed (v0.0.992)
               genIdx++;
               if (genTimers && (genTimers[genIdx] ?? 0) <= now) return;
@@ -2738,6 +2744,12 @@ function FlowCanvas() {
   useEffect(() => {
     document.documentElement.classList.toggle('patchy-lite', !!prefs.reduceEffects);
   }, [prefs.reduceEffects]);
+
+  // v0.1.14 — Preferences → Display → Node text size / Sent flash (index.css)
+  useEffect(() => {
+    document.documentElement.classList.toggle('patchy-text-large',    prefs.textSize === 'large');
+    document.documentElement.classList.toggle('patchy-flash-outline', (prefs.sentFlash ?? 'outline') === 'outline');   // default: outline (user)
+  }, [prefs.textSize, prefs.sentFlash]);
 
   // v0.0.989 — right-click a port: its wires, each with a ✕ (PortMenu.tsx).
   // Works on node ports and on a wrap's box / frame ports (they carry the

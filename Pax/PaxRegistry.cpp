@@ -509,7 +509,10 @@ void DynamicPaxProcessor::process (int numSamples)
             ev.sampleOffset);
     }
     if (outCount > 0)
+    {
         recordMidiActivity (outCount);
+        recordPaxMidiOut (outCount);   // v0.1.14 — its MIDI port flashes on MIDI only
+    }
 
 }
 

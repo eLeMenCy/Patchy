@@ -414,7 +414,21 @@ void AudioInDeviceNode::openDevice (const juce::String& deviceName,
         deviceChannelCount = dev->getInputChannelNames().size();
         requestedSampleRate = validRate  (targetSampleRate);
         requestedBlockSize  = validBlock (targetBlockSize);
-        fadeListed.store (StartupFadeRegistry::getMuteMs (deviceName) >= 0, std::memory_order_relaxed);   // no fresh start: no startup fade, only the dropout one
+        fadeListed.store (StartupFadeRegistry::getMuteMs (deviceName) >= 0, std::memory_order_relaxed);
+        // v0.1.14 — joining a device opened moments ago is a fresh start too
+        // (user's log, 2026-12-15: two Audio In nodes on the FCA1616; on file
+        // open the second one joined the stream the first had just opened,
+        // never armed its fade, and let the FCA's pop at 0.83 s through —
+        // "CLICK in Patchy's output <-- heard"). Armed when the device was
+        // opened less than its mute time + 1 s ago; a node joining a stream
+        // that's long been running starts unmuted, as before.
+        {
+            const auto it = freshOpenMs().find (deviceName);
+            const int  muteMs = StartupFadeRegistry::getMuteMs (deviceName);
+            if (it != freshOpenMs().end() && muteMs >= 0
+                && juce::Time::getMillisecondCounter() - it->second < (juce::uint32) (muteMs + 1000))
+                armStartupFade (deviceName);
+        }
         if (! holdsSleepGuard) { SleepGuard::acquire(); holdsSleepGuard = true; }
         manager.addAudioCallback (this);
         juce::Logger::writeToLog ("AudioInDeviceNode: joined " + deviceName + " (shared, " + juce::String (deviceChannelCount) + " ch)");
@@ -449,6 +463,7 @@ void AudioInDeviceNode::openDevice (const juce::String& deviceName,
                 // the callback starts writing. Targeted: only for devices listed
                 // in StartupFadeRegistry, with that device's own mute duration.
                 armStartupFade (deviceName);
+                freshOpenMs()[deviceName] = juce::Time::getMillisecondCounter();   // v0.1.14 — for nodes joining it
                 requestedSampleRate = setup.sampleRate;   // v0.0.915
                 requestedBlockSize  = setup.bufferSize;
                 if (! holdsSleepGuard) { SleepGuard::acquire(); holdsSleepGuard = true; }   // v0.0.915
@@ -487,6 +502,7 @@ void AudioInDeviceNode::armStartupFade (const juce::String& deviceName)
     {
         fadeInMuteMs.store (muteMs, std::memory_order_relaxed);
         fadeInArmed.store (true, std::memory_order_relaxed);
+        diagLog ("AudioIn[" + deviceName + " #" + id.getLastCharacters (4) + "] startup fade armed (" + juce::String (muteMs) + " ms), starts at the first audio");   // v0.1.14
     }
     else
     {
@@ -498,6 +514,7 @@ void AudioInDeviceNode::armStartupFade (const juce::String& deviceName)
 
 void AudioInDeviceNode::refreshStartupFadeListing()
 {
+    drainDiag();   // v0.1.14 — message thread, 30 Hz
     const int muteMs = registeredDeviceName.isEmpty() ? -1 : StartupFadeRegistry::getMuteMs (registeredDeviceName);
     fadeListed.store (muteMs >= 0, std::memory_order_relaxed);
     if (muteMs >= 0)
@@ -527,6 +544,60 @@ void AudioInDeviceNode::prepare (double sampleRate, int maxBlockSize)
     NodeProcessor::prepare (sampleRate, maxBlockSize);
     audioFifo->prepareFor (deviceChannelCount, (int) sampleRate, maxBlockSize);   // Shared-fifo fix, 2026-09-24
     disabledDrain.setSize (juce::jmax (1, outputAudio.getNumChannels()), juce::jmax (1, maxBlockSize), false, true, true);
+    // v0.1.14 — declick state, one value per output channel
+    const auto nCh = (size_t) juce::jmax (1, outputAudio.getNumChannels());
+    lastOut.assign (nCh, 0.0f);
+    heldOut.assign (nCh, 0.0f);
+    lastRaw.assign (nCh, 0.0f);
+    tailPos = 0;
+    xfPos   = -1;
+}
+
+// v0.1.14 — diagnostic event kinds (see DiagEvent in the header)
+namespace AudioInDiag
+{
+    enum Kind { StarveStart = 1, StarveEnd, Trim, FadeOpen, FadeDropout, FadeEnd, RawClick, OutClick };
+    constexpr float kClickJump = 0.5f;     // sample-to-sample jump counted as a click
+}
+
+void AudioInDeviceNode::pushDiag (int kind, float a, int b) noexcept
+{
+    int s1, n1, s2, n2;
+    diagFifo.prepareToWrite (1, s1, n1, s2, n2);
+    if (n1 + n2 == 0) return;                                   // full: drop (the log is best-effort)
+    diagEvents[(size_t) (n1 > 0 ? s1 : s2)] = { kind, streamPos, a, b };
+    diagFifo.finishedWrite (1);
+}
+
+void AudioInDeviceNode::drainDiag()
+{
+    using namespace AudioInDiag;
+    int s1, n1, s2, n2;
+    diagFifo.prepareToRead (diagFifo.getNumReady(), s1, n1, s2, n2);
+    const double sr = currentSampleRate > 0.0 ? currentSampleRate : 44100.0;
+    auto line = [&] (const DiagEvent& e)
+    {
+        const juce::String t = juce::String ((double) e.pos / sr, 3) + " s";
+        // v0.1.14 — node tag (last 4 of its id): two nodes on one device are told apart
+        const juce::String who = "AudioIn[" + (registeredDeviceName.isEmpty() ? juce::String ("?") : registeredDeviceName)
+                               + " #" + id.getLastCharacters (4) + "] " + t + " ";
+        switch (e.kind)
+        {
+            case StarveStart: diagLog (who + "STARVED - stream stopped (tail 5 ms to 0)"); break;
+            case StarveEnd:   diagLog (who + "stream back after " + juce::String (e.b) + " ms"); break;
+            case Trim:        diagLog (who + "TRIM - clock drift, samples dropped (crossfaded)"); break;
+            case FadeOpen:    diagLog (who + "fade start (device opened / restarted), mute " + juce::String (e.b) + " ms"); break;
+            case FadeDropout: diagLog (who + "fade start (dropout of " + juce::String (e.b) + " ms), mute " + juce::String (fadeInMuteMs.load()) + " ms"); break;
+            case FadeEnd:     diagLog (who + "fade end"); break;
+            case RawClick:    diagLog (who + "CLICK in the device's input, ch " + juce::String (e.b % 1000 + 1) + ", jump " + juce::String (e.a, 3)
+                                       + (e.b >= 1000 ? " (inside the fade: not heard)" : "")); break;
+            case OutClick:    diagLog (who + "CLICK in Patchy's output, ch " + juce::String (e.b + 1) + ", jump " + juce::String (e.a, 3) + "  <-- heard"); break;
+            default: break;
+        }
+    };
+    for (int i = 0; i < n1; ++i) line (diagEvents[(size_t) (s1 + i)]);
+    for (int i = 0; i < n2; ++i) line (diagEvents[(size_t) (s2 + i)]);
+    diagFifo.finishedRead (n1 + n2);
 }
 
 void AudioInDeviceNode::process (int numSamples)
@@ -543,22 +614,67 @@ void AudioInDeviceNode::process (int numSamples)
     // holds real audio, even briefly (the UI's level poll could catch it).
     const bool canDrain = disabled && disabledDrain.getNumChannels() >= outputAudio.getNumChannels()
                                    && disabledDrain.getNumSamples()  >= numSamples;
+    const int  trimsBefore = audioFifo->trimCount.load (std::memory_order_relaxed);   // v0.1.14
     const bool gotAudio = audioFifo->read (canDrain ? disabledDrain : outputAudio, numSamples);
+    const bool trimmed  = audioFifo->trimCount.load (std::memory_order_relaxed) != trimsBefore;
     if (disabled)
         outputAudio.clear();
+
+    using namespace AudioInDiag;
+    const int nCh = juce::jmin (outputAudio.getNumChannels(), (int) lastOut.size());
+    const int declickLen = juce::jmax (1, (int) (currentSampleRate * kDeclickSeconds));
+    const juce::int64 clickGap = (juce::int64) (currentSampleRate * 0.05);   // ≤ 1 click line per 50 ms
+
+    // v0.1.14 — diagnostics: a click already in what the device delivered
+    // (before any fade / declick)
+    if (gotAudio && ! disabled)
+        for (int ch = 0; ch < nCh; ++ch)
+        {
+            const float* d = outputAudio.getReadPointer (ch);
+            // after a gap the boundary jump is expected (and declicked): not counted
+            float prev = starvedSamples > 0 && numSamples > 0 ? d[0] : lastRaw[(size_t) ch], worst = 0.0f;
+            for (int i = 0; i < numSamples; ++i) { worst = juce::jmax (worst, std::abs (d[i] - prev)); prev = d[i]; }
+            lastRaw[(size_t) ch] = prev;
+            if (worst > kClickJump && streamPos - lastRawClickPos > clickGap)
+            { pushDiag (RawClick, worst, ch + (fadeInPos >= 0 ? 1000 : 0)); lastRawClickPos = streamPos; }
+        }
 
     // Fix, 2026-09-24 — open-time click: mute-then-ramp after a fresh open.
     // See fadeInArmed's own comment in AudioDeviceNodes.h.
     if (gotAudio && fadeInArmed.exchange (false, std::memory_order_relaxed))
+    {
         fadeInPos = 0;
+        pushDiag (FadeOpen, 0.0f, fadeInMuteMs.load (std::memory_order_relaxed));
+    }
 
     // v0.0.923 — dropout fade: audio back after a gap of at least
     // kDropoutSeconds → the same mute-then-ramp, for listed devices. See
     // fadeListed's own comment in AudioDeviceNodes.h.
     if (! gotAudio)
+    {
+        if (starvedSamples == 0 && streamPos > 0) pushDiag (StarveStart);
         starvedSamples += numSamples;
+        // v0.1.14 — declick (1): no drop straight to zero; carry on from the
+        // last output value down to zero over declickLen
+        if (! disabled)
+            for (int ch = 0; ch < nCh; ++ch)
+            {
+                float* d = outputAudio.getWritePointer (ch);
+                const float from = lastOut[(size_t) ch];
+                for (int i = 0; i < numSamples; ++i)
+                {
+                    const int pos = tailPos + i;
+                    d[i] = pos < declickLen ? from * (1.0f - (float) pos / (float) declickLen) : 0.0f;
+                }
+            }
+        tailPos += numSamples;
+        if (tailPos >= declickLen) for (auto& v : lastOut) v = 0.0f;   // fully down
+        xfPos = -1;
+    }
     else
     {
+        const int gapMs = (int) (1000.0 * (double) starvedSamples / currentSampleRate);
+        if (starvedSamples > 0 && streamPos > 0) pushDiag (StarveEnd, 0.0f, gapMs);
         // v0.0.962 — also while a fade is still running: a second dropout
         // inside the first one's window (user log 2026-11-02, 18:35:58)
         // used to be ignored, and the pop ~1 s after it came through
@@ -566,11 +682,34 @@ void AudioInDeviceNode::process (int numSamples)
             && starvedSamples >= (juce::int64) (currentSampleRate * kDropoutSeconds))
         {
             fadeInPos = 0;
-            diagLog ("AudioIn[" + registeredDeviceName + "] dropout of "
-                     + juce::String ((int) (1000.0 * (double) starvedSamples / currentSampleRate))
-                     + " ms - fade re-armed");
+            pushDiag (FadeDropout, 0.0f, gapMs);   // v0.1.14 — was a diagLog on the audio thread
         }
+        // v0.1.14 — declick (2): after a gap or a trim, crossfade from the
+        // held output value into the new audio
+        if ((starvedSamples > 0 || trimmed) && ! disabled)
+        {
+            for (int ch = 0; ch < nCh; ++ch) heldOut[(size_t) ch] = lastOut[(size_t) ch];
+            xfPos = 0;
+        }
+        if (trimmed) pushDiag (Trim);
         starvedSamples = 0;
+        tailPos = 0;
+    }
+
+    if (xfPos >= 0)
+    {
+        for (int ch = 0; ch < nCh; ++ch)
+        {
+            float* d = outputAudio.getWritePointer (ch);
+            const float from = heldOut[(size_t) ch];
+            for (int i = 0; i < numSamples && xfPos + i < declickLen; ++i)
+            {
+                const float t = (float) (xfPos + i) / (float) declickLen;
+                d[i] = from * (1.0f - t) + d[i] * t;
+            }
+        }
+        xfPos += numSamples;
+        if (xfPos >= declickLen) xfPos = -1;
     }
 
     if (fadeInPos >= 0)
@@ -589,8 +728,25 @@ void AudioInDeviceNode::process (int numSamples)
         }
         fadeInPos += numSamples;
         if (fadeInPos >= muteLen + rampLen)
+        {
             fadeInPos = -1;
+            pushDiag (FadeEnd);
+        }
     }
+
+    // v0.1.14 — what leaves this node: diagnostics (a click that will be
+    // heard) and the last value per channel, for the declick
+    if (! disabled)
+        for (int ch = 0; ch < nCh; ++ch)
+        {
+            const float* d = outputAudio.getReadPointer (ch);
+            float prev = lastOut[(size_t) ch], worst = 0.0f;
+            for (int i = 0; i < numSamples; ++i) { worst = juce::jmax (worst, std::abs (d[i] - prev)); prev = d[i]; }
+            if (numSamples > 0) lastOut[(size_t) ch] = prev;
+            if (worst > kClickJump && streamPos - lastOutClickPos > clickGap)
+            { pushDiag (OutClick, worst, ch); lastOutClickPos = streamPos; }
+        }
+    streamPos += numSamples;
 }
 
 void AudioInDeviceNode::audioDeviceIOCallbackWithContext (

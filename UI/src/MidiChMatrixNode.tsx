@@ -120,6 +120,16 @@ export default function MidiChMatrixNode ({ id, data, selected }: NodeProps) {
   // channel is still within its own 80ms window, driving the periodic
   // re-renders needed to actually clear a label afterward.
   const flashRef = useRef<{ in: Map<number, number>; out: Map<number, number> }> ({ in: new Map(), out: new Map() });
+  // v0.1.14 — ⌥-click on a lit cell: a test note (C4, 300 ms) out on its
+  // column's channel (MidiChMatrixNode::requestTestNote); the cell stays
+  // lit for the note's length. No undo, nothing saved.
+  const testFlashRef = useRef<Map<number, number>> (new Map());
+  const sendTestNote = (r: number, c: number) => {
+    Bridge.setNodeParam (id, 'midiChMatrixTest', String (c));
+    testFlashRef.current.set (r * 16 + c, Date.now() + 300);
+    forceFlashRerender (t => t + 1);
+    setTimeout (() => forceFlashRerender (t => t + 1), 320);
+  };
   const rafRef   = useRef<number | null> (null);
   const [, forceFlashRerender] = useState (0);
 
@@ -244,8 +254,10 @@ export default function MidiChMatrixNode ({ id, data, selected }: NodeProps) {
         <div style={{ padding: '14px 14px 0px', display: 'flex', justifyContent: 'center' }}>
           <div className="nodrag" style={{
             display: 'inline-grid',
-            gridTemplateColumns: `32px repeat(${gridSize}, 22px)`,
-            gridTemplateRows: `repeat(${gridSize}, 22px) 44px`,
+            // v0.1.14 — label column / row sized to their text (was 32 px / 44 px:
+            // Large text pushed "Ch. 16" under the grid)
+            gridTemplateColumns: `max-content repeat(${gridSize}, 22px)`,
+            gridTemplateRows: `repeat(${gridSize}, 22px) minmax(44px, max-content)`,
             gap: 2,
           }}>
             {/* Row labels */}
@@ -256,6 +268,7 @@ export default function MidiChMatrixNode ({ id, data, selected }: NodeProps) {
                 <div key={`rl${r}`} style={{
                   gridColumn: 1, gridRow: r + 1,
                   fontSize: 'var(--fs-label)', lineHeight: '22px', userSelect: 'none', whiteSpace: 'nowrap',
+                  textAlign: 'right', paddingRight: 4,   // v0.1.14 — numbers line up against the grid
                   color: isFlashing ? CELL_FLASH : isHoverAligned ? 'color-mix(in srgb, var(--midi) 75%, var(--text-muted))' : 'var(--text-muted)',
                   fontWeight: isFlashing ? 700 : 400,
                 }}>Ch. {r + 1}</div>
@@ -270,14 +283,15 @@ export default function MidiChMatrixNode ({ id, data, selected }: NodeProps) {
                 // event: every mapped cell of that row really emitted on its
                 // column (MidiChMatrixNode.h), so no extra backend data. Not
                 // while disabled (identity pass-through, the matrix isn't used).
-                const isCellFlash    = isOn && ! disabled && (flashRef.current.in.get (r) ?? 0) > Date.now();
+                const isCellFlash    = isOn && ((! disabled && (flashRef.current.in.get (r) ?? 0) > Date.now())
+                                                || (testFlashRef.current.get (r * 16 + c) ?? 0) > Date.now());
                 const isIntersection = !! hoveredCell && hoveredCell.r === r && hoveredCell.c === c;
                 const isInBand       = !! hoveredCell && ! isIntersection && (hoveredCell.r === r || hoveredCell.c === c);
                 return (
                   <div key={`${r}_${c}`}
                     onMouseEnter={() => setHoveredCell ({ r, c })}
                     onMouseLeave={() => setHoveredCell (h => (h && h.r === r && h.c === c) ? null : h)}
-                    onClick={() => handleToggleCell (r, c)}
+                    onClick={e => e.altKey ? (isOn && sendTestNote (r, c)) : handleToggleCell (r, c)}   // v0.1.14 — ⌥: test note (lit cells only)
                     style={{
                       gridColumn: c + 2, gridRow: r + 1,
                       width: 22, height: 22, borderRadius: 2, cursor: 'pointer',

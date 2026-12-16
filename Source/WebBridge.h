@@ -63,7 +63,8 @@ struct PortActivity
 {
     juce::String      nodeId;
     int               midiOutEvents = 0;   // MIDI events since last push
-    int               deviceSent    = 0;   // v0.1.11 — MIDI Out device: events that passed its channel filter (header flash)
+    int               deviceSent    = 0;
+    int               paxMidiOut    = 0;   // v0.1.14 — a Pax's own MIDI output events (its MIDI port's flash)   // v0.1.11 — MIDI Out device: events that passed its channel filter (header flash)
     float             audioRmsL     = 0.f;
     float             audioRmsR     = 0.f;
     std::vector<float> portRms;           // per-output-port RMS for multi-port nodes
@@ -276,6 +277,7 @@ public:
     std::function<void(const juce::String&, int)>                                                 onSetMidiChMatrixGridSize;
     std::function<void(const juce::String&, bool)>                                                onSetMidiChMatrixDropUnmapped;
     std::function<void(const juce::String&)>                                                       onMidiChMatrixReset;
+    std::function<void(const juce::String&, int)>                                                  onMidiChMatrixTest;   // v0.1.14
     // MidiOutDeviceNode's own channel filter — same "live update, no full
     // rebuild" reasoning as the above; mask is a bitmask (bit N-1 set for
     // channel N), 0 = omni.

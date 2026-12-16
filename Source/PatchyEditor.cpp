@@ -111,6 +111,11 @@ PatchyEditor::PatchyEditor (PatchyProcessor& p)
                                            if (node) node->resetToDefault();
                                            p.saveMidiChMatrixState (nid);
                                        };
+    bridge.onMidiChMatrixTest        = [&p](const juce::String& nid, int column)   // v0.1.14
+                                       {
+                                           if (auto* node = p.getProcessingGraph().findMidiChMatrixNode (nid))
+                                               node->requestTestNote (column);
+                                       };
     bridge.onPanic                   = [&p] { return p.triggerPanic(); };      // v0.0.948
     bridge.getPanicLatched           = [&p] { return p.isPanicLatched(); };
     bridge.onSetLearnArm             = [&p](const juce::String& nid, bool on)   // v0.0.929

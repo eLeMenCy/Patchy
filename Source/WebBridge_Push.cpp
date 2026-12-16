@@ -614,6 +614,7 @@ void WebBridge::pushPortActivity()
              << Q << "id"       << Q << ":" << Q << a.nodeId       << Q << ","
              << Q << "midi"     << Q << ":" << a.midiOutEvents             << ","
              << Q << "sent"     << Q << ":" << a.deviceSent                << ","   // v0.1.11
+             << Q << "paxMidi"  << Q << ":" << a.paxMidiOut                << ","   // v0.1.14
              << Q << "l"        << Q << ":" << lv                          << ","
              << Q << "r"        << Q << ":" << rv                          << ","
              << Q << "portRms"  << Q << ":" << portRmsStr                  << ","

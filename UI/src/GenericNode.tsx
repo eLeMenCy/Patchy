@@ -81,6 +81,12 @@ const PAX_PORT_OFFSET_OVERRIDES: Record<string, { in?: number; out?: number; anc
   // aligned with the slider rail (user's request, 2026-09-25).
   'Splitter':    { anchor: 'rail' },
 };
+// v0.1.14 — a Pax's two-state parameter shown with its own words instead of Off / On
+const BINARY_LABELS: Record<string, Record<string, [string, string]>> = {
+  'UDP to MIDI': { Format: ['Raw', 'Hex'] },
+  'MIDI to UDP': { Format: ['Raw', 'Hex'], Packing: ['Message', 'Block'] },
+};
+
 // v0.1.11 / v0.1.12 — Out devices whose header strip flashes on what they
 // really send, by nodeType, in their wire-flash colour (App's *_FLASH)
 const SENT_FLASH: Record<number, string> = {
@@ -134,11 +140,19 @@ function GenericNode({ id, data, selected }: NodeProps) {
   // PAX_PORT_OFFSET_OVERRIDES above). Keyed by the Pax registry name
   // (nodeData.paxName).
   const paxPortOverride = isPax ? PAX_PORT_OFFSET_OVERRIDES[nodeData.paxName as string] : undefined;
-  const inPortOffset  = isPax ? (paxPortOverride?.anchor ? 0 : paxPortOverride?.in  ?? 6) : 0;   // non-Pax: anchored (v0.0.918)
-  const outPortOffset = isPax ? (paxPortOverride?.anchor ? 0 : paxPortOverride?.out ?? 6) : 0;
+  // v0.1.14 — a Pax with more ports on one side than the other (and no
+  // override) is anchored to its first body row, 'paxBody' (v0.0.918
+  // anchors): both sides centre on that row — the single port level with
+  // the middle of the pair — and the wires follow (the old offset path
+  // listed ports downwards from the first row and never told the canvas
+  // where its wires attach). Pax with as many ports in as out keep the old
+  // path: they already line up. User, 2026-12-15 (the UDP ↔ MIDI bridge).
+  const paxAutoAnchor = isPax && ! paxPortOverride && inputs.length !== outputs.length ? 'paxBody' : undefined;
+  const inPortOffset  = isPax ? (paxPortOverride?.anchor || paxAutoAnchor ? 0 : paxPortOverride?.in  ?? 6) : 0;   // non-Pax: anchored (v0.0.918)
+  const outPortOffset = isPax ? (paxPortOverride?.anchor || paxAutoAnchor ? 0 : paxPortOverride?.out ?? 6) : 0;
   // v0.0.918 — anchor per node: Pax with an override anchor (Splitter's rail);
   // device nodes on their first row, several ports going down from it.
-  const portAnchor   = isPax ? paxPortOverride?.anchor : 'first';
+  const portAnchor   = isPax ? (paxPortOverride?.anchor ?? paxAutoAnchor) : 'first';
   const portSpread   = isPax ? 'centre' as const : 'down' as const;
 
   // ── Audio device channel state ──────────────────────────────────────────────
@@ -614,11 +628,9 @@ function GenericNode({ id, data, selected }: NodeProps) {
       }}
     >
       {sentFlashColour && (   /* v0.1.11 — flash over the 3 px top strip (see sentFlashRef) */
-        <div ref={sentFlashRef} style={{
-          position: 'absolute', top: -1, left: -1, right: -1, height: 3, opacity: 0, pointerEvents: 'none',   // v0.1.13 — over the 1 px top border + 2 px (no 3 px top line any more)
-          background: sentFlashColour, borderRadius: 'var(--radius) var(--radius) 0 0',
-          boxShadow: `0 0 6px ${sentFlashColour}`,
-        }} />
+        // v0.1.14 — shape from index.css (.sent-flash: the top line, or the
+        // whole outline with Preferences → Sent flash → Outline)
+        <div ref={sentFlashRef} className="sent-flash" style={{ ['--sent-flash' as string]: sentFlashColour }} />
       )}
       {/* Header */}
       <div
@@ -1016,7 +1028,7 @@ function GenericNode({ id, data, selected }: NodeProps) {
             closed). Centred, vertically aligned with the ports since
             they're absolutely positioned within this same div. */}
         {(isSingleReadOnlyPax || (isMultiParamPax && !showSettings)) && (
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center',
+          <div data-port-anchor="paxBody" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center',
                         gap: 8, minHeight: 32, padding: '0 8px' }}>
             {isSingleReadOnlyPax && (() => {
               const p = paxParams[0];
@@ -1069,7 +1081,7 @@ function GenericNode({ id, data, selected }: NodeProps) {
             <SettingsPanelHeader title={(nodeData.paxName as string) || 'Parameters'} onReset={resetParams} onClose={closeSettings} />
           )}
           {paxParams.map((p, i) => (
-            <div key={i} style={{ marginBottom: 0, paddingTop: 8 }}>
+            <div key={i} data-port-anchor={i === 0 ? 'paxBody' : undefined} style={{ marginBottom: 0, paddingTop: 8 }}>
               {/* Read-only params (see PaxAPI.h's PAX_isParameterReadOnly) —
                   live display, never an editable control. Checked first,
                   ahead of binary-toggle/DMX-Channel below, since a
@@ -1091,7 +1103,7 @@ function GenericNode({ id, data, selected }: NodeProps) {
                               alignItems: 'center' }}>
                   <span style={{ fontSize: 'var(--fs-value)', color: 'var(--text-muted)' }}>{p.name}</span>
                   <div style={{ display: 'flex', gap: 4 }}>
-                    {['Off', 'On'].map((label, val) => (
+                    {(BINARY_LABELS[nodeData.paxName as string]?.[p.name] ?? ['Off', 'On']).map((label, val) => (
                       <div key={val}
                         onClick={() => { onParamChange(i, val); Bridge.commitNodeSettings(id); }}
                         style={{

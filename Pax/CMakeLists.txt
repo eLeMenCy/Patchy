@@ -56,6 +56,8 @@ add_pax(AudioToValuePax  AudioToValuePax/AudioToValuePax.cpp)   # v0.1.0 — the
 add_pax(ValueToAudioPax  ValueToAudioPax/ValueToAudioPax.cpp)
 add_pax(UdpToValuePax UdpToValuePax/UdpToValuePax.cpp)       # v0.1.1 — the Value hub's UDP side
 add_pax(ValueToUdpPax ValueToUdpPax/ValueToUdpPax.cpp)
+add_pax(UdpToMidiPax UdpToMidiPax/UdpToMidiPax.cpp)         # v0.1.14 — the UDP ↔ MIDI bridge
+add_pax(MidiToUdpPax MidiToUdpPax/MidiToUdpPax.cpp)
 add_pax(DmxToValuePax DmxToValuePax/DmxToValuePax.cpp)       # v0.1.2 — the Value hub's DMX side
 add_pax(ArtNetToValuePax ArtNetToValuePax/ArtNetToValuePax.cpp)   # v0.1.3 — the Art-Net side: the DMX Pax' sources, PAX_ARTNET
 add_pax(ValueToArtNetPax ValueToArtNetPax/ValueToArtNetPax.cpp)
@@ -73,7 +75,7 @@ else()
     set(PAX_INSTALL_DIR "$ENV{HOME}/.patchy/pax")
 endif()
 
-set(PAX_TARGETS LevelPax TransposePax ChannelFilterPax AmpPax EnvelopePax StereoSplitterPax SpectrumyserPax MqttToValuePax OscToValuePax ValueToDMXPax MidiToDmxPax MidiToValuePax ValueToMidiPax ValueConsolePax ValueMonitorPax ValueToOscPax ValueToMqttPax AudioToValuePax ValueToAudioPax UdpToValuePax ValueToUdpPax DmxToValuePax ArtNetToValuePax ValueToArtNetPax DmxToArtNetPax ArtNetToDmxPax VuMeterPax)
+set(PAX_TARGETS LevelPax TransposePax ChannelFilterPax AmpPax EnvelopePax StereoSplitterPax SpectrumyserPax MqttToValuePax OscToValuePax ValueToDMXPax MidiToDmxPax MidiToValuePax ValueToMidiPax ValueConsolePax ValueMonitorPax ValueToOscPax ValueToMqttPax AudioToValuePax ValueToAudioPax UdpToValuePax ValueToUdpPax DmxToValuePax ArtNetToValuePax ValueToArtNetPax DmxToArtNetPax ArtNetToDmxPax VuMeterPax UdpToMidiPax MidiToUdpPax)
 
 # v0.1.8 — retired Pax: removed from the Pax folder too, or the old binary
 # would keep loading (and showing in the sidebar) after the source is gone

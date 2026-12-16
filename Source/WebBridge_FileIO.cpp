@@ -34,6 +34,7 @@ void WebBridge::saveToFile (const juce::File& file)
     {
         currentFile = file;
         unsaved = false;   // v0.0.968 (pushed just below)
+        removeSessionBackup();   // v0.1.15 — saved: the backup is no longer needed
         pushFileState();
         AppSettings::addRecentFile (file);   // v0.0.923
         AppSettings::setLastSessionFile (file.getFullPathName());
@@ -121,6 +122,15 @@ void WebBridge::handleLaunchActions()
     static bool done = false;
     if (done || ! isStandalone) return;
     done = true;
+
+    // v0.1.15 — every minute, while the patch is edited: the session backup
+    // (crash recovery). Clean: nothing to write.
+    backupTimer.tick = [this] { if (unsaved) writeSessionBackup(); };
+    backupTimer.startTimer (60 * 1000);
+
+    // v0.1.15 — a patch left edited at the last quit (or crash) comes back
+    // first, as it was, still unsaved — whatever "reopen last project" says
+    if (restoreSessionBackup()) return;
 
     const int reopen = AppSettings::getReopenLastProject();
     if (reopen < 0)
@@ -257,6 +267,7 @@ void WebBridge::exportGraphThen (std::function<void()> next)
 void WebBridge::startClean()
 {
     unsaved = false;
+    if (isStandalone) removeSessionBackup();   // v0.1.15 — nothing left to keep
     trackEditsFrom = juce::Time::getMillisecondCounter() + 1500;   // the load / rebuild settling isn't an edit
     pushFileState();
 }
@@ -322,6 +333,65 @@ void WebBridge::guardUnsaved (std::function<void()> proceed, bool clearing)
             else
                 showSaveDialog (proceed);
         });
+}
+
+// ── v0.1.15 — session backup (auto-save on quit) ────────────────────────────
+juce::File WebBridge::sessionBackupFile()
+{
+    return AppSettings::detail::file().getSiblingFile ("SessionBackup.json");
+}
+
+bool WebBridge::writeSessionBackup()
+{
+    auto* o = new juce::DynamicObject();
+    o->setProperty ("patchySessionBackup", 1);
+    o->setProperty ("file",  currentFile.existsAsFile() ? currentFile.getFullPathName() : juce::String());
+    o->setProperty ("savedAt", juce::Time::getCurrentTime().toISO8601 (true));
+    o->setProperty ("graph", graph.toVar());
+    const auto f = sessionBackupFile();
+    f.getParentDirectory().createDirectory();
+    juce::TemporaryFile tmp (f);   // write aside, then swap: a crash mid-write can't leave half a backup
+    if (! tmp.getFile().replaceWithText (juce::JSON::toString (juce::var (o), true))) return false;
+    const bool ok = tmp.overwriteTargetFileWithTemporary();
+    if (ok) diagLog ("Session backup written (" + currentFileName() + ")");
+    return ok;
+}
+
+void WebBridge::removeSessionBackup()
+{
+    const auto f = sessionBackupFile();
+    if (f.existsAsFile() && f.deleteFile()) diagLog ("Session backup removed (patch clean)");
+}
+
+void WebBridge::writeSessionBackupForQuit()
+{
+    if (! isStandalone) return;
+    if (unsaved) writeSessionBackup();
+    else         removeSessionBackup();
+}
+
+bool WebBridge::restoreSessionBackup()
+{
+    const auto f = sessionBackupFile();
+    if (! f.existsAsFile()) return false;
+    const auto v = juce::JSON::parse (f.loadFileAsString());
+    if (! v.isObject() || ! v["graph"].isObject())
+    {
+        diagLog ("Session backup unreadable - ignored and removed");
+        f.deleteFile();
+        return false;
+    }
+    const juce::File origin (v["file"].toString());
+    currentFile = origin.existsAsFile() ? origin : juce::File();   // gone since: comes back as Untitled
+    if (currentFile.existsAsFile()) lastOpenDir = currentFile.getParentDirectory();
+    if (onLoadGraph) onLoadGraph (juce::JSON::toString (v["graph"], true));
+    warnMissingPaxInGraph();
+    unsaved = false;
+    trackEditsFrom = juce::Time::getMillisecondCounter() + 1500;   // the load settling isn't an edit
+    setUnsaved (true);                                             // as it was left: edited (•)
+    if (currentFile.existsAsFile()) AppSettings::setLastSessionFile (currentFile.getFullPathName());
+    diagLog ("Session backup restored (" + currentFileName() + ", saved " + v["savedAt"].toString() + ")");
+    return true;
 }
 
 void WebBridge::handleQuit()

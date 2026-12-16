@@ -194,6 +194,18 @@ public:
         has nodes: "Replace the current graph?" Export first… / Replace / Cancel,
         or "Clear the whole graph?" Clear / Cancel. */
     void guardUnsaved (std::function<void()> proceed, bool clearing = false);
+
+    // v0.1.15 — auto-save on quit, like Notepad++ (user, 2026-12-15;
+    // Standalone only). Quitting never asks: an edited patch goes to a
+    // session backup (AppSettings' folder, SessionBackup.json — the patch
+    // and the file it belongs to, if any); the user's file only changes on
+    // Save. Next launch reopens the backup exactly as left, still marked
+    // unsaved (•), Untitled ones too. While edited, the backup is also
+    // rewritten every minute (crash recovery). A clean patch (saved, opened,
+    // New) has no backup. New / Open / Open Recent still ask (they replace
+    // the patch).
+    void writeSessionBackupForQuit();       // edited: write it; clean: remove it
+    static juce::File sessionBackupFile();
     /** v0.0.968 — file name / unsaved changed (the Standalone window's title shows them) */
     std::function<void (const juce::String& name, bool hasFile, bool unsaved)> onFileStateChanged;
     juce::String currentFileName() const { return currentFile.existsAsFile() ? currentFile.getFileNameWithoutExtension() : juce::String ("Untitled"); }
@@ -500,6 +512,12 @@ private:
     void pushFileState();                        // UI + onFileStateChanged
     void exportGraphThen (std::function<void()> next);   // plugin: "Export first…" — a .patchy copy, then next
     void startClean();                           // after New / Open / launch: clean, and ignore the next 1.5 s of settling
+    // v0.1.15 — session backup (see writeSessionBackupForQuit)
+    bool writeSessionBackup();
+    void removeSessionBackup();
+    bool restoreSessionBackup();                 // at launch: true if a backup was reopened
+    struct BackupTimer : juce::Timer { std::function<void()> tick; void timerCallback() override { if (tick) tick(); } };
+    BackupTimer backupTimer;
     juce::File lastOpenDir;
 
     std::function<void()>                    onNewGraph;

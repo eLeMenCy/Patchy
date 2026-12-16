@@ -25,6 +25,7 @@ StandaloneWindow::StandaloneWindow()
 
     // Create the processor and connect to audio device manager
     processor = std::make_unique<PatchyProcessor>();
+    processor->isStandalone = true;   // v0.1.15 — before setProcessor(): its prepareToPlay() logs "running as …"
     player.setProcessor (processor.get());
     deviceManager.addAudioCallback (&player);
 
@@ -244,8 +245,10 @@ void StandaloneWindow::restoreWindowBounds()
 
 void StandaloneWindow::quitWhenSaved (std::function<void()> quit)
 {
-    if (editor != nullptr) editor->getBridge().guardUnsaved (std::move (quit));
-    else                   quit();
+    // v0.1.15 — no "Save changes?" on quit any more (user): an edited patch
+    // goes to the session backup and comes back as it was next launch
+    if (editor != nullptr) editor->getBridge().writeSessionBackupForQuit();
+    quit();
 }
 
 // v0.0.968 — ⌘Q (macOS menu), the red button and File → Quit all arrive here

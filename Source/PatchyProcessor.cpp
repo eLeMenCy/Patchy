@@ -103,8 +103,10 @@ void PatchyProcessor::prepareToPlay (double sampleRate, int samplesPerBlock)
     {
         hostInfoLogged = true;
         juce::PluginHostType host;
-        juce::Logger::writeToLog ("Patchy: running as " + juce::String (juce::AudioProcessor::getWrapperTypeDescription (wrapperType))
-                                  + (wrapperType == wrapperType_Standalone ? juce::String()
+        // v0.1.15 — Patchy's own Standalone app (StandaloneApp.cpp) isn't JUCE's
+        // wrapper, so wrapperType stays Undefined there: use isStandalone
+        juce::Logger::writeToLog ("Patchy: running as " + (isStandalone ? juce::String ("Standalone") : juce::String (juce::AudioProcessor::getWrapperTypeDescription (wrapperType)))
+                                  + (isStandalone || wrapperType == wrapperType_Standalone ? juce::String()
                                                                            : " in " + juce::String (host.getHostDescription())));
     }
 

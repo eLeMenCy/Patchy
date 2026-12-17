@@ -151,6 +151,7 @@ WebBridge::WebBridge (GraphModel& model, PaxRegistry* reg,
         // emptied still counts (its saved version has nodes).
         if (! isStandalone || juce::Time::getMillisecondCounter() < trackEditsFrom) return;
         setUnsaved (true);
+        editedSinceBackup = true;   // v0.1.16 — the next minute's backup has something new
         // The hook fires as the undo snapshot is taken — before the change
         // itself (a node deleted is still there): look again once it's done.
         juce::MessageManager::callAsync ([this, sp = juce::Component::SafePointer<WebBridge> (this)]

@@ -518,6 +518,7 @@ private:
     bool restoreSessionBackup();                 // at launch: true if a backup was reopened
     struct BackupTimer : juce::Timer { std::function<void()> tick; void timerCallback() override { if (tick) tick(); } };
     BackupTimer backupTimer;
+    bool editedSinceBackup = false;   // v0.1.16 — the minute backup is written only after a new edit
     juce::File lastOpenDir;
 
     std::function<void()>                    onNewGraph;

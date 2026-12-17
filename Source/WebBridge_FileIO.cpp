@@ -125,7 +125,9 @@ void WebBridge::handleLaunchActions()
 
     // v0.1.15 — every minute, while the patch is edited: the session backup
     // (crash recovery). Clean: nothing to write.
-    backupTimer.tick = [this] { if (unsaved) writeSessionBackup(); };
+    // v0.1.16 — and only after a new edit (user's log: rewritten every minute
+    // for 2 hours with nothing changed)
+    backupTimer.tick = [this] { if (unsaved && editedSinceBackup) writeSessionBackup(); };
     backupTimer.startTimer (60 * 1000);
 
     // v0.1.15 — a patch left edited at the last quit (or crash) comes back
@@ -353,7 +355,7 @@ bool WebBridge::writeSessionBackup()
     juce::TemporaryFile tmp (f);   // write aside, then swap: a crash mid-write can't leave half a backup
     if (! tmp.getFile().replaceWithText (juce::JSON::toString (juce::var (o), true))) return false;
     const bool ok = tmp.overwriteTargetFileWithTemporary();
-    if (ok) diagLog ("Session backup written (" + currentFileName() + ")");
+    if (ok) { editedSinceBackup = false; diagLog ("Session backup written (" + currentFileName() + ")"); }
     return ok;
 }
 
@@ -389,6 +391,7 @@ bool WebBridge::restoreSessionBackup()
     unsaved = false;
     trackEditsFrom = juce::Time::getMillisecondCounter() + 1500;   // the load settling isn't an edit
     setUnsaved (true);                                             // as it was left: edited (•)
+    editedSinceBackup = false;                                     // v0.1.16 — the backup already holds it
     if (currentFile.existsAsFile()) AppSettings::setLastSessionFile (currentFile.getFullPathName());
     diagLog ("Session backup restored (" + currentFileName() + ", saved " + v["savedAt"].toString() + ")");
     return true;

@@ -1653,6 +1653,40 @@ function FlowCanvas() {
     setNodes(ns => ns.map(m => m.id === nodeId ? { ...m, data: { ...m.data, settingsJson: json } } : m));
     return merged;
   };
+  // v0.1.17 — measured wrap layout (user, 2026-12-18): a wrap's members that
+  // overlap once shown (built-in wraps were spaced by a guessed 440 px step,
+  // and nodes grow with text size / headers) are pushed right, by their real
+  // measured widths, 40 px apart. Members that don't overlap never move, so a
+  // layout someone arranged stays as it is. Waits until every member is
+  // measured (they were hidden while folded); gives up after ~1.5 s.
+  const unoverlapWrapMembers = (ids: string[], tries = 0) => {
+    const GAP = 40;
+    const boxes = ids.map(id => {
+      const n = getInternalNode(id);
+      const w = n?.measured?.width, h = n?.measured?.height;
+      return n && w && h ? { id, x: n.internals.positionAbsolute.x, y: n.internals.positionAbsolute.y, w, h } : null;
+    });
+    if (boxes.some(b => b === null)) {
+      if (tries < 30) setTimeout(() => unoverlapWrapMembers(ids, tries + 1), 50);
+      return;
+    }
+    const sorted = (boxes as { id: string; x: number; y: number; w: number; h: number }[]).sort((a, b) => a.x - b.x);
+    const placed: typeof sorted = [];
+    const moved: { id: string; x: number; y: number }[] = [];
+    for (const b of sorted) {
+      let x = b.x;
+      for (const q of placed)   // pushed past every placed box it overlaps (same height band)
+        if (b.y < q.y + q.h && q.y < b.y + b.h && x < q.x + q.w + GAP && q.x < x + b.w)
+          x = Math.max(x, q.x + q.w + GAP);
+      if (x !== b.x) moved.push({ id: b.id, x, y: b.y });
+      placed.push({ ...b, x });
+    }
+    if (! moved.length) return;
+    const to = new Map(moved.map(m => [m.id, m]));
+    setNodes(ns => ns.map(n => to.has(n.id) ? { ...n, position: { x: to.get(n.id)!.x, y: to.get(n.id)!.y } } : n));
+    moved.forEach(m => Bridge.moveNode(m.id, m.x, m.y));
+  };
+
   const wrapActions = useMemo<WrapActions>(() => ({
     enter: (wrapId) => enterWrap(wrapId),
     saveToLibrary: (wrapId) => Bridge.wrapSaveToLibrary(wrapId),
@@ -1667,6 +1701,7 @@ function FlowCanvas() {
       setSelectedWraps(s => { const n = new Set(s); n.delete(wrapId); return n; });
       setHeaderFromOpen(s => { if (!s.has(wrapId)) return s; const n = new Set(s); n.delete(wrapId); return n; });
       Bridge.wrapSetOpen(wrapId, true);
+      setTimeout(() => unoverlapWrapMembers([...ids]), 120);   // v0.1.17 — once they're drawn again
     },
     close: (wrapId) => {
       const p = wrapsRef.current.find(q => q.id === wrapId);

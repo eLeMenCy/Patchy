@@ -797,13 +797,17 @@ private:
     // the message thread (refreshStartupFadeListing, 30 Hz) writes them to
     // the log (~/Library/Logs/Patchy/Patchy.log) with the node's stream
     // time. Kinds: see AudioInDiag in the .cpp. Lock-free, no allocation.
-    struct DiagEvent { int kind = 0; juce::int64 pos = 0; float a = 0.0f; int b = 0; };
+    // v0.1.18 — clicks carry every channel's jump in that block (user: "always
+    // ch 1?" — the detector reported only the first channel over the line)
+    static constexpr int kDiagCh = 16;
+    struct DiagEvent { int kind = 0; juce::int64 pos = 0; float a = 0.0f; int b = 0; int nCh = 0; std::array<float, kDiagCh> jump {}; };
+    std::array<float, kDiagCh> blockJump {};   // audio thread: this block's jump per channel
     static constexpr int      kDiagCap = 256;
     std::array<DiagEvent, kDiagCap> diagEvents {};
     juce::AbstractFifo        diagFifo { kDiagCap };
     juce::int64               streamPos = 0;            // samples processed (audio thread)
     juce::int64               lastRawClickPos = -1000000, lastOutClickPos = -1000000;
-    void pushDiag (int kind, float a = 0.0f, int b = 0) noexcept;
+    void pushDiag (int kind, float a = 0.0f, int b = 0, int nCh = 0) noexcept;   // nCh > 0: copies blockJump
     // v0.1.14 — when each input device was last freshly opened (message
     // thread), so a node joining it right after shares the startup fade
     static std::map<juce::String, juce::uint32>& freshOpenMs() { static std::map<juce::String, juce::uint32> m; return m; }

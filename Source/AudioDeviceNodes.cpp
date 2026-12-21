@@ -560,12 +560,15 @@ namespace AudioInDiag
     constexpr float kClickJump = 0.5f;     // sample-to-sample jump counted as a click
 }
 
-void AudioInDeviceNode::pushDiag (int kind, float a, int b) noexcept
+void AudioInDeviceNode::pushDiag (int kind, float a, int b, int nCh) noexcept
 {
     int s1, n1, s2, n2;
     diagFifo.prepareToWrite (1, s1, n1, s2, n2);
     if (n1 + n2 == 0) return;                                   // full: drop (the log is best-effort)
-    diagEvents[(size_t) (n1 > 0 ? s1 : s2)] = { kind, streamPos, a, b };
+    auto& e = diagEvents[(size_t) (n1 > 0 ? s1 : s2)];
+    e.kind = kind; e.pos = streamPos; e.a = a; e.b = b;
+    e.nCh = juce::jmin (nCh, kDiagCh);
+    for (int k = 0; k < e.nCh; ++k) e.jump[(size_t) k] = blockJump[(size_t) k];
     diagFifo.finishedWrite (1);
 }
 
@@ -575,6 +578,15 @@ void AudioInDeviceNode::drainDiag()
     int s1, n1, s2, n2;
     diagFifo.prepareToRead (diagFifo.getNumReady(), s1, n1, s2, n2);
     const double sr = currentSampleRate > 0.0 ? currentSampleRate : 44100.0;
+    // v0.1.18 — every channel that jumped in that block: "ch 1 0.807, ch 4 0.512 …"
+    auto chans = [] (const DiagEvent& e)
+    {
+        juce::String s; int shown = 0;
+        for (int k = 0; k < e.nCh; ++k)
+            if (e.jump[(size_t) k] > 0.1f)
+            { s << (shown++ ? ", " : "") << "ch " << (k + 1) << " " << juce::String (e.jump[(size_t) k], 3); }
+        return s + "  (" + juce::String (shown) + " of " + juce::String (e.nCh) + " channels)";
+    };
     auto line = [&] (const DiagEvent& e)
     {
         const juce::String t = juce::String ((double) e.pos / sr, 3) + " s";
@@ -589,9 +601,9 @@ void AudioInDeviceNode::drainDiag()
             case FadeOpen:    diagLog (who + "fade start (device opened / restarted), mute " + juce::String (e.b) + " ms"); break;
             case FadeDropout: diagLog (who + "fade start (dropout of " + juce::String (e.b) + " ms), mute " + juce::String (fadeInMuteMs.load()) + " ms"); break;
             case FadeEnd:     diagLog (who + "fade end"); break;
-            case RawClick:    diagLog (who + "CLICK in the device's input, ch " + juce::String (e.b % 1000 + 1) + ", jump " + juce::String (e.a, 3)
+            case RawClick:    diagLog (who + "CLICK in the device's input: " + chans (e)
                                        + (e.b >= 1000 ? " (inside the fade: not heard)" : "")); break;
-            case OutClick:    diagLog (who + "CLICK in Patchy's output, ch " + juce::String (e.b + 1) + ", jump " + juce::String (e.a, 3) + "  <-- heard"); break;
+            case OutClick:    diagLog (who + "CLICK in Patchy's output: " + chans (e) + "  <-- heard"); break;
             default: break;
         }
     };
@@ -628,6 +640,8 @@ void AudioInDeviceNode::process (int numSamples)
     // v0.1.14 — diagnostics: a click already in what the device delivered
     // (before any fade / declick)
     if (gotAudio && ! disabled)
+    {
+        float worstAll = 0.0f;
         for (int ch = 0; ch < nCh; ++ch)
         {
             const float* d = outputAudio.getReadPointer (ch);
@@ -635,9 +649,12 @@ void AudioInDeviceNode::process (int numSamples)
             float prev = starvedSamples > 0 && numSamples > 0 ? d[0] : lastRaw[(size_t) ch], worst = 0.0f;
             for (int i = 0; i < numSamples; ++i) { worst = juce::jmax (worst, std::abs (d[i] - prev)); prev = d[i]; }
             lastRaw[(size_t) ch] = prev;
-            if (worst > kClickJump && streamPos - lastRawClickPos > clickGap)
-            { pushDiag (RawClick, worst, ch + (fadeInPos >= 0 ? 1000 : 0)); lastRawClickPos = streamPos; }
+            if (ch < kDiagCh) blockJump[(size_t) ch] = worst;
+            worstAll = juce::jmax (worstAll, worst);
         }
+        if (worstAll > kClickJump && streamPos - lastRawClickPos > clickGap)
+        { pushDiag (RawClick, worstAll, fadeInPos >= 0 ? 1000 : 0, nCh); lastRawClickPos = streamPos; }
+    }
 
     // Fix, 2026-09-24 — open-time click: mute-then-ramp after a fresh open.
     // See fadeInArmed's own comment in AudioDeviceNodes.h.
@@ -737,15 +754,20 @@ void AudioInDeviceNode::process (int numSamples)
     // v0.1.14 — what leaves this node: diagnostics (a click that will be
     // heard) and the last value per channel, for the declick
     if (! disabled)
+    {
+        float worstAll = 0.0f;
         for (int ch = 0; ch < nCh; ++ch)
         {
             const float* d = outputAudio.getReadPointer (ch);
             float prev = lastOut[(size_t) ch], worst = 0.0f;
             for (int i = 0; i < numSamples; ++i) { worst = juce::jmax (worst, std::abs (d[i] - prev)); prev = d[i]; }
             if (numSamples > 0) lastOut[(size_t) ch] = prev;
-            if (worst > kClickJump && streamPos - lastOutClickPos > clickGap)
-            { pushDiag (OutClick, worst, ch); lastOutClickPos = streamPos; }
+            if (ch < kDiagCh) blockJump[(size_t) ch] = worst;
+            worstAll = juce::jmax (worstAll, worst);
         }
+        if (worstAll > kClickJump && streamPos - lastOutClickPos > clickGap)
+        { pushDiag (OutClick, worstAll, 0, nCh); lastOutClickPos = streamPos; }
+    }
     streamPos += numSamples;
 }
 

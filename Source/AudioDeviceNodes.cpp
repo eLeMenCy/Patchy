@@ -502,7 +502,7 @@ void AudioInDeviceNode::armStartupFade (const juce::String& deviceName)
     {
         fadeInMuteMs.store (muteMs, std::memory_order_relaxed);
         fadeInArmed.store (true, std::memory_order_relaxed);
-        diagLog ("AudioIn[" + deviceName + " #" + id.getLastCharacters (4) + "] startup fade armed (" + juce::String (muteMs) + " ms), starts at the first audio");   // v0.1.14
+        audioDiagLog ("AudioIn[" + deviceName + " #" + id.getLastCharacters (4) + "] startup fade armed (" + juce::String (muteMs) + " ms), starts at the first audio");   // v0.1.14
     }
     else
     {
@@ -595,21 +595,24 @@ void AudioInDeviceNode::drainDiag()
                                + " #" + id.getLastCharacters (4) + "] " + t + " ";
         switch (e.kind)
         {
-            case StarveStart: diagLog (who + "STARVED - stream stopped (tail 5 ms to 0)"); break;
-            case StarveEnd:   diagLog (who + "stream back after " + juce::String (e.b) + " ms"); break;
-            case Trim:        diagLog (who + "TRIM - clock drift, samples dropped (crossfaded)"); break;
-            case FadeOpen:    diagLog (who + "fade start (device opened / restarted), mute " + juce::String (e.b) + " ms"); break;
-            case FadeDropout: diagLog (who + "fade start (dropout of " + juce::String (e.b) + " ms), mute " + juce::String (fadeInMuteMs.load()) + " ms"); break;
-            case FadeEnd:     diagLog (who + "fade end"); break;
-            case RawClick:    diagLog (who + "CLICK in the device's input: " + chans (e)
+            case StarveStart: audioDiagLog (who + "STARVED - stream stopped (tail 5 ms to 0)"); break;
+            case StarveEnd:   audioDiagLog (who + "stream back after " + juce::String (e.b) + " ms"); break;
+            case Trim:        audioDiagLog (who + "TRIM - clock drift, samples dropped (crossfaded)"); break;
+            case FadeOpen:    audioDiagLog (who + "fade start (device opened / restarted), mute " + juce::String (e.b) + " ms"); break;
+            case FadeDropout: audioDiagLog (who + "fade start (dropout of " + juce::String (e.b) + " ms), mute " + juce::String (fadeInMuteMs.load()) + " ms"); break;
+            case FadeEnd:     audioDiagLog (who + "fade end"); break;
+            case RawClick:    audioDiagLog (who + "CLICK in the device's input: " + chans (e)
                                        + (e.b >= 1000 ? " (inside the fade: not heard)" : "")); break;
-            case OutClick:    diagLog (who + "CLICK in Patchy's output: " + chans (e) + "  <-- heard"); break;
+            case OutClick:    audioDiagLog (who + "CLICK in Patchy's output: " + chans (e) + "  <-- heard"); break;
             default: break;
         }
     };
     for (int i = 0; i < n1; ++i) line (diagEvents[(size_t) (s1 + i)]);
     for (int i = 0; i < n2; ++i) line (diagEvents[(size_t) (s2 + i)]);
     diagFifo.finishedRead (n1 + n2);
+    // v0.1.19 — the device-side scan (every input)
+    jumpScan.drain ("AudioIn[" + (registeredDeviceName.isEmpty() ? juce::String ("?") : registeredDeviceName)
+                    + " #" + id.getLastCharacters (4) + "] DEVICE ", sr, "the device (all inputs)");
 }
 
 void AudioInDeviceNode::process (int numSamples)
@@ -627,7 +630,26 @@ void AudioInDeviceNode::process (int numSamples)
     const bool canDrain = disabled && disabledDrain.getNumChannels() >= outputAudio.getNumChannels()
                                    && disabledDrain.getNumSamples()  >= numSamples;
     const int  trimsBefore = audioFifo->trimCount.load (std::memory_order_relaxed);   // v0.1.14
-    const bool gotAudio = audioFifo->read (canDrain ? disabledDrain : outputAudio, numSamples);
+    // v0.1.19 — this block's channels (no allocation); a change crossfades 10 ms
+    {
+        std::array<int, kSelMax> now { -1, -1 };
+        int nNow = 0;
+        {
+            juce::SpinLock::ScopedLockType sl (channelLock);
+            nNow = juce::jmin (kSelMax, (int) selectedChannels.size());
+            for (int k = 0; k < nNow; ++k) now[(size_t) k] = selectedChannels[(size_t) k];
+        }
+        selXfLen = juce::jmax (1, (int) (currentSampleRate * 0.010));
+        if (! selInit) { curSel = prevSel = now; nCurSel = nPrevSel = nNow; selXfPos = selXfLen; selInit = true; }
+        else if (nNow != nCurSel || now != curSel)
+        {
+            prevSel = curSel; nPrevSel = nCurSel;
+            curSel  = now;    nCurSel  = nNow;
+            selXfPos = 0;
+        }
+    }
+    const bool gotAudio = audioFifo->read (canDrain ? disabledDrain : outputAudio, numSamples,
+                                           curSel.data(), nCurSel, prevSel.data(), nPrevSel, selXfPos, selXfLen);
     const bool trimmed  = audioFifo->trimCount.load (std::memory_order_relaxed) != trimsBefore;
     if (disabled)
         outputAudio.clear();
@@ -751,6 +773,9 @@ void AudioInDeviceNode::process (int numSamples)
         }
     }
 
+    // v0.1.19 — on/off fade (set by the graph), before the detector below
+    if (! disabled) applyOnOffRamp (outputAudio, numSamples);
+
     // v0.1.14 — what leaves this node: diagnostics (a click that will be
     // heard) and the last value per channel, for the declick
     if (! disabled)
@@ -781,8 +806,9 @@ void AudioInDeviceNode::audioDeviceIOCallbackWithContext (
     if (callbackHandedOver.load (std::memory_order_acquire))
         return;
 
-    std::vector<int> chans;
-    { juce::SpinLock::ScopedLockType sl (channelLock); chans = selectedChannels; }
-
-    audioFifo->write (inputChannelData, numInputChannels, numSamples, chans);
+    audioFifo->write (inputChannelData, numInputChannels, numSamples);   // v0.1.19 — every input; the node picks at read time
+    // v0.1.19 — all the device's inputs, all session. (A small-jump mode for the
+    // first 10 s was tried and dropped: music has jumps > 0.02 all the time —
+    // ~230 lines in the user's first test.)
+    jumpScan.scan (inputChannelData, numInputChannels, numSamples, currentSampleRate, 0.5f, 0.5f, 0.0);
 }

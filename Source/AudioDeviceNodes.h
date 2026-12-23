@@ -24,6 +24,82 @@ class ProcessingGraph;
  * 1 stereo Audio input port — receives audio from upstream graph nodes.
  * Sends that audio to the selected physical audio output device.
  */
+// v0.1.19 — device-side jump scan (user, 2026-12-21). Runs in a device
+// callback over EVERY channel the device delivers (Audio In: all its inputs,
+// not just the node's pair — "does the pop hit all 10 FCA inputs?"; Audio
+// Out: what actually goes to the device). Big jumps (> bigJump) are recorded
+// all session; for the first smallWindowSec, small ones too (> smallJump) —
+// the faint launch clicks were under the 0.5 detector. One producer thread
+// (the device callback), drained by the message thread. No allocation.
+struct JumpScan
+{
+    static constexpr int kCh = 16, kCap = 128;
+    struct Ev { juce::int64 pos = 0; int nCh = 0; int total = 0; float peak = 0.0f; bool early = false; std::array<float, kCh> jump {}; };
+    std::array<Ev, kCap>         ev {};
+    juce::AbstractFifo           fifo { kCap };
+    juce::int64                  pos = 0, lastPush = -1000000;
+    std::array<float, kCh>       last {};
+    bool                         primed = false;
+
+    void scan (const float* const* d, int numCh, int n, double sr,
+               float bigJump, float smallJump, double smallWindowSec) noexcept
+    {
+        const int nCh = juce::jmin (numCh, kCh);
+        std::array<float, kCh> j {};
+        float worst = 0.0f, peak = 0.0f;
+        for (int ch = 0; ch < nCh; ++ch)
+        {
+            if (d[ch] == nullptr || n <= 0) continue;
+            float prev = primed ? last[(size_t) ch] : d[ch][0], w = 0.0f;
+            for (int i = 0; i < n; ++i)
+            {
+                w    = juce::jmax (w, std::abs (d[ch][i] - prev));
+                peak = juce::jmax (peak, std::abs (d[ch][i]));
+                prev = d[ch][i];
+            }
+            last[(size_t) ch] = prev;
+            j[(size_t) ch] = w;
+            worst = juce::jmax (worst, w);
+        }
+        primed = true;
+        const bool  early = pos < (juce::int64) (smallWindowSec * sr);
+        const float thr   = early ? smallJump : bigJump;
+        if (worst > thr && pos - lastPush > (juce::int64) (sr * 0.02))
+        {
+            int s1, n1, s2, n2;
+            fifo.prepareToWrite (1, s1, n1, s2, n2);
+            if (n1 + n2 > 0)
+            {
+                auto& e = ev[(size_t) (n1 > 0 ? s1 : s2)];
+                e.pos = pos; e.nCh = nCh; e.total = numCh; e.peak = peak; e.early = early; e.jump = j;
+                fifo.finishedWrite (1);
+            }
+            lastPush = pos;
+        }
+        pos += n;
+    }
+
+    /** Message thread: one log line per event. */
+    void drain (const juce::String& who, double sr, const juce::String& what)
+    {
+        int s1, n1, s2, n2;
+        fifo.prepareToRead (fifo.getNumReady(), s1, n1, s2, n2);
+        auto line = [&] (const Ev& e)
+        {
+            juce::String chans; int shown = 0;
+            for (int k = 0; k < e.nCh; ++k)
+                if (e.jump[(size_t) k] > 0.01f)
+                    chans << (shown++ ? ", " : "") << "ch " << (k + 1) << " " << juce::String (e.jump[(size_t) k], 3);
+            audioDiagLog (who + juce::String ((double) e.pos / (sr > 0.0 ? sr : 44100.0), 3) + " s "
+                     + (e.early ? "small jump in " : "CLICK in ") + what + ": " + chans
+                     + "  (" + juce::String (shown) + " of " + juce::String (e.total) + ", peak " + juce::String (e.peak, 3) + ")");
+        };
+        for (int i = 0; i < n1; ++i) line (ev[(size_t) (s1 + i)]);
+        for (int i = 0; i < n2; ++i) line (ev[(size_t) (s2 + i)]);
+        fifo.finishedRead (n1 + n2);
+    }
+};
+
 class AudioOutDeviceNode : public NodeProcessor,
                             private juce::AudioIODeviceCallback
 {
@@ -116,6 +192,7 @@ public:
         // allocated on the audio thread and was immediately wiped by the
         // swap's own prepare() anyway.
         dst.audioFifo = audioFifo;
+        dst.loggedStarves = loggedStarves; dst.loggedTrims = loggedTrims;   // v0.1.19 — the fifo's counters carry on
         devManager->addAudioCallback (&dst);
         // Shared-fifo fix, 2026-09-24 — JUCE may call both callbacks for
         // a block while they overlap (add-then-remove, above/below). With
@@ -398,6 +475,24 @@ private:
     // v0.1.0 — speaker safety (see AudioFifo::write)
     std::atomic<bool>   dcBlock { true };
     bool                freshInstance = true;   // graph thread: the first process() of this instance
+    // v0.1.19 — the output side's own gaps / trims (counted since v0.0.962, never
+    // logged): a gap here plays a short glide — a candidate for the faint
+    // launch clicks heard only with signal. Message thread only.
+    int                 loggedStarves = 0, loggedTrims = 0;
+public:
+    /** v0.1.19 — message thread (activity timer): logs new output gaps / trims. */
+    void drainDiag()
+    {
+        if (audioFifo == nullptr) return;
+        const int st = audioFifo->starvedCount.load (std::memory_order_relaxed);
+        const int tr = audioFifo->trimCount.load (std::memory_order_relaxed);
+        const juce::String who = "AudioOut[" + (registeredDeviceName.isEmpty() ? juce::String ("?") : registeredDeviceName)
+                               + " #" + id.getLastCharacters (4) + "] ";
+        if (st != loggedStarves) audioDiagLog (who + "STARVED x" + juce::String (st - loggedStarves) + " - the device asked for audio Patchy hadn't made yet (glide)");
+        if (tr != loggedTrims)   audioDiagLog (who + "TRIM x" + juce::String (tr - loggedTrims) + " - clock drift, samples dropped");
+        loggedStarves = st; loggedTrims = tr;
+    }
+private:
 
 public:
     void setDcBlock (bool on) { dcBlock.store (on, std::memory_order_relaxed); }
@@ -551,6 +646,7 @@ public:
     // clearing outputAudio instead of populating it from the fifo — see
     // process()'s own implementation for the actual logic.
     bool passesThroughWhenDisabled() const override { return true; }
+    bool appliesOnOffRampItself() const override { return true; }   // v0.1.19 — before its click detector
 
     juce::String selectedDeviceName;
 
@@ -604,27 +700,26 @@ private:
         int configuredRate  = 0;
         int configuredBlock = 0;
 
-        // Write selected physical input channels into contiguous FIFO slots.
-        // Unselected channels are simply not written — numChannels == selected.size().
-        void write (const float* const* src,
-                    int numInputChannels,
-                    int numFrames,
-                    const std::vector<int>& selected)
+        // v0.1.19 — the fifo holds EVERY device input (slot = physical
+        // channel); the node picks its channels at read time. Before, the
+        // device callback wrote only the selected channels, so a tick
+        // changed what was already queued and the switch landed mid-stream
+        // as a jump (user, 2026-12-22: "checking / unchecking channels
+        // produces a loud crackle"). Now read() crossfades the old choice to
+        // the new one, and the device callback no longer copies the
+        // selection (that copy allocated on the device thread).
+        void write (const float* const* src, int numInputChannels, int numFrames)
         {
-            // Resize slot count to match selection — no realloc, just update numChannels
-            const int numSelected = (int) selected.size();   // v0.0.963 — 0 = a node on a full device: silence
-            numChannels = juce::jlimit (1, kMaxFifoChans, numSelected);
-
+            numChannels = juce::jlimit (1, kMaxFifoChans, numInputChannels);
             int s1, n1, s2, n2;
             fifo.prepareToWrite (numFrames, s1, n1, s2, n2);
             for (int slot = 0; slot < numChannels; ++slot)
             {
-                int phys = slot < numSelected ? selected[static_cast<size_t>(slot)] : -1;
                 float* wr = data[static_cast<size_t>(slot)].data();
-                if (phys >= 0 && phys < numInputChannels && src[phys] != nullptr)
+                if (slot < numInputChannels && src[slot] != nullptr)
                 {
-                    if (n1 > 0) std::memcpy (wr + s1, src[phys],      static_cast<size_t>(n1) * sizeof(float));
-                    if (n2 > 0) std::memcpy (wr + s2, src[phys] + n1, static_cast<size_t>(n2) * sizeof(float));
+                    if (n1 > 0) std::memcpy (wr + s1, src[slot],      static_cast<size_t>(n1) * sizeof(float));
+                    if (n2 > 0) std::memcpy (wr + s2, src[slot] + n1, static_cast<size_t>(n2) * sizeof(float));
                 }
                 else
                 {
@@ -636,31 +731,34 @@ private:
             lastWriteFrames.store (numFrames, std::memory_order_relaxed);
         }
 
-        // Read FIFO slots into contiguous dst channels 0, 1, …
-        bool read (juce::AudioBuffer<float>& dst, int numFrames)   // true = real audio delivered (FCA1616 fade-in fix, 2026-09-24)
+        // Reads numFrames into dst channel k from physical channel sel[k]
+        // (-1 / missing = silence). While fadePos < fadeLen, crossfades from
+        // prev[k] to sel[k] (v0.1.19, channel change), advancing fadePos.
+        //
+        // v0.1.19 — one block of cushion (user, 2026-12-22: a faint crackle
+        // with signal ~2 s after launch, matching a 2 ms "STARVED" in the
+        // log): once starved, reading resumes only when one extra device
+        // block is queued, so a single late device callback no longer
+        // starves the node (+ one device block of latency).
+        bool read (juce::AudioBuffer<float>& dst, int numFrames,
+                   const int* sel, int nSel, const int* prev, int nPrev,
+                   int& fadePos, int fadeLen)   // true = real audio delivered (FCA1616 fade-in fix, 2026-09-24)
         {
             dst.clear();
-            if (fifo.getNumReady() < numFrames)
+            const int writer = juce::jmax (1, lastWriteFrames.load (std::memory_order_relaxed));
+            const int need   = primed ? numFrames : numFrames + writer;
+            if (fifo.getNumReady() < need)
             {
-                starvedCount.fetch_add (1, std::memory_order_relaxed);   // v0.0.962 — counters kept (cheap), no longer logged; were the 2026-09-25 click diagnostic
+                if (primed) starvedCount.fetch_add (1, std::memory_order_relaxed);   // v0.0.962 — counters kept (cheap)
+                primed = false;
                 return false;
             }
+            primed = true;
 
-            // Real fix, 2026-09-23 — buffer-size/sample-rate lag. read()
-            // only ever consumes exactly numFrames, so any surplus that
-            // builds up in this fifo (a skipped read, a burst around a
-            // graph swap, two independent hardware clocks drifting apart)
-            // was never discarded — it became permanent extra latency,
-            // up to the full 8192-frame capacity (~170-186 ms per fifo),
-            // clearable only by a restart. Trims the fifo back to a safe
-            // target whenever its fill exceeds a limit. Wide hysteresis
-            // (limit = target + one full block of the larger side) so it
-            // only fires on genuine standing surplus, never on normal
-            // reader/writer block-size jitter. Discarding is a read-side
-            // operation, so this stays within AbstractFifo's own
-            // single-reader contract.
+            // Real fix, 2026-09-23 — buffer-size/sample-rate lag: trims a
+            // standing surplus (two clocks drifting apart…) back to a target.
+            // Wide hysteresis so normal block-size jitter never fires it.
             {
-                const int writer = juce::jmax (1, lastWriteFrames.load (std::memory_order_relaxed));
                 const int target = numFrames + 2 * writer;
                 const int limit  = target + juce::jmax (numFrames, writer);
                 const int ready  = fifo.getNumReady();
@@ -669,20 +767,39 @@ private:
                     int t1, tn1, t2, tn2;
                     fifo.prepareToRead (ready - target, t1, tn1, t2, tn2);
                     fifo.finishedRead (tn1 + tn2);
-                    trimCount.fetch_add (1, std::memory_order_relaxed);   // v0.0.962 — counters kept (cheap), no longer logged; were the 2026-09-25 click diagnostic
+                    trimCount.fetch_add (1, std::memory_order_relaxed);   // v0.0.962 — counters kept (cheap)
                 }
             }
 
             int s1, n1, s2, n2;
             fifo.prepareToRead (numFrames, s1, n1, s2, n2);
-            const int slots = std::min (numChannels, dst.getNumChannels());
-            for (int slot = 0; slot < slots; ++slot)
+            auto slotOf = [this] (const int* m, int n, int k) -> const float*
             {
-                const float* rd = data[static_cast<size_t>(slot)].data();
-                float* wr = dst.getWritePointer (slot);
-                if (n1 > 0) std::memcpy (wr,      rd + s1, static_cast<size_t>(n1) * sizeof(float));
-                if (n2 > 0) std::memcpy (wr + n1, rd + s2, static_cast<size_t>(n2) * sizeof(float));
+                if (k >= n) return nullptr;
+                const int ph = m[k];
+                return (ph >= 0 && ph < numChannels) ? data[static_cast<size_t>(ph)].data() : nullptr;
+            };
+            const bool fading = fadePos < fadeLen;
+            for (int k = 0; k < dst.getNumChannels(); ++k)
+            {
+                float* wr = dst.getWritePointer (k);
+                const float* now = slotOf (sel, nSel, k);
+                if (! fading)
+                {
+                    if (now == nullptr) continue;
+                    if (n1 > 0) std::memcpy (wr,      now + s1, static_cast<size_t>(n1) * sizeof(float));
+                    if (n2 > 0) std::memcpy (wr + n1, now + s2, static_cast<size_t>(n2) * sizeof(float));
+                    continue;
+                }
+                const float* was = slotOf (prev, nPrev, k);
+                for (int i = 0; i < n1 + n2; ++i)
+                {
+                    const int   at = i < n1 ? s1 + i : s2 + (i - n1);
+                    const float g  = juce::jmin (1.0f, (float) (fadePos + i) / (float) fadeLen);
+                    wr[i] = (now != nullptr ? now[at] * g : 0.0f) + (was != nullptr ? was[at] * (1.0f - g) : 0.0f);
+                }
             }
+            if (fading) fadePos = juce::jmin (fadeLen, fadePos + n1 + n2);
             fifo.finishedRead (n1 + n2);
             return true;
         }
@@ -812,6 +929,15 @@ private:
     // thread), so a node joining it right after shares the startup fade
     static std::map<juce::String, juce::uint32>& freshOpenMs() { static std::map<juce::String, juce::uint32> m; return m; }
     void drainDiag();
+    // v0.1.19 — every input the device delivers (not just this node's pair)
+    JumpScan                  jumpScan;
+    // v0.1.19 — channel choice as used by process() (audio thread): the
+    // current pair, the previous one, and the crossfade between them.
+    static constexpr int      kSelMax = 2;   // an audio wire is a stereo pair
+    std::array<int, kSelMax>  curSel { -1, -1 }, prevSel { -1, -1 };
+    int                       nCurSel = 0, nPrevSel = 0;
+    int                       selXfPos = 0, selXfLen = 1;
+    bool                      selInit = false;
     // Arms (listed device) or clears (unlisted) the fade for deviceName.
     // Message thread. Used by openDevice() and, v0.0.915, syncDeviceConfig().
     void armStartupFade (const juce::String& deviceName);

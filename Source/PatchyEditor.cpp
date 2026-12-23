@@ -238,7 +238,7 @@ PatchyEditor::PatchyEditor (PatchyProcessor& p)
                                            auto* node = p.getProcessingGraph().findNode (nid);
                                            if (!node && p.getPendingGraph())
                                                node = p.getPendingGraph()->findNode (nid);
-                                           if (node) node->disabled = disabled;
+                                           if (node) node->disableRequested.store (disabled, std::memory_order_relaxed);   // v0.1.19 — the graph fades it
                                        };
     bridge.onRestoreDmxConsoleChannels = [&p](const juce::String& nid, const juce::String& json)
                                        { p.restoreDmxConsoleChannels (nid, json); };

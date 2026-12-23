@@ -56,6 +56,7 @@ PatchyProcessor::PatchyProcessor()
     for (const auto& r : scanResults)
         paxKnown[r.file.getFullPathName()] = { r.file.getSize(), r.file.getLastModificationTime().toMilliseconds() };
     setPaxAutoScan (true);
+    audioDiagnosticsOn().store (AppSettings::getAudioDiagnostics());   // v0.1.19 — Preferences → Diagnostics
 
     // v0.0.966 — tell the host the project changed after every edit (Bitwig
     // kept the positions from before a Tidy layout: no plugin ever said the

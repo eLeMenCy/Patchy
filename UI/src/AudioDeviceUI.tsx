@@ -149,9 +149,22 @@ export function AudioDeviceSettingsPanel ({ nodeId, nodeType, selectedChannels, 
   const [confirm, setConfirm] = useState<{ ch: number; nodeId: string; name: string } | null>(null);
   const { setHint } = useContext(HintContext);
 
+  // v0.1.19 — an audio wire is a stereo pair, so a node carries 1 mono input or
+  // 1 pair (user, 2026-12-21: ticked 10, only the first two were heard). A third
+  // tick is refused with a hint — the DAW way: more channels = another node.
+  // v0.1.19 (user): the refusal is a toast, like the app's other warnings; a
+  // patch already holding more than 2 keeps its note in the panel (a state).
+  const MAX_CH = 2;
+
   const toggle = (ch: number) => {
+    const adding = !selectedChannels.includes(ch);
+    if (adding && selectedChannels.length >= MAX_CH) {
+      setConfirm(null);
+      Bridge.showToast(`1 node = 1 mono ${nodeType === 4 ? 'output' : 'input'} or 1 stereo pair. Add another node for more channels.`, 'warn');
+      return;
+    }
     const owner = owners.get(ch);
-    if (owner && !selectedChannels.includes(ch)) { setConfirm({ ch, ...owner }); return; }
+    if (owner && adding) { setConfirm({ ch, ...owner }); return; }
     const next = selectedChannels.includes(ch)
       ? selectedChannels.filter(c => c !== ch)
       : [...selectedChannels, ch].sort((a, b) => a - b);
@@ -243,6 +256,12 @@ export function AudioDeviceSettingsPanel ({ nodeId, nodeType, selectedChannels, 
                 <span onClick={() => setConfirm(null)}
                   style={{ cursor: 'pointer', padding: '2px 8px', borderRadius: 3, border: '1px solid var(--border-hi)', color: 'var(--text-dim)' }}>✕ Cancel</span>
               </div>
+            </div>
+          )}
+          {selectedChannels.length > MAX_CH && (
+            <div style={{ marginTop: 8, padding: '6px 8px', borderRadius: 3, border: `1px solid ${accent}`,
+                          background: 'color-mix(in srgb, var(--audio) 10%, transparent)', fontSize: 'var(--fs-value)', color: 'var(--text)' }}>
+              Only Ch {selectedChannels[0] + 1} and Ch {selectedChannels[1] + 1} are used: 1 node = 1 mono {isOut ? 'output' : 'input'} or 1 stereo pair. Untick the others, and add another node for more.
             </div>
           )}
           {selectedChannels.length === 0 && (

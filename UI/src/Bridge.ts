@@ -1033,6 +1033,7 @@ export const Bridge = {
     return () => { const i = _toastSubscribers.indexOf(cb); if (i !== -1) _toastSubscribers.splice(i, 1); };
   },
   setPaxAutoScan(on: boolean) { sendToJuce({ type: 'setPaxAutoScan', on }); },
+  setAudioDiagnostics(on: boolean) { sendToJuce({ type: 'setAudioDiagnostics', on }); },   // v0.1.19
   paxRescan() { sendToJuce({ type: 'paxRescan' }); },
   /** v0.0.963 — several Audio In / Out nodes per device */
   audioMoveChannel(fromNodeId: string, toNodeId: string, channel: number) { sendToJuce({ type: 'audioMoveChannel', fromNodeId, toNodeId, channel }); },

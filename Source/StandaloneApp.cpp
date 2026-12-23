@@ -82,6 +82,16 @@ StandaloneWindow::StandaloneWindow()
 // before a hang shows which step never returned
 StandaloneWindow::~StandaloneWindow()
 {
+    // v0.1.19 — fade out before the audio stops (user, 2026-12-22: a faint
+    // crackle on quit): every node is switched off through the central on/off
+    // fade (NodeProcessor::kOnOffFadeSeconds = 20 ms), then 40 ms to let it run
+    if (processor != nullptr)
+    {
+        for (auto& n : processor->getProcessingGraph().getNodes())
+            n->disableRequested.store (true, std::memory_order_relaxed);
+        juce::Thread::sleep (40);
+        diagLog ("Quit 1/6: faded out");
+    }
     diagLog ("Quit 1/6: window closing - stopping the audio device callback");
     deviceManager.removeChangeListener (this);   // v0.0.924
     deviceManager.removeAudioCallback (&player);

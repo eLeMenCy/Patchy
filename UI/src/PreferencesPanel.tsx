@@ -30,6 +30,7 @@ export interface GraphPreferences {
   reduceEffects: boolean;     // v0.0.982 — no shadows / glows / blur / transitions / animations (old GPUs, Linux)
   portMenu: boolean;          // v0.0.989 — right-click a port: its wires, each with a ✕
   perfOverlay?: boolean;      // v0.0.994 — frame-time overlay (⇧⌘P / Ctrl+Shift+P)
+  audioDiagnostics?: boolean; // v0.1.19 — the click log (Audio In / Out diagnostics), off by default
   paxColoursByKind?: boolean; // v0.0.999 — canvas Pax colours: classic (by kind) instead of by source
   textSize?:  'normal' | 'large';     // v0.1.14 — node text: Large = values 12 / labels 11 (titles stay 11)
   sentFlash?: 'line' | 'outline';     // v0.1.14 — Out nodes' sent flash: the top line or the whole outline (default: outline)
@@ -420,6 +421,13 @@ function GraphTab ({ prefs, onChange }: {
         desc="Frames per second, frame times and what reaches the UI each second (and the time spent on it) — bottom right. ⇧⌘P / Ctrl+Shift+P switches it."
         value={prefs.perfOverlay ?? false}
         onChange={v => patch({ perfOverlay: v })}
+      />
+      {/* v0.1.19 — user: the click log behind a switch, like the performance overlay */}
+      <ToggleRow
+        label="Diagnostics (click log)"
+        desc="Writes audio device events to Patchy.log: dropouts (STARVED), clock-drift trims, startup fades, clicks in a device's input or in Patchy's output. Handy for a bug report; off, the log stays quiet."
+        value={prefs.audioDiagnostics ?? false}
+        onChange={v => { patch({ audioDiagnostics: v }); Bridge.setAudioDiagnostics(v); }}
       />
       {/* v0.0.989 */}
       <SectionHeader label="Wires" />

@@ -116,7 +116,7 @@ void ProcessingGraph::rebuild (const GraphModel& model, PaxRegistry* reg,
 
         if (proc != nullptr)
         {
-            proc->disabled = (bool) nd->getProperty ("disabled");
+            proc->setDisabledNow ((bool) nd->getProperty ("disabled"));   // v0.1.19 — no fade on a graph build
 
             // Restore Pax parameters from settingsJson so a graph rebuild
             // (e.g. dropping a node or adding a connection) doesn't reset sliders
@@ -273,6 +273,35 @@ void ProcessingGraph::process (juce::AudioBuffer<float>& hostAudio,
     if (sortedNodes.empty()) return;
 
     const int numSamples = hostAudio.getNumSamples();
+
+    // ── 0. v0.1.19 — on/off requests → `disabled` + this block's fade ─────
+    // Nodes with audio fade over NodeProcessor::kOnOffFadeSeconds: switched
+    // off, they keep running until faded out, then are cut. MIDI-only nodes
+    // and pass-through nodes (bypass, not silence — Level, Amp, Monitors…)
+    // switch at once, as before; Audio In fades (its "off" is silence).
+    {
+        const double sr   = preparedSampleRate > 0.0 ? preparedSampleRate : 44100.0;
+        const float  step = (float) ((double) numSamples / (sr * NodeProcessor::kOnOffFadeSeconds));
+        for (auto* n : sortedNodes)
+        {
+            const bool req   = n->disableRequested.load (std::memory_order_relaxed);
+            const bool fades = n->nodeType != NodeProcessor::Type::Midi
+                            && (! n->passesThroughWhenDisabled() || dynamic_cast<AudioInDeviceNode*> (n) != nullptr);
+            if (! fades)
+            {
+                n->disabled  = req;
+                n->onOffGain = req ? 0.0f : 1.0f;
+                n->onOffFrom = n->onOffTo = 1.0f;
+                continue;
+            }
+            const float g0 = n->onOffGain;
+            const float g1 = req ? juce::jmax (0.0f, g0 - step) : juce::jmin (1.0f, g0 + step);
+            n->disabled  = req && g0 <= 0.0f;      // still running while it fades out
+            n->onOffFrom = g0;
+            n->onOffTo   = g1;
+            n->onOffGain = g1;
+        }
+    }
 
     // ── 1. Reset all node buffers ─────────────────────────────────────────
     for (auto* n : sortedNodes)
@@ -685,15 +714,27 @@ void ProcessingGraph::process (juce::AudioBuffer<float>& hostAudio,
             if (auto* c = dynamic_cast<ArtNetConsoleNode*> (n)) c->forceReEmit();
         }
 
+        // v0.1.19 — on/off fade: a sink (Audio Out) fades what it receives
+        const bool rampHere = ! n->disabled && n->onOffRamping() && ! n->appliesOnOffRampItself();
+        auto* audioOut = dynamic_cast<AudioOutDeviceNode*> (n);
+        if (rampHere && audioOut != nullptr)
+        {
+            n->applyOnOffRamp (n->inputAudio, numSamples);
+            for (auto& b : n->inputAudioBuffers) n->applyOnOffRamp (b, numSamples);
+        }
+
         // DAW AudioIn: outputAudio already filled in step 2 — skip process()
         // to prevent FIFO read from overwriting it with silence
         if (auto* inNode = dynamic_cast<AudioInDeviceNode*> (n))
-            if (inNode->getIsDawDevice()) continue;
+            if (inNode->getIsDawDevice())
+            {
+                if (! n->disabled && n->onOffRamping()) n->applyOnOffRamp (n->outputAudio, numSamples);   // v0.1.19
+                continue;
+            }
 
         // DAW AudioOut: inputAudio will be collected below — skip process()
         // to prevent FIFO write (physical device not available in DAW)
-        if (auto* outNode = dynamic_cast<AudioOutDeviceNode*> (n))
-            if (outNode->getIsDawDevice()) continue;
+        if (audioOut != nullptr && audioOut->getIsDawDevice()) continue;
 
         // Disable/Enable feature, 2026-09-11 — see NodeProcessor::disabled's
         // own declaration comment for the full reasoning. "Cut" (the
@@ -706,6 +747,13 @@ void ProcessingGraph::process (juce::AudioBuffer<float>& hostAudio,
         // its own side effect, never its own pass-through.
         if (! n->disabled || n->passesThroughWhenDisabled())
             n->process (numSamples);
+
+        // v0.1.19 — on/off fade: any other node fades what it outputs
+        if (rampHere && audioOut == nullptr)
+        {
+            n->applyOnOffRamp (n->outputAudio, numSamples);
+            for (auto& b : n->outputAudioBuffers) n->applyOnOffRamp (b, numSamples);
+        }
     }
 
     // ── 4. Collect outputs → hostAudio ───────────────────────────────────────

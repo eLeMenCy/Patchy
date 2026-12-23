@@ -127,6 +127,13 @@ void WebBridge::handleMessage (const juce::String& json)
         handleAudioPlayerRequestFileInfo (obj);
     else if (type == "midiFilePlayerLoadFile")
         handleMidiFilePlayerLoadFile (obj);
+    else if (type == "setAudioDiagnostics")   // v0.1.19 — Preferences → Diagnostics (click log)
+    {
+        const bool on = (bool) obj->getProperty ("on");
+        const bool was = audioDiagnosticsOn().exchange (on);
+        AppSettings::setAudioDiagnostics (on);
+        if (was != on) diagLog (juce::String ("Diagnostics (click log): ") + (on ? "on" : "off"));
+    }
     else if (type == "setPaxAutoScan")   // v0.0.958
     {
         if (onSetPaxAutoScan) onSetPaxAutoScan ((bool) obj->getProperty ("on"));

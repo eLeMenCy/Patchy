@@ -1,5 +1,6 @@
 #pragma once
 #include <juce_core/juce_core.h>
+#include <atomic>
 
 /**
  * DiagLog.h — timestamped log lines: "[HH:MM:SS.mmm] message", so a moment
@@ -14,4 +15,20 @@ inline void diagLog (const juce::String& message)
     juce::Logger::writeToLog ("[" + now.formatted ("%H:%M:%S") + "."
                               + juce::String (now.getMilliseconds()).paddedLeft ('0', 3)
                               + "] " + message);
+}
+
+/** v0.1.19 — Preferences → "Diagnostics (click log)" (user, 2026-12-22: keep
+ *  the verbose audio diagnostics — Audio In / Out STARVED, TRIM, fades,
+ *  CLICK, DEVICE — behind a switch, like the performance overlay; off by
+ *  default). Set at launch from AppSettings and by the Preference. The
+ *  events are still drained when off, just not written. */
+inline std::atomic<bool>& audioDiagnosticsOn()
+{
+    static std::atomic<bool> on { false };
+    return on;
+}
+inline void audioDiagLog (const juce::String& message)
+{
+    if (audioDiagnosticsOn().load (std::memory_order_relaxed))
+        diagLog (message);
 }

@@ -37,6 +37,7 @@ namespace AppSettings
             juce::String      wrapLibrary;   // v0.0.939 — "" = default (~/Documents/Patchy/Wraps)
             bool              panicBlackout = true;   // v0.0.948 — ⚠ also blacks out DMX / ArtNet (default on)
             bool              panicMute     = true;   // v0.0.948 — ⚠ also mutes audio (default on)
+            bool              audioDiag     = false;  // v0.1.19 — Preferences → Diagnostics (click log), off by default
             bool              loaded = false;
         };
         inline State& state() { static State s; return s; }
@@ -65,6 +66,7 @@ namespace AppSettings
             s.wrapLibrary = v["wrapLibraryDir"].toString();
             if (v.hasProperty ("panicBlackout")) s.panicBlackout = (bool) v["panicBlackout"];
             if (v.hasProperty ("panicMute"))     s.panicMute     = (bool) v["panicMute"];
+            if (v.hasProperty ("audioDiag"))     s.audioDiag     = (bool) v["audioDiag"];
         }
 
         // Caller holds the lock.
@@ -79,6 +81,7 @@ namespace AppSettings
             if (s.wrapLibrary.isNotEmpty()) obj->setProperty ("wrapLibraryDir", s.wrapLibrary);
             obj->setProperty ("panicBlackout", s.panicBlackout);
             obj->setProperty ("panicMute",     s.panicMute);
+            obj->setProperty ("audioDiag",     s.audioDiag);
             const auto f = file();
             f.getParentDirectory().createDirectory();
             f.replaceWithText (juce::JSON::toString (juce::var (obj), true));
@@ -172,6 +175,16 @@ namespace AppSettings
 
     // v0.0.948 — Panic options (Preferences → Panic), app-wide, both on by default
     inline bool getPanicBlackout() { auto& s = detail::state(); std::lock_guard<std::mutex> g (s.lock); detail::loadIfNeeded (s); return s.panicBlackout; }
+    // v0.1.19 — audio diagnostics (the click log), app-wide, off by default
+    inline bool getAudioDiagnostics() { auto& s = detail::state(); std::lock_guard<std::mutex> g (s.lock); detail::loadIfNeeded (s); return s.audioDiag; }
+    inline void setAudioDiagnostics (bool on)
+    {
+        auto& s = detail::state(); std::lock_guard<std::mutex> g (s.lock);
+        detail::loadIfNeeded (s);
+        if (s.audioDiag == on) return;
+        s.audioDiag = on;
+        detail::save (s);
+    }
     inline bool getPanicMute()     { auto& s = detail::state(); std::lock_guard<std::mutex> g (s.lock); detail::loadIfNeeded (s); return s.panicMute; }
     inline void setPanicOptions (bool blackout, bool mute)
     {

@@ -1431,6 +1431,8 @@ public:
             // startup-fade list (the panel's tick box only updates the list).
             if (auto* audioIn = dynamic_cast<AudioInDeviceNode*> (node.get()))
                 audioIn->refreshStartupFadeListing();
+            if (auto* audioOut = dynamic_cast<AudioOutDeviceNode*> (node.get()))
+                audioOut->drainDiag();   // v0.1.19 — launch clicks
 
             if (auto* dmxIn = dynamic_cast<DmxInDeviceNode*> (node.get()))
             {

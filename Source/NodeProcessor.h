@@ -251,6 +251,36 @@ public:
     // this default — see passesThroughWhenDisabled() below.
     bool                disabled = false;
 
+    // v0.1.19 — on/off fade (user, 2026-12-21: a faint click when a node is
+    // switched off / on — the live signal was cut / restarted at once). The
+    // message thread now only REQUESTS (disableRequested); the graph turns it
+    // into `disabled` (audio thread, start of each block) and fades the node's
+    // audio over kOnOffFadeSeconds: on → fades in, off → keeps running while
+    // it fades out, then cut. Central, every node with audio (see
+    // ProcessingGraph::process, step 0). onOffFrom / onOffTo: this block's
+    // ramp, set by the graph before process().
+    static constexpr double kOnOffFadeSeconds = 0.020;
+    std::atomic<bool>   disableRequested { false };
+    float               onOffGain = 1.0f;                 // audio thread
+    float               onOffFrom = 1.0f, onOffTo = 1.0f; // audio thread
+    /** Graph build (not yet running): on / off at once, no fade. */
+    void setDisabledNow (bool d)
+    {
+        disabled = d;
+        disableRequested.store (d, std::memory_order_relaxed);
+        onOffGain = onOffFrom = onOffTo = d ? 0.0f : 1.0f;
+    }
+    bool onOffRamping() const { return onOffFrom != 1.0f || onOffTo != 1.0f; }
+    void applyOnOffRamp (juce::AudioBuffer<float>& b, int numSamples) const
+    {
+        if (onOffRamping() && numSamples > 0 && numSamples <= b.getNumSamples())
+            b.applyGainRamp (0, numSamples, onOffFrom, onOffTo);
+    }
+    /** true: the node applies onOffFrom → onOffTo to its own output inside
+     *  process() (Audio In: before its click detector, so the fade itself is
+     *  never logged as a click). */
+    virtual bool appliesOnOffRampItself() const { return false; }
+
 protected:
     double currentSampleRate = 44100.0;
     int    currentBlockSize  = 512;

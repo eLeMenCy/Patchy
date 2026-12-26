@@ -1034,6 +1034,7 @@ export const Bridge = {
   },
   setPaxAutoScan(on: boolean) { sendToJuce({ type: 'setPaxAutoScan', on }); },
   setAudioDiagnostics(on: boolean) { sendToJuce({ type: 'setAudioDiagnostics', on }); },   // v0.1.19
+  setKeepDisplayAwake(on: boolean) { sendToJuce({ type: 'setKeepDisplayAwake', on }); },   // v0.1.20
   paxRescan() { sendToJuce({ type: 'paxRescan' }); },
   /** v0.0.963 — several Audio In / Out nodes per device */
   audioMoveChannel(fromNodeId: string, toNodeId: string, channel: number) { sendToJuce({ type: 'audioMoveChannel', fromNodeId, toNodeId, channel }); },

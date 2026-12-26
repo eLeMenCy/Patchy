@@ -18,7 +18,31 @@ namespace
     int        holdCount = 0;
    #if JUCE_MAC
     IOPMAssertionID assertionId = kIOPMNullAssertionID;
+    IOPMAssertionID displayId   = kIOPMNullAssertionID;   // v0.1.20
    #endif
+    bool keepDisplay = false;                              // v0.1.20
+
+    // v0.1.20 — the display assertion follows (holdCount > 0 && keepDisplay); call with lock held
+    void updateDisplay()
+    {
+       #if JUCE_MAC
+        const bool want = holdCount > 0 && keepDisplay;
+        if (want && displayId == kIOPMNullAssertionID)
+        {
+            if (IOPMAssertionCreateWithName (kIOPMAssertionTypePreventUserIdleDisplaySleep, kIOPMAssertionLevelOn,
+                                             CFSTR ("Patchy (keep the screen awake while audio runs)"), &displayId) == kIOReturnSuccess)
+                juce::Logger::writeToLog ("SleepGuard: screen kept awake (audio device open)");
+            else
+                displayId = kIOPMNullAssertionID;
+        }
+        else if (! want && displayId != kIOPMNullAssertionID)
+        {
+            IOPMAssertionRelease (displayId);
+            displayId = kIOPMNullAssertionID;
+            juce::Logger::writeToLog ("SleepGuard: screen may sleep again");
+        }
+       #endif
+    }
 }
 
 void acquire()
@@ -26,6 +50,7 @@ void acquire()
     std::lock_guard<std::mutex> g (lock);
     if (holdCount++ > 0)
         return;
+    updateDisplay();   // v0.1.20
 
    #if JUCE_MAC
     const IOReturn r = IOPMAssertionCreateWithName (kIOPMAssertionTypePreventUserIdleSystemSleep,
@@ -54,6 +79,7 @@ void release()
     }
     if (--holdCount > 0)
         return;
+    updateDisplay();   // v0.1.20
 
    #if JUCE_MAC
     if (assertionId != kIOPMNullAssertionID)
@@ -63,5 +89,11 @@ void release()
         juce::Logger::writeToLog ("SleepGuard: idle sleep allowed again (no audio device open)");
     }
    #endif
+}
+void setKeepDisplayAwake (bool on)   // v0.1.20
+{
+    std::lock_guard<std::mutex> g (lock);
+    keepDisplay = on;
+    updateDisplay();
 }
 } // namespace SleepGuard

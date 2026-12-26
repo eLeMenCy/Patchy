@@ -31,6 +31,7 @@ export interface GraphPreferences {
   portMenu: boolean;          // v0.0.989 — right-click a port: its wires, each with a ✕
   perfOverlay?: boolean;      // v0.0.994 — frame-time overlay (⇧⌘P / Ctrl+Shift+P)
   audioDiagnostics?: boolean; // v0.1.19 — the click log (Audio In / Out diagnostics), off by default
+  keepDisplayAwake?: boolean; // v0.1.20 — keep the screen awake while an audio device is open, off by default
   paxColoursByKind?: boolean; // v0.0.999 — canvas Pax colours: classic (by kind) instead of by source
   textSize?:  'normal' | 'large';     // v0.1.14 — node text: Large = values 12 / labels 11 (titles stay 11)
   sentFlash?: 'line' | 'outline';     // v0.1.14 — Out nodes' sent flash: the top line or the whole outline (default: outline)
@@ -421,6 +422,13 @@ function GraphTab ({ prefs, onChange }: {
         desc="Frames per second, frame times and what reaches the UI each second (and the time spent on it) — bottom right. ⇧⌘P / Ctrl+Shift+P switches it."
         value={prefs.perfOverlay ?? false}
         onChange={v => patch({ perfOverlay: v })}
+      />
+      {/* v0.1.20 — user: the FCA dropped out while the screen slept (its USB path runs through the monitor's hub) */}
+      <ToggleRow
+        label="Keep the screen awake while audio runs"
+        desc="While an audio device is open, the screen won't go to sleep by itself. Helps when an audio interface is plugged through a monitor's USB hub. Patchy already keeps the Mac itself awake."
+        value={prefs.keepDisplayAwake ?? false}
+        onChange={v => { patch({ keepDisplayAwake: v }); Bridge.setKeepDisplayAwake(v); }}
       />
       {/* v0.1.19 — user: the click log behind a switch, like the performance overlay */}
       <ToggleRow

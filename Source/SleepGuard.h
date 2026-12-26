@@ -30,4 +30,10 @@ namespace SleepGuard
 {
     void acquire();
     void release();
+    /** v0.1.20 — Preferences → "Keep the screen awake while audio runs"
+     *  (user, 2026-12-25: the FCA1616 dropped out while the screen slept —
+     *  its USB path runs through the monitor's hub). While on AND a device
+     *  is open, a second assertion (PreventUserIdleDisplaySleep) keeps the
+     *  display from idle-sleeping. Off by default. */
+    void setKeepDisplayAwake (bool on);
 }

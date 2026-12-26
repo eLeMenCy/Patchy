@@ -24,6 +24,80 @@ class ProcessingGraph;
  * 1 stereo Audio input port — receives audio from upstream graph nodes.
  * Sends that audio to the selected physical audio output device.
  */
+// v0.1.20 — clock-drift correction by resampling (user, 2026-12-24: a
+// "subtle plonk" at each TRIM — two devices on their own clocks drift apart,
+// and a trim dropped a block of samples: on the Audio Out side with no
+// crossfade at all, on the Audio In side crossfaded but still audible on a
+// held synth note). Now each fifo's reader plays its audio very slightly
+// faster or slower — at most ±0.1 % (1.7 cents), in steady state ~0.01 % —
+// steered by the fifo's fill: the drift is absorbed continuously, nothing
+// is dropped. 4-point (Catmull-Rom) interpolation; at ratio 1 and position 0
+// it passes samples through untouched. The old trim stays only as a safety
+// net for a huge surplus (after a stall). Reader thread only; no allocation
+// after construction.
+struct DriftReader
+{
+    static constexpr int    kMaxCh   = 256;
+    static constexpr int    kMaxNeed = 8192 + 16;
+    static constexpr double kMaxDev  = 0.001;    // ±0.1 %
+    static constexpr double kGain    = 1.0e-5;   // ratio per frame of surplus (~2 s to settle; v0.1.20 fix: 4e-6 let a slow writer starve)
+    static constexpr double kAvg     = 0.005;    // fill smoothing per block (~0.5 s)
+
+    double pos = 0.0, ratio = 1.0, fillAvg = -1.0;
+    std::vector<std::array<float, 3>> hist;      // per fifo slot: frames -3, -2, -1
+    std::vector<float>                scratch;
+
+    DriftReader() { hist.resize ((size_t) kMaxCh); scratch.resize ((size_t) kMaxNeed + 3); }
+
+    void reset() { pos = 0.0; ratio = 1.0; fillAvg = -1.0; for (auto& h : hist) h.fill (0.0f); }
+
+    /** Once per block, before needFor(): steer the ratio from the fill. */
+    void steer (int ready, double target)
+    {
+        if (fillAvg < 0.0) fillAvg = (double) ready;
+        fillAvg += ((double) ready - fillAvg) * kAvg;
+        ratio = 1.0 + juce::jlimit (-kMaxDev, kMaxDev, (fillAvg - target) * kGain);
+    }
+    /** Frames the fifo must hold to make n output samples. v0.1.20 fix
+     *  (user, 2026-12-25: bursts of Audio Out STARVED = faint crackles): the
+     *  output runs 2 samples behind (42 µs at 48 k), so the 4-point
+     *  interpolation needs no frame beyond the block — at ratio ≤ 1 exactly
+     *  n frames, as before resampling. It needed n + 3, so an output fifo
+     *  holding exactly one block (normal when writer and reader are in step)
+     *  starved. */
+    int needFor (int n) const   { return juce::jmin (kMaxNeed, (int) std::floor (pos + (double) (n - 1) * ratio) + 1); }
+    /** Frames consumed by n output samples. */
+    int consumedBy (int n) const { return (int) std::floor (pos + (double) n * ratio); }
+
+    /** One fifo slot: n output samples into out (nullptr = only keep its
+     *  history), from the `need` frames given by prepareToRead(). */
+    void channel (const float* rd, int s1, int n1, int s2, int n2, int need,
+                  int n, int consumed, size_t slot, float* out)
+    {
+        juce::ignoreUnused (n2);
+        float* A = scratch.data();          // A[j] = frame j - 3
+        auto&  h = hist[slot];
+        A[0] = h[0]; A[1] = h[1]; A[2] = h[2];
+        for (int i = 0; i < need; ++i)
+            A[3 + i] = rd[i < n1 ? s1 + i : s2 + (i - n1)];
+        if (out != nullptr)
+        {
+            for (int k = 0; k < n; ++k)
+            {
+                const double p = pos + (double) k * ratio;
+                const int    i = (int) p;
+                const float  t = (float) (p - (double) i);
+                // frames i-3 … i (2 behind): between i-2 and i-1
+                const float x0 = A[i], x1 = A[i + 1], x2 = A[i + 2], x3 = A[i + 3];
+                out[k] = x1 + 0.5f * t * (x2 - x0 + t * (2.0f * x0 - 5.0f * x1 + 4.0f * x2 - x3
+                                                       + t * (3.0f * (x1 - x2) + x3 - x0)));
+            }
+        }
+        h = { A[consumed], A[consumed + 1], A[consumed + 2] };
+    }
+    void advance (int n, int consumed) { pos = pos + (double) n * ratio - (double) consumed; }
+};
+
 // v0.1.19 — device-side jump scan (user, 2026-12-21). Runs in a device
 // callback over EVERY channel the device delivers (Audio In: all its inputs,
 // not just the node's pair — "does the pop hit all 10 FCA inputs?"; Audio
@@ -240,6 +314,7 @@ private:
             numChannels = juce::jlimit (1, kMaxFifoChans, numPhysical);
             fifo.reset();
             primed = false;
+            drift.reset();   // v0.1.20
             for (int i = 0; i < numChannels; ++i)
                 std::fill (data[static_cast<size_t>(i)].begin(),
                            data[static_cast<size_t>(i)].end(), 0.0f);
@@ -332,66 +407,82 @@ private:
             for (int ch = 0; ch < numOutputChannels; ++ch)
                 if (dst[ch]) std::memset (dst[ch], 0, static_cast<size_t>(numFrames) * sizeof(float));
 
+            // v0.1.20 — drift absorbed by resampling (DriftReader); the
+            // trim below is only a safety net for a huge surplus now.
+            const int writer = juce::jmax (1, lastWriteFrames.load (std::memory_order_relaxed));
             bool have = primed;
-            if (have && fifo.getNumReady() < numFrames)
+            int  need = numFrames;
+            if (have)
             {
-                starvedCount.fetch_add (1, std::memory_order_relaxed);   // v0.0.962 — counters kept (cheap), no longer logged; were the 2026-09-25 click diagnostic
+                drift.steer (fifo.getNumReady(), (double) (numFrames + writer));
+                need = drift.needFor (numFrames);
+                // a block that's there but one frame short of a faster read:
+                // play it at ratio 1 rather than starve
+                if (fifo.getNumReady() < need && fifo.getNumReady() >= numFrames)
+                {
+                    drift.ratio = 1.0;
+                    need = drift.needFor (numFrames);
+                }
+            }
+            if (have && fifo.getNumReady() < need)
+            {
+                starvedCount.fetch_add (1, std::memory_order_relaxed);   // v0.0.962 — counters kept (cheap)
                 fifo.reset();
+                drift.reset();
                 primed = false;
                 have = false;
             }
             if (! have) { readTail (dst, numOutputChannels, numFrames, selected); return; }
 
-            // Real fix, 2026-09-23 — buffer-size/sample-rate lag. read()
-            // only ever consumes exactly numFrames, so any surplus that
-            // builds up in this fifo (a skipped read, a burst around a
-            // graph swap, two independent hardware clocks drifting apart)
-            // was never discarded — it became permanent extra latency,
-            // up to the full 8192-frame capacity (~170-186 ms per fifo),
-            // clearable only by a restart. Trims the fifo back to a safe
-            // target whenever its fill exceeds a limit. Wide hysteresis
-            // (limit = target + one full block of the larger side) so it
-            // only fires on genuine standing surplus, never on normal
-            // reader/writer block-size jitter. Discarding is a read-side
-            // operation, so this stays within AbstractFifo's own
-            // single-reader contract.
+            // Real fix, 2026-09-23 — buffer-size/sample-rate lag: a standing
+            // surplus is trimmed back to a target. v0.1.20: the resampler
+            // keeps the fill at its target, so this only fires after a stall
+            // (limit widened from one block to four).
             {
-                const int writer = juce::jmax (1, lastWriteFrames.load (std::memory_order_relaxed));
                 const int target = numFrames + 2 * writer;
-                const int limit  = target + juce::jmax (numFrames, writer);
+                const int limit  = target + 4 * juce::jmax (numFrames, writer);
                 const int ready  = fifo.getNumReady();
                 if (ready > limit)
                 {
                     int t1, tn1, t2, tn2;
                     fifo.prepareToRead (ready - target, t1, tn1, t2, tn2);
                     fifo.finishedRead (tn1 + tn2);
-                    trimCount.fetch_add (1, std::memory_order_relaxed);   // v0.0.962 — counters kept (cheap), no longer logged; were the 2026-09-25 click diagnostic
+                    trimCount.fetch_add (1, std::memory_order_relaxed);   // v0.0.962 — counters kept (cheap)
+                    drift.fillAvg = -1.0;
+                    need = drift.needFor (numFrames);
                 }
             }
 
             int s1, n1, s2, n2;
-            fifo.prepareToRead (numFrames, s1, n1, s2, n2);
+            fifo.prepareToRead (need, s1, n1, s2, n2);
+            need = n1 + n2;
+            const int consumed = juce::jmin (need, drift.consumedBy (numFrames));
             const int slots = juce::jlimit (0, numChannels, (int) selected.size());
             const float k = tailK();
-            for (int slot = 0; slot < slots; ++slot)
+            float* buf = resampled.data();
+            for (int slot = 0; slot < numChannels; ++slot)
             {
-                const auto  q  = static_cast<size_t>(slot);
-                const float* rd = data[q].data();
+                const auto q = static_cast<size_t>(slot);
+                const bool used = slot < slots;
+                drift.channel (data[q].data(), s1, n1, s2, n2, need, numFrames, consumed, q, used ? buf : nullptr);
+                if (! used) continue;
                 // v0.1.0 — back from silence / a tail: glide from where the output was
-                if (! readHad) readOff[q] = lastOut[q] - (n1 + n2 > 0 ? rd[s1] : 0.0f);
+                if (! readHad) readOff[q] = lastOut[q] - buf[0];
                 int phys = selected[q];
                 float* out = (phys >= 0 && phys < numOutputChannels) ? dst[phys] : nullptr;
                 float off = readOff[q], v = lastOut[q];
-                for (int i = 0; i < n1 + n2; ++i)
+                for (int i = 0; i < numFrames; ++i)
                 {
-                    v = rd[i < n1 ? s1 + i : s2 + (i - n1)] + off;
+                    v = buf[i] + off;
                     off *= k;
                     if (out != nullptr) out[i] = v;
                 }
                 readOff[q] = std::abs (off) < 1.0e-9f ? 0.0f : off;
                 lastOut[q] = v;
             }
-            fifo.finishedRead (n1 + n2);
+            drift.advance (numFrames, consumed);
+            driftPpm.store ((float) ((drift.ratio - 1.0) * 1.0e6), std::memory_order_relaxed);   // v0.1.20 — for the log
+            fifo.finishedRead (consumed);
             readHad = true;
             quiet.store (false, std::memory_order_relaxed);
         }
@@ -426,6 +517,10 @@ private:
         std::array<float, kMaxFifoChans> lastOut {}, readOff {};                              // reader
         bool readHad = false;
         std::atomic<bool> quiet { true };   // reader: nothing left to fade out
+        // v0.1.20 — clock-drift resampler (reader thread) + its output block
+        DriftReader        drift;
+        std::atomic<float> driftPpm { 0.0f };
+        std::vector<float> resampled = std::vector<float> ((size_t) DriftReader::kMaxNeed, 0.0f);
 
         juce::AbstractFifo                          fifo { kFifoFrames };
         std::vector<std::vector<float>>             data;   // kMaxFifoChans × kFifoFrames, fixed after ctor
@@ -479,6 +574,7 @@ private:
     // logged): a gap here plays a short glide — a candidate for the faint
     // launch clicks heard only with signal. Message thread only.
     int                 loggedStarves = 0, loggedTrims = 0;
+    juce::uint32        lastDriftLog = juce::Time::getMillisecondCounter();   // v0.1.20
 public:
     /** v0.1.19 — message thread (activity timer): logs new output gaps / trims. */
     void drainDiag()
@@ -491,6 +587,13 @@ public:
         if (st != loggedStarves) audioDiagLog (who + "STARVED x" + juce::String (st - loggedStarves) + " - the device asked for audio Patchy hadn't made yet (glide)");
         if (tr != loggedTrims)   audioDiagLog (who + "TRIM x" + juce::String (tr - loggedTrims) + " - clock drift, samples dropped");
         loggedStarves = st; loggedTrims = tr;
+        // v0.1.20 — once a minute: the drift the resampler is absorbing
+        const auto now = juce::Time::getMillisecondCounter();
+        if (now - lastDriftLog > 60000u)
+        {
+            lastDriftLog = now;
+            audioDiagLog (who + "drift " + juce::String (audioFifo->driftPpm.load (std::memory_order_relaxed), 1) + " ppm (absorbed by resampling)");
+        }
     }
 private:
 
@@ -675,6 +778,7 @@ private:
             numChannels = juce::jlimit (1, kMaxFifoChans, numPhysical);
             fifo.reset();
             primed = false;
+            drift.reset();   // v0.1.20
             for (int i = 0; i < numChannels; ++i)
                 std::fill (data[static_cast<size_t>(i)].begin(),
                            data[static_cast<size_t>(i)].end(), 0.0f);
@@ -746,21 +850,34 @@ private:
         {
             dst.clear();
             const int writer = juce::jmax (1, lastWriteFrames.load (std::memory_order_relaxed));
-            const int need   = primed ? numFrames : numFrames + writer;
+            // v0.1.20 — drift absorbed by resampling (DriftReader), steered to
+            // keep one block and a half of cushion
+            int need = numFrames + writer;
+            if (primed)
+            {
+                drift.steer (fifo.getNumReady(), (double) numFrames + 1.5 * (double) writer);
+                need = drift.needFor (numFrames);
+                if (fifo.getNumReady() < need && fifo.getNumReady() >= numFrames)
+                {
+                    drift.ratio = 1.0;   // one frame short of a faster read: ratio 1, no starve
+                    need = drift.needFor (numFrames);
+                }
+            }
             if (fifo.getNumReady() < need)
             {
                 if (primed) starvedCount.fetch_add (1, std::memory_order_relaxed);   // v0.0.962 — counters kept (cheap)
                 primed = false;
                 return false;
             }
+            if (! primed) { drift.fillAvg = -1.0; need = drift.needFor (numFrames); }
             primed = true;
 
-            // Real fix, 2026-09-23 — buffer-size/sample-rate lag: trims a
-            // standing surplus (two clocks drifting apart…) back to a target.
-            // Wide hysteresis so normal block-size jitter never fires it.
+            // Real fix, 2026-09-23 — a standing surplus is trimmed back to a
+            // target. v0.1.20: the resampler keeps the fill at its target,
+            // so this only fires after a stall (limit: four blocks over).
             {
                 const int target = numFrames + 2 * writer;
-                const int limit  = target + juce::jmax (numFrames, writer);
+                const int limit  = target + 4 * juce::jmax (numFrames, writer);
                 const int ready  = fifo.getNumReady();
                 if (ready > limit)
                 {
@@ -768,39 +885,71 @@ private:
                     fifo.prepareToRead (ready - target, t1, tn1, t2, tn2);
                     fifo.finishedRead (tn1 + tn2);
                     trimCount.fetch_add (1, std::memory_order_relaxed);   // v0.0.962 — counters kept (cheap)
+                    drift.fillAvg = -1.0;
+                    need = drift.needFor (numFrames);
                 }
             }
 
             int s1, n1, s2, n2;
-            fifo.prepareToRead (numFrames, s1, n1, s2, n2);
-            auto slotOf = [this] (const int* m, int n, int k) -> const float*
+            fifo.prepareToRead (need, s1, n1, s2, n2);
+            need = n1 + n2;
+            const int consumed = juce::jmin (need, drift.consumedBy (numFrames));
+
+            // the physical channels this block uses (the pair, and the one it
+            // crossfades from): resampled into their own buffers; every other
+            // input only keeps its resampler history
+            std::array<int, 4> used { -1, -1, -1, -1 };
+            int nUsed = 0;
+            auto addUsed = [&] (const int* m, int n)
+            {
+                for (int k = 0; k < n; ++k)
+                {
+                    const int ph = m[k];
+                    if (ph < 0 || ph >= numChannels) continue;
+                    bool seen = false;
+                    for (int u = 0; u < nUsed; ++u) seen = seen || used[(size_t) u] == ph;
+                    if (! seen && nUsed < 4) used[(size_t) nUsed++] = ph;
+                }
+            };
+            addUsed (sel, nSel);
+            if (fadePos < fadeLen) addUsed (prev, nPrev);
+            for (int ch = 0; ch < numChannels; ++ch)
+            {
+                float* out = nullptr;
+                for (int u = 0; u < nUsed; ++u)
+                    if (used[(size_t) u] == ch) out = resampled[(size_t) u].data();
+                drift.channel (data[static_cast<size_t>(ch)].data(), s1, n1, s2, n2, need,
+                               numFrames, consumed, static_cast<size_t>(ch), out);
+            }
+            auto streamOf = [&] (const int* m, int n, int k) -> const float*
             {
                 if (k >= n) return nullptr;
-                const int ph = m[k];
-                return (ph >= 0 && ph < numChannels) ? data[static_cast<size_t>(ph)].data() : nullptr;
+                for (int u = 0; u < nUsed; ++u)
+                    if (used[(size_t) u] == m[k]) return resampled[(size_t) u].data();
+                return nullptr;
             };
+
             const bool fading = fadePos < fadeLen;
             for (int k = 0; k < dst.getNumChannels(); ++k)
             {
                 float* wr = dst.getWritePointer (k);
-                const float* now = slotOf (sel, nSel, k);
+                const float* now = streamOf (sel, nSel, k);
                 if (! fading)
                 {
-                    if (now == nullptr) continue;
-                    if (n1 > 0) std::memcpy (wr,      now + s1, static_cast<size_t>(n1) * sizeof(float));
-                    if (n2 > 0) std::memcpy (wr + n1, now + s2, static_cast<size_t>(n2) * sizeof(float));
+                    if (now != nullptr) std::memcpy (wr, now, static_cast<size_t>(numFrames) * sizeof(float));
                     continue;
                 }
-                const float* was = slotOf (prev, nPrev, k);
-                for (int i = 0; i < n1 + n2; ++i)
+                const float* was = streamOf (prev, nPrev, k);
+                for (int i = 0; i < numFrames; ++i)
                 {
-                    const int   at = i < n1 ? s1 + i : s2 + (i - n1);
-                    const float g  = juce::jmin (1.0f, (float) (fadePos + i) / (float) fadeLen);
-                    wr[i] = (now != nullptr ? now[at] * g : 0.0f) + (was != nullptr ? was[at] * (1.0f - g) : 0.0f);
+                    const float g = juce::jmin (1.0f, (float) (fadePos + i) / (float) fadeLen);
+                    wr[i] = (now != nullptr ? now[i] * g : 0.0f) + (was != nullptr ? was[i] * (1.0f - g) : 0.0f);
                 }
             }
-            if (fading) fadePos = juce::jmin (fadeLen, fadePos + n1 + n2);
-            fifo.finishedRead (n1 + n2);
+            if (fading) fadePos = juce::jmin (fadeLen, fadePos + numFrames);
+            drift.advance (numFrames, consumed);
+            driftPpm.store ((float) ((drift.ratio - 1.0) * 1.0e6), std::memory_order_relaxed);   // v0.1.20 — for the log
+            fifo.finishedRead (consumed);
             return true;
         }
 
@@ -808,6 +957,14 @@ private:
         std::vector<std::vector<float>> data;   // kMaxFifoChans × kFifoFrames, fixed after ctor
         int  numChannels = 2;
         bool primed      = false;
+        // v0.1.20 — clock-drift resampler (reader thread) + one output block
+        // per physical channel in use (pair + the one it crossfades from)
+        DriftReader                         drift;
+        std::atomic<float>                  driftPpm { 0.0f };
+        std::array<std::vector<float>, 4>   resampled { std::vector<float> ((size_t) DriftReader::kMaxNeed, 0.0f),
+                                                        std::vector<float> ((size_t) DriftReader::kMaxNeed, 0.0f),
+                                                        std::vector<float> ((size_t) DriftReader::kMaxNeed, 0.0f),
+                                                        std::vector<float> ((size_t) DriftReader::kMaxNeed, 0.0f) };
         // Real fix, 2026-09-23 — see read()'s own trim comment.
         // lastWriteFrames: writer's most recent block size (writer thread
         // stores, reader thread loads).
@@ -931,6 +1088,7 @@ private:
     void drainDiag();
     // v0.1.19 — every input the device delivers (not just this node's pair)
     JumpScan                  jumpScan;
+    juce::uint32              lastDriftLog = juce::Time::getMillisecondCounter();   // v0.1.20
     // v0.1.19 — channel choice as used by process() (audio thread): the
     // current pair, the previous one, and the crossfade between them.
     static constexpr int      kSelMax = 2;   // an audio wire is a stereo pair

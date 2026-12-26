@@ -127,6 +127,12 @@ void WebBridge::handleMessage (const juce::String& json)
         handleAudioPlayerRequestFileInfo (obj);
     else if (type == "midiFilePlayerLoadFile")
         handleMidiFilePlayerLoadFile (obj);
+    else if (type == "setKeepDisplayAwake")   // v0.1.20 — Preferences → Keep the screen awake while audio runs
+    {
+        const bool on = (bool) obj->getProperty ("on");
+        AppSettings::setKeepDisplayAwake (on);
+        SleepGuard::setKeepDisplayAwake (on);
+    }
     else if (type == "setAudioDiagnostics")   // v0.1.19 — Preferences → Diagnostics (click log)
     {
         const bool on = (bool) obj->getProperty ("on");

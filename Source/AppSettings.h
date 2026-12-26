@@ -38,6 +38,7 @@ namespace AppSettings
             bool              panicBlackout = true;   // v0.0.948 — ⚠ also blacks out DMX / ArtNet (default on)
             bool              panicMute     = true;   // v0.0.948 — ⚠ also mutes audio (default on)
             bool              audioDiag     = false;  // v0.1.19 — Preferences → Diagnostics (click log), off by default
+            bool              keepDisplay   = false;  // v0.1.20 — Preferences → Keep the screen awake while audio runs
             bool              loaded = false;
         };
         inline State& state() { static State s; return s; }
@@ -67,6 +68,7 @@ namespace AppSettings
             if (v.hasProperty ("panicBlackout")) s.panicBlackout = (bool) v["panicBlackout"];
             if (v.hasProperty ("panicMute"))     s.panicMute     = (bool) v["panicMute"];
             if (v.hasProperty ("audioDiag"))     s.audioDiag     = (bool) v["audioDiag"];
+            if (v.hasProperty ("keepDisplay"))   s.keepDisplay   = (bool) v["keepDisplay"];
         }
 
         // Caller holds the lock.
@@ -82,6 +84,7 @@ namespace AppSettings
             obj->setProperty ("panicBlackout", s.panicBlackout);
             obj->setProperty ("panicMute",     s.panicMute);
             obj->setProperty ("audioDiag",     s.audioDiag);
+            obj->setProperty ("keepDisplay",   s.keepDisplay);
             const auto f = file();
             f.getParentDirectory().createDirectory();
             f.replaceWithText (juce::JSON::toString (juce::var (obj), true));
@@ -183,6 +186,16 @@ namespace AppSettings
         detail::loadIfNeeded (s);
         if (s.audioDiag == on) return;
         s.audioDiag = on;
+        detail::save (s);
+    }
+    // v0.1.20 — keep the screen awake while audio runs, app-wide, off by default
+    inline bool getKeepDisplayAwake() { auto& s = detail::state(); std::lock_guard<std::mutex> g (s.lock); detail::loadIfNeeded (s); return s.keepDisplay; }
+    inline void setKeepDisplayAwake (bool on)
+    {
+        auto& s = detail::state(); std::lock_guard<std::mutex> g (s.lock);
+        detail::loadIfNeeded (s);
+        if (s.keepDisplay == on) return;
+        s.keepDisplay = on;
         detail::save (s);
     }
     inline bool getPanicMute()     { auto& s = detail::state(); std::lock_guard<std::mutex> g (s.lock); detail::loadIfNeeded (s); return s.panicMute; }

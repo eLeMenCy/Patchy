@@ -39,6 +39,7 @@ add_pax(LevelPax         LevelPax/LevelPax.cpp)
 add_pax(TransposePax     TransposePax/TransposePax.cpp)
 add_pax(ChannelFilterPax ChannelFilterPax/ChannelFilterPax.cpp)
 add_pax(AmpPax           AmpPax/AmpPax.cpp)
+add_pax(PanPax           PanPax/PanPax.cpp)   # v0.1.21 — mono → stereo + pan
 add_pax(EnvelopePax      EnvelopePax/EnvelopePax.cpp)
 add_pax(StereoSplitterPax StereoSplitterPax/StereoSplitterPax.cpp)
 add_pax(SpectrumyserPax  SpectrumyserPax/SpectrumyserPax.cpp)
@@ -75,7 +76,7 @@ else()
     set(PAX_INSTALL_DIR "$ENV{HOME}/.patchy/pax")
 endif()
 
-set(PAX_TARGETS LevelPax TransposePax ChannelFilterPax AmpPax EnvelopePax StereoSplitterPax SpectrumyserPax MqttToValuePax OscToValuePax ValueToDMXPax MidiToDmxPax MidiToValuePax ValueToMidiPax ValueConsolePax ValueMonitorPax ValueToOscPax ValueToMqttPax AudioToValuePax ValueToAudioPax UdpToValuePax ValueToUdpPax DmxToValuePax ArtNetToValuePax ValueToArtNetPax DmxToArtNetPax ArtNetToDmxPax VuMeterPax UdpToMidiPax MidiToUdpPax)
+set(PAX_TARGETS LevelPax TransposePax ChannelFilterPax AmpPax PanPax EnvelopePax StereoSplitterPax SpectrumyserPax MqttToValuePax OscToValuePax ValueToDMXPax MidiToDmxPax MidiToValuePax ValueToMidiPax ValueConsolePax ValueMonitorPax ValueToOscPax ValueToMqttPax AudioToValuePax ValueToAudioPax UdpToValuePax ValueToUdpPax DmxToValuePax ArtNetToValuePax ValueToArtNetPax DmxToArtNetPax ArtNetToDmxPax VuMeterPax UdpToMidiPax MidiToUdpPax)
 
 # v0.1.8 — retired Pax: removed from the Pax folder too, or the old binary
 # would keep loading (and showing in the sidebar) after the source is gone

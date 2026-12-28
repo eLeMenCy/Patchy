@@ -613,16 +613,9 @@ void AudioInDeviceNode::drainDiag()
     // v0.1.20 — once a minute: the drift the resampler is absorbing
     // (only for a device that delivers audio — not a listed device that isn't connected)
     if (audioFifo != nullptr && audioFifo->lastWriteFrames.load (std::memory_order_relaxed) > 0)
-    {
-        const auto now = juce::Time::getMillisecondCounter();
-        if (now - lastDriftLog > 60000u)
-        {
-            lastDriftLog = now;
-            audioDiagLog ("AudioIn[" + (registeredDeviceName.isEmpty() ? juce::String ("?") : registeredDeviceName)
-                          + " #" + id.getLastCharacters (4) + "] drift "
-                          + juce::String (audioFifo->driftPpm.load (std::memory_order_relaxed), 1) + " ppm (absorbed by resampling)");
-        }
-    }
+        driftLog.tick (audioFifo->driftPpm.load (std::memory_order_relaxed),   // v0.1.21 — see DriftLog
+                       "AudioIn[" + (registeredDeviceName.isEmpty() ? juce::String ("?") : registeredDeviceName)
+                       + " #" + id.getLastCharacters (4) + "] ");
     // v0.1.19 — the device-side scan (every input)
     jumpScan.drain ("AudioIn[" + (registeredDeviceName.isEmpty() ? juce::String ("?") : registeredDeviceName)
                     + " #" + id.getLastCharacters (4) + "] DEVICE ", sr, "the device (all inputs)");

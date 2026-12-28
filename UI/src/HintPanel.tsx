@@ -157,6 +157,7 @@ export const NODE_HINTS: Record<string, { title: string; body: string }> = {
   'Transpose':   { title: 'Transpose',      body: 'Shifts MIDI pitch by -24 to +24 semitones. Useful for transposing keyboards or creating harmonies.' },
   'Envelope':    { title: 'Envelope',       body: 'Converts audio amplitude or a frequency band level into a MIDI CC stream. Ideal for driving LED controllers or DAW automation.' },
   'Splitter':    { title: 'Stereo Splitter',body: 'Splits a stereo signal into separate Left and Right mono outputs. Balance control adjusts the L/R ratio.' },
+  'Pan':         { title: 'Pan',            body: 'Turns a mono signal into stereo and places it between left and right. Input picks the signal: L (a single-channel Audio In), R, or L+R summed. Pan at centre = the signal on both sides.' },   // v0.1.21
 };
 
 // ── Button hints ──────────────────────────────────────────────────────────────

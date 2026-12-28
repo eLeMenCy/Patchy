@@ -82,9 +82,18 @@ const PAX_PORT_OFFSET_OVERRIDES: Record<string, { in?: number; out?: number; anc
   'Splitter':    { anchor: 'rail' },
 };
 // v0.1.14 — a Pax's two-state parameter shown with its own words instead of Off / On
-const BINARY_LABELS: Record<string, Record<string, [string, string]>> = {
+// v0.1.21 — any small integer choice (0 … n-1) with a label per value, shown as
+// the same row of buttons (Pan's Input: L / R / L+R)
+const BINARY_LABELS: Record<string, Record<string, string[]>> = {
   'UDP to MIDI': { Format: ['Raw', 'Hex'] },
   'MIDI to UDP': { Format: ['Raw', 'Hex'], Packing: ['Message', 'Block'] },
+  'Pan':         { Input: ['L', 'R', 'L+R'] },
+};
+const choiceLabels = (pax: unknown, p: { name: string; step: number; min: number; max: number }): string[] | null => {
+  if (!(p.step >= 1 && p.min === 0)) return null;
+  const own = BINARY_LABELS[pax as string]?.[p.name];
+  if (own && own.length === p.max + 1) return own;
+  return p.max === 1 ? ['Off', 'On'] : null;
 };
 
 // v0.1.11 / v0.1.12 — Out devices whose header strip flashes on what they
@@ -1098,12 +1107,12 @@ function GenericNode({ id, data, selected }: NodeProps) {
                     })()}
                   </span>
                 </div>
-              ) : /* Binary toggle for 0/1 integer params */ p.step >= 1 && p.min === 0 && p.max === 1 ? (
+              ) : /* Binary toggle for 0/1 integer params (v0.1.21: or a labelled choice) */ choiceLabels(nodeData.paxName, p) ? (
                 <div style={{ display: 'flex', justifyContent: 'space-between',
                               alignItems: 'center' }}>
                   <span style={{ fontSize: 'var(--fs-value)', color: 'var(--text-muted)' }}>{p.name}</span>
                   <div style={{ display: 'flex', gap: 4 }}>
-                    {(BINARY_LABELS[nodeData.paxName as string]?.[p.name] ?? ['Off', 'On']).map((label, val) => (
+                    {(choiceLabels(nodeData.paxName, p) ?? ['Off', 'On']).map((label, val) => (
                       <div key={val}
                         onClick={() => { onParamChange(i, val); Bridge.commitNodeSettings(id); }}
                         style={{
@@ -1133,7 +1142,7 @@ function GenericNode({ id, data, selected }: NodeProps) {
               ) : (
               <div style={{ position: 'relative' }}>
                 <input type="range"
-                  data-port-anchor={i === paxParams.findIndex(q => !q.readOnly && !(q.step >= 1 && q.min === 0 && q.max === 1) && q.name !== 'DMX Channel') ? 'rail' : undefined}
+                  data-port-anchor={i === paxParams.findIndex(q => !q.readOnly && !choiceLabels(nodeData.paxName, q) && q.name !== 'DMX Channel') ? 'rail' : undefined}
                   min={p.min} max={p.max}
                   step={(p.max - p.min) / 1000}
                   value={paramValues[i] !== undefined ? paramValues[i] : p.defaultValue}
@@ -1173,7 +1182,7 @@ Double-click to reset to default (${p.defaultValue}).` })}
               </div>
               )}
               {/* label + value - only for non-binary, non-DMX-Channel, non-read-only params (each of those renders its own label) */}
-              {!p.readOnly && !(p.step >= 1 && p.min === 0 && p.max === 1) && p.name !== 'DMX Channel' && (
+              {!p.readOnly && !choiceLabels(nodeData.paxName, p) && p.name !== 'DMX Channel' && (
               <div style={{ display: 'flex', justifyContent: 'space-between',
                             fontSize: 'var(--fs-value)', marginTop: 9 }}>
                 <span style={{ color: 'var(--text-muted)', display: 'inline-flex', alignItems: 'center', gap: 6 }}>

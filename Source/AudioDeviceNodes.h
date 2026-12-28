@@ -98,6 +98,39 @@ struct DriftReader
     void advance (int n, int consumed) { pos = pos + (double) n * ratio - (double) consumed; }
 };
 
+// v0.1.21 — the drift lines, quieter (user, 2026-12-27: "loads of drift @
+// 0.0 ppm, maybe these could be hidden"). Message thread. Fed the current
+// ratio at every diagnostics drain; once a minute a line only if the drift is
+// at least 1 ppm, and every 10 minutes one summary: average and peak.
+struct DriftLog
+{
+    juce::uint32 lastMinute  = juce::Time::getMillisecondCounter();
+    juce::uint32 lastSummary = juce::Time::getMillisecondCounter();
+    double       sum = 0.0;
+    int          count = 0;
+    float        peak = 0.0f;
+
+    void tick (float ppm, const juce::String& who)
+    {
+        sum += ppm; ++count;
+        peak = juce::jmax (peak, std::abs (ppm));
+        const auto now = juce::Time::getMillisecondCounter();
+        if (now - lastMinute > 60000u)
+        {
+            lastMinute = now;
+            if (std::abs (ppm) >= 1.0f)
+                audioDiagLog (who + "drift " + juce::String (ppm, 1) + " ppm (absorbed by resampling)");
+        }
+        if (now - lastSummary > 600000u && count > 0)
+        {
+            lastSummary = now;
+            audioDiagLog (who + "drift, last 10 min: average " + juce::String (sum / count, 1)
+                          + " ppm, peak " + juce::String (peak, 1) + " ppm (absorbed by resampling)");
+            sum = 0.0; count = 0; peak = 0.0f;
+        }
+    }
+};
+
 // v0.1.19 — device-side jump scan (user, 2026-12-21). Runs in a device
 // callback over EVERY channel the device delivers (Audio In: all its inputs,
 // not just the node's pair — "does the pop hit all 10 FCA inputs?"; Audio
@@ -574,7 +607,7 @@ private:
     // logged): a gap here plays a short glide — a candidate for the faint
     // launch clicks heard only with signal. Message thread only.
     int                 loggedStarves = 0, loggedTrims = 0;
-    juce::uint32        lastDriftLog = juce::Time::getMillisecondCounter();   // v0.1.20
+    DriftLog            driftLog;   // v0.1.21
 public:
     /** v0.1.19 — message thread (activity timer): logs new output gaps / trims. */
     void drainDiag()
@@ -587,13 +620,8 @@ public:
         if (st != loggedStarves) audioDiagLog (who + "STARVED x" + juce::String (st - loggedStarves) + " - the device asked for audio Patchy hadn't made yet (glide)");
         if (tr != loggedTrims)   audioDiagLog (who + "TRIM x" + juce::String (tr - loggedTrims) + " - clock drift, samples dropped");
         loggedStarves = st; loggedTrims = tr;
-        // v0.1.20 — once a minute: the drift the resampler is absorbing
-        const auto now = juce::Time::getMillisecondCounter();
-        if (now - lastDriftLog > 60000u)
-        {
-            lastDriftLog = now;
-            audioDiagLog (who + "drift " + juce::String (audioFifo->driftPpm.load (std::memory_order_relaxed), 1) + " ppm (absorbed by resampling)");
-        }
+        // v0.1.20 / v0.1.21 — the drift the resampler is absorbing (see DriftLog)
+        driftLog.tick (audioFifo->driftPpm.load (std::memory_order_relaxed), who);
     }
 private:
 
@@ -1088,7 +1116,7 @@ private:
     void drainDiag();
     // v0.1.19 — every input the device delivers (not just this node's pair)
     JumpScan                  jumpScan;
-    juce::uint32              lastDriftLog = juce::Time::getMillisecondCounter();   // v0.1.20
+    DriftLog                  driftLog;   // v0.1.21
     // v0.1.19 — channel choice as used by process() (audio thread): the
     // current pair, the previous one, and the crossfade between them.
     static constexpr int      kSelMax = 2;   // an audio wire is a stereo pair

@@ -3395,8 +3395,13 @@ function FlowCanvas() {
 export default function App() {
   perfCount ('render App');   // v0.0.994 — overlay: how often it re-renders
   const [isStandalone, setIsStandalone] = useState(false);
-  const [dawLoopbackEnabled, setDawLoopback] = useState(false);
-  const [dawHostEnabled, setDawHost]         = useState(false);
+  // v0.1.22 — kept by the plugin (per project): mirrored here, changes go
+  // through the backend, which pushes the new state back (onDawRouting).
+  const [dawLoopbackEnabled, setDawLoopbackState] = useState(false);
+  const [dawHostEnabled, setDawHostState]         = useState(false);
+  useEffect(() => Bridge.onDawRouting(r => { setDawLoopbackState(r.loopback); setDawHostState(r.hostDevices); }), []);
+  const setDawLoopback = useCallback((v: boolean) => { setDawLoopbackState(v); Bridge.setDawLoopback(v); }, []);
+  const setDawHost     = useCallback((v: boolean) => { setDawHostState(v);     Bridge.setDawHostDevices(v); }, []);
   const dawInRef  = useRef<HTMLDivElement>(null);
   const dawOutRef = useRef<HTMLDivElement>(null);
 

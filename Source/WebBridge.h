@@ -281,6 +281,11 @@ public:
     std::function<bool()>                                                                        isHostPaused;   // v0.0.919
     std::function<bool()>                                                                        getKeepRunning; // v0.0.919 — per-project option
     std::function<void (bool)>                                                                   setKeepRunning; // v0.0.919
+    std::function<bool()>                                                                        getDawLoopback;      // v0.1.22 — per-project option
+    std::function<void (bool)>                                                                   setDawLoopback;      // v0.1.22
+    std::function<bool()>                                                                        getDawHostDevices;   // v0.1.22 — per-project option
+    std::function<void (bool)>                                                                   setDawHostDevices;   // v0.1.22
+    void pushDawRouting();   // v0.1.22 — onDawRouting {loopback, hostDevices}
     std::function<void (int, int)>                                                               resizeEditor;   // v0.0.920 — UI resize grip
     std::function<void(const juce::String&, int, uint8_t)>                                       onSetDmxConsoleChannel;
     // MidiChMatrixNode's own controls — same "live update, no full rebuild"

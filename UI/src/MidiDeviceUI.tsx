@@ -25,6 +25,26 @@
 import { SettingsPanelHeader } from './NodeUtils';
 import { LearnButton } from './LearnButton';   // v0.0.947
 import { useMidiLearn } from './Learn';
+import { useEffect, useState } from 'react';
+import { Bridge } from './Bridge';
+
+// ── v0.1.22 — MIDI Out "DAW" while the host is paused ─────────────────────────
+// When the host (e.g. Logic) stops calling Patchy, the HostIdleDriver runs the
+// graph itself and the MIDI meant for the DAW has no host buffer to go to: it
+// is dropped. Shown on a MIDI Out node set to "DAW" (and on) while that lasts,
+// so the loss is visible instead of silent (user, 2026-12-29).
+export function MidiOutDawPausedNote ({ selectedDeviceId, disabled }: { selectedDeviceId?: string; disabled: boolean }) {
+  const [hostPaused, setHostPaused] = useState(false);
+  useEffect(() => Bridge.onHostPaused(setHostPaused), []);
+  if (selectedDeviceId !== 'DAW' || disabled || !hostPaused) return null;
+  return (
+    <div style={{ marginTop: 6, padding: '5px 7px', borderRadius: 3, border: '1px solid #f59e0b',
+                  background: 'color-mix(in srgb, #f59e0b 10%, transparent)',
+                  fontSize: 'var(--fs-value)', color: 'var(--text)', lineHeight: 1.35 }}>
+      Host paused: this MIDI isn't reaching the DAW. Arm Patchy's track (or the receiving one) or start playback.
+    </div>
+  );
+}
 
 // ── Channel summary label ─────────────────────────────────────────────────────
 // Unlike AudioDeviceUI's own ChannelSummary (which returns null on an

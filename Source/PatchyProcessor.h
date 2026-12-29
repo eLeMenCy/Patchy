@@ -71,6 +71,13 @@ public:
     void setKeepRunningWhenHostPaused (bool on)    { keepRunningWhenHostPaused.store (on); }
     bool getKeepRunningWhenHostPaused() const      { return keepRunningWhenHostPaused.load(); }
 
+    /** v0.1.22 — Preferences → DAW Routing unlocks (per project, plugin
+     *  state). Before, React-only state: reset whenever the window reopened. */
+    void setDawLoopback    (bool on)       { dawLoopback.store (on); }
+    bool getDawLoopback()            const { return dawLoopback.load(); }
+    void setDawHostDevices (bool on)       { dawHostDevices.store (on); }
+    bool getDawHostDevices()         const { return dawHostDevices.load(); }
+
     /** v0.0.920 — the plugin window's last size, saved with the project so
      *  Patchy reopens at the size the user left it (0 = never resized). */
     void setEditorSize (int w, int h) { editorWidth.store (w); editorHeight.store (h); }
@@ -1645,6 +1652,8 @@ public:
     std::atomic<bool>               runningIndependently { false };
     std::atomic<bool>               editorOpen { false };                  // v0.0.919 — see setEditorOpen()
     std::atomic<bool>               keepRunningWhenHostPaused { false };   // v0.0.919 — per project (plugin state)
+    std::atomic<bool>               dawLoopback    { false };   // v0.1.22 — per project (plugin state)
+    std::atomic<bool>               dawHostDevices { false };   // v0.1.22 — per project (plugin state)
     std::atomic<int>                editorWidth  { 0 };                    // v0.0.920 — see setEditorSize()
     std::atomic<int>                editorHeight { 0 };
     juce::AudioBuffer<float>        idleBuffer;

@@ -68,6 +68,10 @@ PatchyEditor::PatchyEditor (PatchyProcessor& p)
     bridge.isHostPaused              = [&p]() { return p.isRunningIndependently(); };   // v0.0.919
     bridge.getKeepRunning            = [&p]() { return p.getKeepRunningWhenHostPaused(); };   // v0.0.919
     bridge.setKeepRunning            = [&p] (bool on) { p.setKeepRunningWhenHostPaused (on); };
+    bridge.getDawLoopback            = [&p]() { return p.getDawLoopback(); };                  // v0.1.22
+    bridge.setDawLoopback            = [&p] (bool on) { p.setDawLoopback (on); };
+    bridge.getDawHostDevices         = [&p]() { return p.getDawHostDevices(); };
+    bridge.setDawHostDevices         = [&p] (bool on) { p.setDawHostDevices (on); };
     bridge.drainOscMonitor           = [&p]() { return p.drainAllOscMonitorEvents(); };
     bridge.drainUdpMonitor           = [&p]() { return p.drainAllUdpMonitorEvents(); };
     bridge.drainMqttMonitor          = [&p]() { return p.drainAllMqttMonitorEvents(); };

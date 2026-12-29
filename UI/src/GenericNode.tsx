@@ -10,7 +10,7 @@ import { LearnButton } from './LearnButton';   // v0.0.947
 import { useMidiLearn } from './Learn';
 
 import { DeviceSelector, AudioDeviceSettingsPanel, ChannelSummary } from './AudioDeviceUI';
-import { MidiChannelSummary, MidiOutChannelFilterPanel } from './MidiDeviceUI';
+import { MidiChannelSummary, MidiOutChannelFilterPanel, MidiOutDawPausedNote } from './MidiDeviceUI';
 import { UdpPortSummary, UdpDeviceSettingsPanel } from './UdpDeviceUI';
 import { OscDeviceSettingsPanel, OscPortSummary } from './OscDeviceUI';
 import { MqttSubscribeSettingsPanel, MqttSubscribeSummary, MqttPublishSettingsPanel, MqttPublishSummary } from './MqttDeviceUI';
@@ -888,6 +888,7 @@ function GenericNode({ id, data, selected }: NodeProps) {
             nodeType={2}
             selectedDeviceId={nodeData.selectedDeviceId}
           />
+          <MidiOutDawPausedNote selectedDeviceId={nodeData.selectedDeviceId as string | undefined} disabled={disabled} />
           {showSettings && (
             <MidiOutChannelFilterPanel
               nodeId={id}

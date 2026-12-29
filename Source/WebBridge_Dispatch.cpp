@@ -89,6 +89,16 @@ void WebBridge::handleMessage (const juce::String& json)
         if (setKeepRunning) setKeepRunning ((bool) obj->getProperty ("enabled"));
         if (getKeepRunning) pushToUI ("onKeepRunningWhenHostPaused", getKeepRunning() ? "true" : "false");
     }
+    else if (type == "setDawLoopback")      // v0.1.22 — per-project option, not graph state (no undo)
+    {
+        if (setDawLoopback) setDawLoopback ((bool) obj->getProperty ("enabled"));
+        pushDawRouting();
+    }
+    else if (type == "setDawHostDevices")   // v0.1.22
+    {
+        if (setDawHostDevices) setDawHostDevices ((bool) obj->getProperty ("enabled"));
+        pushDawRouting();
+    }
     else if (type == "setTextEditing")   // Phase 6 rename fix, 2026-09-25 — see WebBridge::isTextEditing()
         textEditing = (bool) obj->getProperty ("editing");
     else if (type == "midiKeyEvent")
@@ -205,6 +215,7 @@ void WebBridge::handleReady ()
     pushStartupFadeDevices();
     if (getKeepRunning)   // v0.0.919
         pushToUI ("onKeepRunningWhenHostPaused", getKeepRunning() ? "true" : "false");
+    pushDawRouting();      // v0.1.22
     pushRecentFiles();     // v0.0.923
     pushAppSettings();
     pushPanicState (getPanicLatched ? getPanicLatched() : false);   // v0.0.948
@@ -1209,3 +1220,15 @@ void WebBridge::handleWrapMessage (const juce::String& type, const juce::Dynamic
     pushUndoState();
 }
 
+
+
+// v0.1.22 — Preferences → DAW Routing unlocks, kept by the plugin (per
+// project) so they survive the window closing and the project reloading.
+void WebBridge::pushDawRouting()
+{
+    if (! getDawLoopback || ! getDawHostDevices) return;   // Standalone: not wired
+    auto* o = new juce::DynamicObject();
+    o->setProperty ("loopback",    getDawLoopback());
+    o->setProperty ("hostDevices", getDawHostDevices());
+    pushToUI ("onDawRouting", juce::JSON::toString (juce::var (o), true));
+}

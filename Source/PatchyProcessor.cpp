@@ -938,7 +938,11 @@ void PatchyProcessor::getStateInformation (juce::MemoryBlock& destData)
     // model (undo snapshots restore the whole model and would flip it back).
     auto stateVar = graphModel.toVar();
     if (auto* o = stateVar.getDynamicObject())
+    {
         o->setProperty ("keepRunningWhenHostPaused", keepRunningWhenHostPaused.load());
+        o->setProperty ("dawLoopback",    dawLoopback.load());      // v0.1.22
+        o->setProperty ("dawHostDevices", dawHostDevices.load());   // v0.1.22
+    }
     if (auto* o = stateVar.getDynamicObject())   // v0.0.920 — plugin window size
     {
         o->setProperty ("editorWidth",  editorWidth.load());
@@ -1003,6 +1007,8 @@ void PatchyProcessor::setStateInformation (const void* data, int sizeInBytes)
     if (root != nullptr)   // v0.0.919 — see getStateInformation(); absent = off
     {
         keepRunningWhenHostPaused.store ((bool) root->getProperty ("keepRunningWhenHostPaused"));
+        dawLoopback.store    ((bool) root->getProperty ("dawLoopback"));      // v0.1.22 — absent = off
+        dawHostDevices.store ((bool) root->getProperty ("dawHostDevices"));   // v0.1.22
         editorWidth.store  ((int) root->getProperty ("editorWidth"));    // v0.0.920 — absent = 0 = default size
         editorHeight.store ((int) root->getProperty ("editorHeight"));
     }

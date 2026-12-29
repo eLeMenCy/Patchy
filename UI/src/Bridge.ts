@@ -392,6 +392,12 @@ let   _hostPausedCache = false;
 const _keepRunningSubscribers: HostPausedCallback[] = [];
 let   _keepRunningCache = false;
 
+// v0.1.22 — Preferences → DAW Routing unlocks, kept by the plugin per project.
+export interface DawRouting { loopback: boolean; hostDevices: boolean; }
+type DawRoutingCallback = (r: DawRouting) => void;
+const _dawRoutingSubscribers: DawRoutingCallback[] = [];
+let   _dawRoutingCache: DawRouting = { loopback: false, hostDevices: false };
+
 // v0.0.923 — recent files / reopen last project (backend: AppSettings.h).
 export interface RecentFile { path: string; name: string; folder: string; }
 export interface FileMissing { path: string; context: 'launch' | 'recent'; }
@@ -605,6 +611,13 @@ function _dispatchClaimed() {
   onAskReopenLastProject: (_json: string) => {
     if (_askReopenSubscribers.length) _askReopenSubscribers.forEach(cb => cb());
     else _askReopenPending = true;
+  },
+  onDawRouting: (json: string) => {   // v0.1.22
+    try {
+      const r = JSON.parse(json);
+      _dawRoutingCache = { loopback: !!r.loopback, hostDevices: !!r.hostDevices };
+      _dawRoutingSubscribers.forEach(cb => cb(_dawRoutingCache));
+    } catch { /* ignore malformed */ }
   },
   onKeepRunningWhenHostPaused: (json: string) => {
     _keepRunningCache = json === 'true';
@@ -999,6 +1012,17 @@ export const Bridge = {
       if (idx !== -1) _keepRunningSubscribers.splice(idx, 1);
     };
   },
+  /** v0.1.22 — see _dawRoutingSubscribers. Calls back at once with the current value. */
+  onDawRouting(cb: DawRoutingCallback) {
+    _dawRoutingSubscribers.push(cb);
+    cb(_dawRoutingCache);
+    return () => {
+      const idx = _dawRoutingSubscribers.indexOf(cb);
+      if (idx !== -1) _dawRoutingSubscribers.splice(idx, 1);
+    };
+  },
+  setDawLoopback(enabled: boolean)    { sendToJuce({ type: 'setDawLoopback', enabled }); },
+  setDawHostDevices(enabled: boolean) { sendToJuce({ type: 'setDawHostDevices', enabled }); },
   setKeepRunningWhenHostPaused(enabled: boolean) {
     sendToJuce({ type: 'setKeepRunningWhenHostPaused', enabled });
   },
